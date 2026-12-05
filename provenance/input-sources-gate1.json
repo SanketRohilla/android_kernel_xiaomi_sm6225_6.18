@@ -175,7 +175,7 @@
   "vendor_cache": [],
   "roms": [],
   "qemu": {
-    "url": "https://archive.ubuntu.com/ubuntu/pool/universe/q/qemu/qemu-user-static_8.2.2+ds-0ubuntu1.18_amd64.deb",
-    "sha256": "5bb397f66063efa349f6fd5cb3b68cd96f29edd0994e4ba5115cf0859a716bf0"
+    "url": "https://archive.ubuntu.com/ubuntu/pool/universe/q/qemu/qemu-user-static_8.2.2+ds-0ubuntu1.20_amd64.deb",
+    "sha256": "e94a0792dcb65442162635e5c59edde797de30e883e3b6f41927cb9fcdd1dcb2"
   }
 }

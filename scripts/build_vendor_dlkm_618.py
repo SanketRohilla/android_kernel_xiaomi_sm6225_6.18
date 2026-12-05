@@ -5,23 +5,18 @@ import re
 import shutil
 import subprocess
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-BUILD_ROOT = os.environ.get("BUILD_ROOT", os.path.expanduser("~/tapas-k618-build"))
-K618 = os.environ.get("K618", os.path.join(BUILD_ROOT, "k618"))
-KOUT = os.environ.get("KOUT", os.path.join(K618, "out-gki"))
-SOC = os.environ.get("SOC", os.path.join(K618, "soc"))
-PAYLOAD = os.environ.get("PAYLOAD", os.path.join(BUILD_ROOT, "gate4-payload/lib/modules"))
-TPMODS = os.environ.get("TPMODS", os.path.join(K618, "tpmods"))
-OPLUS_MODS = os.environ.get("OPLUS_MODS", os.path.join(K618, "src/oplus-modules"))
-STOCK_VDLKM = os.environ.get("STOCK_VDLKM", os.path.join(BUILD_ROOT, "stock/vendor_dlkm.img"))
-VENDOR_DLKM_FC = os.environ.get("VENDOR_DLKM_FC", os.path.join(BUILD_ROOT, "vendor_dlkm_file_contexts"))
-PREBUILTS_BIN = os.environ.get("PREBUILTS_BIN", os.path.join(K618, "ws/prebuilts/kernel-build-tools/linux_musl-x86/bin"))
-STRIP = os.environ.get(
-    "STRIP",
-    os.path.join(K618, "ws/prebuilts/clang/host/linux-x86/clang-r584948c/bin/llvm-strip"),
-)
-CHECK_MODULES = os.environ.get("CHECK_MODULES", os.path.join(HERE, "check_modules.py"))
-OUT_DIR = os.environ.get("OUT_DIR", os.path.join(BUILD_ROOT, "dist"))
+KOUT = "/home/sanketrohilla/tapas-k618-build/k618/out-gki"
+SOC = "/home/sanketrohilla/tapas-k618-build/k618/soc"
+with open(os.path.join(KOUT, "include/config/kernel.release")) as _kf:
+    _KREL = _kf.read().strip()
+PAYLOAD = f"/home/sanketrohilla/tapas-k618-build/gate4-payload/lib/modules/{_KREL}"
+TPMODS = "/home/sanketrohilla/tapas-k618-build/k618/tpmods"
+OPLUS_MODS = "/home/sanketrohilla/tapas-k618-build/k618/src/oplus-modules"
+STOCK_VDLKM = "/home/sanketrohilla/stock_backup/vendor_dlkm_b.img"
+VENDOR_DLKM_FC = "/home/sanketrohilla/tapas-k618-build/vendor_dlkm_file_contexts"
+PREBUILTS_BIN = "/home/sanketrohilla/tapas-k618-build/k618/ws/prebuilts/kernel-build-tools/linux_musl-x86/bin"
+STRIP = "/home/sanketrohilla/tapas-k618-build/k618/ws/prebuilts/clang/host/linux-x86/clang-r584948c/bin/llvm-strip"
+CHECK_MODULES = "/home/sanketrohilla/check_modules.py"
 
 EXCLUDE_GKI_MODS = {
     "icc_bengal_rpm",
@@ -250,8 +245,7 @@ def main():
     shutil.rmtree(depmod_root, ignore_errors=True)
 
     # 10. Pack EROFS image
-    os.makedirs(OUT_DIR, exist_ok=True)
-    out_img = os.environ.get("OUT_VDLKM", os.path.join(OUT_DIR, "vendor_dlkm_618.img"))
+    out_img = "/home/sanketrohilla/test_boot/vendor_dlkm_618.img"
     if os.path.exists(out_img):
         os.remove(out_img)
 

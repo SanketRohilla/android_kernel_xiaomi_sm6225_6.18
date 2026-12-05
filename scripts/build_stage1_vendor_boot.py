@@ -5,21 +5,16 @@ import re
 import shutil
 import subprocess
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-BUILD_ROOT = os.environ.get("BUILD_ROOT", os.path.expanduser("~/tapas-k618-build"))
-K618 = os.environ.get("K618", os.path.join(BUILD_ROOT, "k618"))
-KOUT = os.environ.get("KOUT", os.path.join(K618, "out-gki"))
-SOC = os.environ.get("SOC", os.path.join(K618, "soc"))
-PAYLOAD = os.environ.get("PAYLOAD", os.path.join(BUILD_ROOT, "gate4-payload/lib/modules"))
-TPMODS = os.environ.get("TPMODS", os.path.join(K618, "tpmods"))
-OPLUS_MODS = os.environ.get("OPLUS_MODS", os.path.join(K618, "src/oplus-modules"))
-STOCK_VB = os.environ.get("STOCK_VB", os.path.join(BUILD_ROOT, "stock/vendor_boot.img"))
-OUT_DIR = os.environ.get("OUT_DIR", os.path.join(BUILD_ROOT, "dist"))
-STRIP = os.environ.get(
-    "STRIP",
-    os.path.join(K618, "ws/prebuilts/clang/host/linux-x86/clang-r584948c/bin/llvm-strip"),
-)
-CHECK_MODULES = os.environ.get("CHECK_MODULES", os.path.join(HERE, "check_modules.py"))
+KOUT = "/home/sanketrohilla/tapas-k618-build/k618/out-gki"
+SOC = "/home/sanketrohilla/tapas-k618-build/k618/soc"
+with open(os.path.join(KOUT, "include/config/kernel.release")) as _kf:
+    _KREL = _kf.read().strip()
+PAYLOAD = f"/home/sanketrohilla/tapas-k618-build/gate4-payload/lib/modules/{_KREL}"
+TPMODS = "/home/sanketrohilla/tapas-k618-build/k618/tpmods"
+OPLUS_MODS = "/home/sanketrohilla/tapas-k618-build/k618/src/oplus-modules"
+STOCK_VB = "/home/sanketrohilla/stock_backup/vendor_boot_b.img"
+STRIP = "/home/sanketrohilla/tapas-k618-build/k618/ws/prebuilts/clang/host/linux-x86/clang-r584948c/bin/llvm-strip"
+CHECK_MODULES = "/home/sanketrohilla/check_modules.py"
 
 # Overridden GKI modules whose symbols are provided by soc/gate4 modules instead.
 EXCLUDE_GKI_MODS = {
@@ -94,8 +89,7 @@ def main():
     root = os.path.join(work, "root")
     mod_dir = os.path.join(root, "lib/modules")
     fstab_dir = os.path.join(root, "first_stage_ramdisk")
-    os.makedirs(OUT_DIR, exist_ok=True)
-    out_img = os.environ.get("OUT_VB", os.path.join(OUT_DIR, "vendor_boot_618.img"))
+    out_img = "/home/sanketrohilla/test_boot/vendor_boot_618.img"
 
     shutil.rmtree(work, ignore_errors=True)
     os.makedirs(stock_unpack, exist_ok=True)

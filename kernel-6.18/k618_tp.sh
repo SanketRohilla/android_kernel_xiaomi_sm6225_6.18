@@ -152,7 +152,7 @@ if [ "${TAPAS_OPLUS:-0}" = 1 ]; then
 		"audio|audio-kernel|AUDIO_ROOT=%D MODNAME=audio_dlkm CONFIG_ARCH_KHAJE=y|%M|-DCONFIG_ARCH_KHAJE=1"
 		"wlan_platform|wlan/platform|WLAN_PLATFORM_ROOT=%D CONFIG_ARCH_KHAJE=y CONFIG_CNSS_UTILS=m CONFIG_CNSS_GENL=m CONFIG_WCNSS_MEM_PRE_ALLOC=m CONFIG_CNSS_QMI_SVC=m CONFIG_CNSS_OUT_OF_TREE=y CONFIG_ICNSS2=m CONFIG_ICNSS2_QMI=y|%R|-DCONFIG_ARCH_KHAJE=1"
 		"bt|bt-kernel|BT_ROOT=%D CONFIG_ARCH_KHAJE=y CONFIG_MSM_BT_POWER=m CONFIG_BTFM_SLIM=m CONFIG_I2C_RTC6226_QCA=m|%M|-DCONFIG_ARCH_KHAJE=1"
-		"wlan|wlan/qcacld-3.0|WLAN_ROOT=%D WLAN_COMMON_ROOT=../qca-wifi-host-cmn MODNAME=qca_cld3_wlan DEVNAME=qca_cld3_wlan WLAN_PROFILE=wlan CONFIG_ARCH_KHAJE=y CONFIG_CNSS_OUT_OF_TREE=y CONFIG_ICNSS2=m CONFIG_QCA_CLD_WLAN=m|%R|-DCONFIG_ARCH_KHAJE=1"
+		"wlan|wlan/qcacld-3.0|WLAN_ROOT=%D WLAN_COMMON_ROOT=../qca-wifi-host-cmn MODNAME=wlan DEVNAME=wlan WLAN_PROFILE=wlan CONFIG_ARCH_KHAJE=y CONFIG_CNSS_OUT_OF_TREE=y CONFIG_ICNSS2=m CONFIG_QCA_CLD_WLAN=m|%R|-DCONFIG_ARCH_KHAJE=1"
 	)
 	PARKED=""
 else
@@ -205,10 +205,12 @@ awk -v arch="CONFIG_ARCH_$TP_ARCH" '/^#ifndef CONFIG_ARCH_/ && $2 != arch { skip
      /^#ifndef CONFIG_MSM_PERFORMANCE(_MODULE)?$/ { skip = 3 }
      /^#ifndef CONFIG_QCOM_PANEL_EVENT_NOTIFIER(_MODULE)?$/ { skip = 3 }
      /^#ifndef CONFIG_QSEECOM_PROXY(_MODULE)?$/ { skip = 3 }
+     /^#ifndef CONFIG_NL80211_TESTMODE$/ { skip = 3 }
      skip { skip--; next } { print }' \
 	$S/gen/autoconf_vendor.h > $TPCONF
 cat >> $TPCONF <<'EOF'
 /* SM6225 (Khaje/Bengal) does not use QCOM HW DCVS, VA Minidump, LLCC, Command DB, MSM Performance, or OPlus proprietary display hooks */
+#undef CONFIG_NL80211_TESTMODE
 #undef CONFIG_QCOM_DCVS
 #undef CONFIG_QCOM_DCVS_MODULE
 #undef CONFIG_QCOM_VA_MINIDUMP
@@ -558,6 +560,8 @@ for entry in "${REPOS[@]}"; do
 		[ -f "$OUTM/focaltech_fts_i2c.ko" ] && cp -f "$OUTM/focaltech_fts_i2c.ko" "$OUTM/focaltech_ts_i2c.ko"
 		[ -f "$OUTM/xiaomi_touch.ko" ] && cp -f "$OUTM/xiaomi_touch.ko" "$OUTM/xiaomi_touch_game.ko"
 		[ -f "$OUTM/goodix_ts.ko" ] && cp -f "$OUTM/goodix_ts.ko" "$OUTM/goodix_ts_9896.ko"
+	elif [ "$name" = "wlan" ] && [ "${TAPAS_OPLUS:-0}" = "1" ] && [ -f "$OUTM/wlan.ko" ]; then
+		mv -f "$OUTM/wlan.ko" "$OUTM/qca_cld3_wlan.ko"
 	fi
 done
 echo "techpacks built: $ok, failed: $bad; modules in $OUTM: $(ls $OUTM/*.ko 2>/dev/null | wc -l)"

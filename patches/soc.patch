@@ -434,6 +434,38 @@ index 3734a31..74eec26 100644
  
  struct platform_driver qsmmuv500_tbu_driver = {
  	.driver	= {
+diff --git a/drivers/iommu/io-pgtable-fast.c b/drivers/iommu/io-pgtable-fast.c
+index 352e4b6..96bfe28 100644
+--- a/drivers/iommu/io-pgtable-fast.c
++++ b/drivers/iommu/io-pgtable-fast.c
+@@ -351,7 +351,12 @@ size_t av8l_fast_unmap_public(struct io_pgtable_ops *ops, unsigned long iova,
+ static size_t av8l_fast_unmap_pages(struct io_pgtable_ops *ops, unsigned long iova, size_t pgsize,
+ 				    size_t pgcount, struct iommu_iotlb_gather *gather)
+ {
+-	return __av8l_fast_unmap(ops, iova, pgsize * pgcount, false);
++	size_t unmapped = __av8l_fast_unmap(ops, iova, pgsize * pgcount, false);
++
++	if (unmapped && gather)
++		iommu_iotlb_gather_add_range(gather, iova, unmapped);
++
++	return unmapped;
+ }
+ 
+ /* TODO: Add this back in android-mainline */
+diff --git a/drivers/iommu/qcom-io-pgtable-arm.c b/drivers/iommu/qcom-io-pgtable-arm.c
+index 03cc5e9..8fed222 100644
+--- a/drivers/iommu/qcom-io-pgtable-arm.c
++++ b/drivers/iommu/qcom-io-pgtable-arm.c
+@@ -1253,6 +1253,9 @@ size_t qcom_arm_lpae_unmap_pages(struct io_pgtable_ops *ops, unsigned long iova,
+ 	qcom_io_pgtable_tlb_add_inv(data->iommu_tlb_ops, data->iop.cookie);
+ 	spin_unlock_irqrestore(&data->lock, flags);
+ 
++	if (unmapped && gather)
++		iommu_iotlb_gather_add_range(gather, iova, unmapped);
++
+ 	return unmapped;
+ }
+ EXPORT_SYMBOL(qcom_arm_lpae_unmap_pages);
 diff --git a/drivers/irqchip/Kconfig b/drivers/irqchip/Kconfig
 index e3151ea..ac84517 100644
 --- a/drivers/irqchip/Kconfig
