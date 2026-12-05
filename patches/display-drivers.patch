@@ -1,0 +1,4059 @@
+diff --git a/vendor/qcom/opensource/display-drivers/hdcp/msm_hdcp.c b/vendor/qcom/opensource/display-drivers/hdcp/msm_hdcp.c
+index 16292b8..1607d80 100644
+--- a/vendor/qcom/opensource/display-drivers/hdcp/msm_hdcp.c
++++ b/vendor/qcom/opensource/display-drivers/hdcp/msm_hdcp.c
+@@ -265,7 +265,7 @@ static int msm_hdcp_probe(struct platform_device *pdev)
+ 		return ret;
+ 	}
+ 
+-	hdcp->class = class_create(THIS_MODULE, CLASS_NAME);
++	hdcp->class = class_create(CLASS_NAME);
+ 	if (IS_ERR(hdcp->class)) {
+ 		ret = PTR_ERR(hdcp->class);
+ 		pr_err("couldn't create class rc = %d\n", ret);
+@@ -303,13 +303,13 @@ error_class_create:
+ 	return ret;
+ }
+ 
+-static int msm_hdcp_remove(struct platform_device *pdev)
++static void msm_hdcp_remove(struct platform_device *pdev)
+ {
+ 	struct msm_hdcp *hdcp;
+ 
+ 	hdcp = platform_get_drvdata(pdev);
+ 	if (!hdcp)
+-		return -ENODEV;
++		return;
+ 
+ 	sysfs_remove_group(&hdcp->device->kobj,
+ 	&msm_hdcp_fs_attr_group);
+@@ -317,8 +317,6 @@ static int msm_hdcp_remove(struct platform_device *pdev)
+ 	device_destroy(hdcp->class, hdcp->dev_num);
+ 	class_destroy(hdcp->class);
+ 	unregister_chrdev_region(hdcp->dev_num, 1);
+-
+-	return 0;
+ }
+ 
+ static struct platform_driver msm_hdcp_driver = {
+diff --git a/vendor/qcom/opensource/display-drivers/msm/Kbuild b/vendor/qcom/opensource/display-drivers/msm/Kbuild
+index 5a031e6..1bcd10b 100755
+--- a/vendor/qcom/opensource/display-drivers/msm/Kbuild
++++ b/vendor/qcom/opensource/display-drivers/msm/Kbuild
+@@ -168,24 +168,6 @@ msm_drm-$(CONFIG_DRM_MSM_DP_MST) += dp/dp_mst_drm.o
+ 
+ msm_drm-$(CONFIG_DRM_MSM_DP_USBPD_LEGACY) += dp/dp_usbpd.o
+ 
+-#ifdef OPLUS_FEATURE_DISPLAY
+-#build oplus so
+-msm_drm-$(CONFIG_DRM_OPLUS) += ../oplus/oplus_dsi_support.o \
+-	../oplus/oplus_display_private_api.o \
+-	../oplus/oplus_dc_diming.o \
+-	../oplus/oplus_display_temp_compensation.o \
+-	../oplus/oplus_onscreenfingerprint.o \
+-	../oplus/oplus_ffl.o \
+-	../oplus/oplus_display_panel.o \
+-	../oplus/oplus_display_panel_power.o \
+-	../oplus/oplus_display_panel_seed.o \
+-	../oplus/oplus_display_panel_common.o \
+-	../oplus/oplus_display_esd.o \
+-	../oplus/oplus_bl.o \
+-	../oplus/oplus_display_panel_feature.o \
+-	../oplus/oplus_display_interface.o \
+-	../oplus/oplus_display_panel_cabc.o
+-#endif /* OPLUS_FEATURE_DISPLAY */
+ 
+ msm_drm-$(CONFIG_DRM_CLIENT_BOOTSPLASH) += drm/drm_bootsplash.o
+ 
+@@ -289,3 +271,6 @@ msm_drm-$(CONFIG_DRM_MSM) += msm_atomic.o \
+ 
+ CDEFINES += -DBUILD_TIMESTAMP=\"$(shell date -u +'%Y-%m-%dT%H:%M:%SZ')\"
+ 
++
++# k618: Xiaomi's display extension (k618_mi_disp.c)
++msm_drm-y += mi_disp_k618.o
+diff --git a/vendor/qcom/opensource/display-drivers/msm/dp/dp_audio.c b/vendor/qcom/opensource/display-drivers/msm/dp/dp_audio.c
+index 680f6d6..e84dff3 100644
+--- a/vendor/qcom/opensource/display-drivers/msm/dp/dp_audio.c
++++ b/vendor/qcom/opensource/display-drivers/msm/dp/dp_audio.c
+@@ -6,7 +6,7 @@
+ #include <linux/of_platform.h>
+ #include <linux/soc/qcom/msm_ext_display.h>
+ 
+-#include <drm/drm_dp_helper.h>
++#include <drm/display/drm_dp_helper.h>
+ 
+ #include "dp_catalog.h"
+ #include "dp_audio.h"
+diff --git a/vendor/qcom/opensource/display-drivers/msm/dp/dp_aux_bridge.h b/vendor/qcom/opensource/display-drivers/msm/dp/dp_aux_bridge.h
+index 294bb36..0464a01 100644
+--- a/vendor/qcom/opensource/display-drivers/msm/dp/dp_aux_bridge.h
++++ b/vendor/qcom/opensource/display-drivers/msm/dp/dp_aux_bridge.h
+@@ -39,7 +39,7 @@
+ #define _DP_AUX_BRIDGE_H_
+ 
+ #include <linux/types.h>
+-#include <drm/drm_dp_helper.h>
++#include <drm/display/drm_dp_helper.h>
+ 
+ /**
+  * enum dp_aux_bridge_flag - DP aux bridge capability flag
+diff --git a/vendor/qcom/opensource/display-drivers/msm/dp/dp_catalog.c b/vendor/qcom/opensource/display-drivers/msm/dp/dp_catalog.c
+index a612e5c..0c3a86b 100644
+--- a/vendor/qcom/opensource/display-drivers/msm/dp/dp_catalog.c
++++ b/vendor/qcom/opensource/display-drivers/msm/dp/dp_catalog.c
+@@ -2793,7 +2793,7 @@ static void dp_catalog_set_exe_mode(struct dp_catalog *dp_catalog, char *mode)
+ 	catalog = container_of(dp_catalog, struct dp_catalog_private,
+ 		dp_catalog);
+ 
+-	strlcpy(catalog->exe_mode, mode, sizeof(catalog->exe_mode));
++	strscpy(catalog->exe_mode, mode, sizeof(catalog->exe_mode));
+ 
+ 	if (!strcmp(catalog->exe_mode, "hw"))
+ 		catalog->parser->clear_io_buf(catalog->parser);
+@@ -2953,7 +2953,7 @@ struct dp_catalog *dp_catalog_get(struct device *dev, struct dp_parser *parser)
+ 
+ 	dp_catalog_get_io(catalog);
+ 
+-	strlcpy(catalog->exe_mode, "hw", sizeof(catalog->exe_mode));
++	strscpy(catalog->exe_mode, "hw", sizeof(catalog->exe_mode));
+ 
+ 	dp_catalog = &catalog->dp_catalog;
+ 
+diff --git a/vendor/qcom/opensource/display-drivers/msm/dp/dp_catalog.h b/vendor/qcom/opensource/display-drivers/msm/dp/dp_catalog.h
+index fea2365..d6bb87a 100644
+--- a/vendor/qcom/opensource/display-drivers/msm/dp/dp_catalog.h
++++ b/vendor/qcom/opensource/display-drivers/msm/dp/dp_catalog.h
+@@ -7,7 +7,7 @@
+ #ifndef _DP_CATALOG_H_
+ #define _DP_CATALOG_H_
+ 
+-#include <drm/drm_dp_helper.h>
++#include <drm/display/drm_dp_helper.h>
+ #include <drm/sde_drm.h>
+ 
+ #include "dp_parser.h"
+diff --git a/vendor/qcom/opensource/display-drivers/msm/dp/dp_ctrl.c b/vendor/qcom/opensource/display-drivers/msm/dp/dp_ctrl.c
+index b8cad19..d5ea54d 100644
+--- a/vendor/qcom/opensource/display-drivers/msm/dp/dp_ctrl.c
++++ b/vendor/qcom/opensource/display-drivers/msm/dp/dp_ctrl.c
+@@ -824,10 +824,10 @@ static int dp_ctrl_enable_stream_clocks(struct dp_ctrl_private *ctrl,
+ 
+ 	if (dp_panel->stream_id == DP_STREAM_0) {
+ 		clk_type = DP_STREAM0_PM;
+-		strlcpy(clk_name, "strm0_pixel_clk", 32);
++		strscpy(clk_name, "strm0_pixel_clk", 32);
+ 	} else if (dp_panel->stream_id == DP_STREAM_1) {
+ 		clk_type = DP_STREAM1_PM;
+-		strlcpy(clk_name, "strm1_pixel_clk", 32);
++		strscpy(clk_name, "strm1_pixel_clk", 32);
+ 	} else {
+ 		DP_ERR("Invalid stream:%d for clk enable\n",
+ 				dp_panel->stream_id);
+diff --git a/vendor/qcom/opensource/display-drivers/msm/dp/dp_debug.c b/vendor/qcom/opensource/display-drivers/msm/dp/dp_debug.c
+index c004f65..5ab431f 100644
+--- a/vendor/qcom/opensource/display-drivers/msm/dp/dp_debug.c
++++ b/vendor/qcom/opensource/display-drivers/msm/dp/dp_debug.c
+@@ -6,7 +6,7 @@
+ 
+ #include <linux/debugfs.h>
+ #include <linux/slab.h>
+-#include <drm/drm_dp_mst_helper.h>
++#include <drm/display/drm_dp_mst_helper.h>
+ #include <drm/drm_probe_helper.h>
+ 
+ #include "dp_power.h"
+@@ -1778,7 +1778,7 @@ static ssize_t dp_debug_write_dump(struct file *file,
+ 
+ 	/* qfprom register dump not supported */
+ 	if (!strcmp(debug->reg_dump, "qfprom_physical"))
+-		strlcpy(debug->reg_dump, "clear", sizeof(debug->reg_dump));
++		strscpy(debug->reg_dump, "clear", sizeof(debug->reg_dump));
+ end:
+ 	return len;
+ }
+diff --git a/vendor/qcom/opensource/display-drivers/msm/dp/dp_display.c b/vendor/qcom/opensource/display-drivers/msm/dp/dp_display.c
+index 7b16628..8546ff9 100644
+--- a/vendor/qcom/opensource/display-drivers/msm/dp/dp_display.c
++++ b/vendor/qcom/opensource/display-drivers/msm/dp/dp_display.c
+@@ -3737,12 +3737,12 @@ static void dp_display_set_mst_state(void *dp_display,
+ 		dp->mst.cbs.set_drv_state(g_dp_display, mst_state);
+ }
+ 
+-static int dp_display_remove(struct platform_device *pdev)
++static void dp_display_remove(struct platform_device *pdev)
+ {
+ 	struct dp_display_private *dp;
+ 
+ 	if (!pdev)
+-		return -EINVAL;
++		return;
+ 
+ 	dp = platform_get_drvdata(pdev);
+ 
+@@ -3758,8 +3758,6 @@ static int dp_display_remove(struct platform_device *pdev)
+ 		ipc_log_context_destroy(g_dp_display->dp_ipc_log);
+ 		g_dp_display->dp_ipc_log = NULL;
+ 	}
+-
+-	return 0;
+ }
+ 
+ static int dp_pm_prepare(struct device *dev)
+diff --git a/vendor/qcom/opensource/display-drivers/msm/dp/dp_drm.c b/vendor/qcom/opensource/display-drivers/msm/dp/dp_drm.c
+index 746854d..b79bde8 100644
+--- a/vendor/qcom/opensource/display-drivers/msm/dp/dp_drm.c
++++ b/vendor/qcom/opensource/display-drivers/msm/dp/dp_drm.c
+@@ -59,7 +59,7 @@ void convert_to_drm_mode(const struct dp_display_mode *dp_mode,
+ 	drm_mode_set_name(drm_mode);
+ }
+ 
+-static int dp_bridge_attach(struct drm_bridge *dp_bridge,
++static int dp_bridge_attach(struct drm_bridge *dp_bridge, struct drm_encoder *encoder,
+ 				enum drm_bridge_attach_flags flags)
+ {
+ 	struct dp_bridge *bridge = to_dp_bridge(dp_bridge);
+@@ -628,6 +628,7 @@ int dp_drm_bridge_init(void *data, struct drm_encoder *encoder,
+ 	bridge->display = display;
+ 	bridge->base.funcs = &dp_bridge_ops;
+ 	bridge->base.encoder = encoder;
++	kref_init(&bridge->base.refcount);	/* k618: display 2, the driver's own reference */
+ 
+ 	priv = dev->dev_private;
+ 
+diff --git a/vendor/qcom/opensource/display-drivers/msm/dp/dp_gpio_hpd.c b/vendor/qcom/opensource/display-drivers/msm/dp/dp_gpio_hpd.c
+index e2aa54c..1bd1cea 100644
+--- a/vendor/qcom/opensource/display-drivers/msm/dp/dp_gpio_hpd.c
++++ b/vendor/qcom/opensource/display-drivers/msm/dp/dp_gpio_hpd.c
+@@ -255,7 +255,7 @@ struct dp_hpd *dp_gpio_hpd_get(struct device *dev,
+ 	}
+ 
+ 	gpio_hpd->gpio_cfg.gpio = gpio;
+-	strlcpy(gpio_hpd->gpio_cfg.gpio_name, hpd_gpio_name,
++	strscpy(gpio_hpd->gpio_cfg.gpio_name, hpd_gpio_name,
+ 		sizeof(gpio_hpd->gpio_cfg.gpio_name));
+ 	gpio_hpd->gpio_cfg.value = 0;
+ 
+diff --git a/vendor/qcom/opensource/display-drivers/msm/dp/dp_hdcp2p2.c b/vendor/qcom/opensource/display-drivers/msm/dp/dp_hdcp2p2.c
+index 4e2531e..95abda9 100644
+--- a/vendor/qcom/opensource/display-drivers/msm/dp/dp_hdcp2p2.c
++++ b/vendor/qcom/opensource/display-drivers/msm/dp/dp_hdcp2p2.c
+@@ -11,7 +11,7 @@
+ #include <linux/kthread.h>
+ #include <linux/msm_hdcp.h>
+ #include <linux/kfifo.h>
+-#include <drm/drm_dp_helper.h>
++#include <drm/display/drm_dp_helper.h>
+ 
+ #include "sde_hdcp_2x.h"
+ #include "dp_debug.h"
+diff --git a/vendor/qcom/opensource/display-drivers/msm/dp/dp_lphw_hpd.c b/vendor/qcom/opensource/display-drivers/msm/dp/dp_lphw_hpd.c
+index add1750..2d1cd97 100644
+--- a/vendor/qcom/opensource/display-drivers/msm/dp/dp_lphw_hpd.c
++++ b/vendor/qcom/opensource/display-drivers/msm/dp/dp_lphw_hpd.c
+@@ -368,7 +368,7 @@ struct dp_hpd *dp_lphw_hpd_get(struct device *dev, struct dp_parser *parser,
+ 	}
+ 
+ 	lphw_hpd->gpio_cfg.gpio = gpio;
+-	strlcpy(lphw_hpd->gpio_cfg.gpio_name, hpd_gpio_name,
++	strscpy(lphw_hpd->gpio_cfg.gpio_name, hpd_gpio_name,
+ 		sizeof(lphw_hpd->gpio_cfg.gpio_name));
+ 	lphw_hpd->gpio_cfg.value = 0;
+ 
+diff --git a/vendor/qcom/opensource/display-drivers/msm/dp/dp_mst_drm.c b/vendor/qcom/opensource/display-drivers/msm/dp/dp_mst_drm.c
+index 5e72dcb..fdcdf8d 100644
+--- a/vendor/qcom/opensource/display-drivers/msm/dp/dp_mst_drm.c
++++ b/vendor/qcom/opensource/display-drivers/msm/dp/dp_mst_drm.c
+@@ -33,10 +33,10 @@
+ #include <drm/drm_atomic_helper.h>
+ #include <drm/drm_atomic.h>
+ #include <drm/drm_crtc.h>
+-#include <drm/drm_dp_mst_helper.h>
++#include <drm/display/drm_dp_mst_helper.h>
+ #include <drm/drm_fixed.h>
+ #include <drm/drm_connector.h>
+-#include <drm/drm_dp_helper.h>
++#include <drm/display/drm_dp_helper.h>
+ #include <linux/version.h>
+ 
+ #include "msm_drv.h"
+@@ -285,7 +285,7 @@ static const struct dp_drm_mst_fw_helper_ops drm_dp_mst_fw_helper_ops = {
+ 
+ /* DP MST Bridge OPs */
+ 
+-static int dp_mst_bridge_attach(struct drm_bridge *dp_bridge,
++static int dp_mst_bridge_attach(struct drm_bridge *dp_bridge, struct drm_encoder *encoder,
+ 				enum drm_bridge_attach_flags flags)
+ {
+ 	struct dp_mst_bridge *bridge;
+@@ -840,6 +840,7 @@ int dp_mst_drm_bridge_init(void *data, struct drm_encoder *encoder)
+ 	bridge->display = display;
+ 	bridge->base.funcs = &dp_mst_bridge_ops;
+ 	bridge->base.encoder = encoder;
++	kref_init(&bridge->base.refcount);	/* k618: display 2, the driver's own reference */
+ 
+ 	priv = dev->dev_private;
+ 
+diff --git a/vendor/qcom/opensource/display-drivers/msm/dp/dp_mst_sim.c b/vendor/qcom/opensource/display-drivers/msm/dp/dp_mst_sim.c
+index 2ed8257..488550e 100644
+--- a/vendor/qcom/opensource/display-drivers/msm/dp/dp_mst_sim.c
++++ b/vendor/qcom/opensource/display-drivers/msm/dp/dp_mst_sim.c
+@@ -19,7 +19,7 @@
+ #include <linux/debugfs.h>
+ #include <linux/platform_device.h>
+ #include <drm/drm_edid.h>
+-#include <drm/drm_dp_helper.h>
++#include <drm/display/drm_dp_helper.h>
+ #include "dp_debug.h"
+ #include "dp_mst_sim.h"
+ 
+diff --git a/vendor/qcom/opensource/display-drivers/msm/dp/dp_mst_sim_helper.c b/vendor/qcom/opensource/display-drivers/msm/dp/dp_mst_sim_helper.c
+index 1fe4e91..62db0f4 100644
+--- a/vendor/qcom/opensource/display-drivers/msm/dp/dp_mst_sim_helper.c
++++ b/vendor/qcom/opensource/display-drivers/msm/dp/dp_mst_sim_helper.c
+@@ -40,7 +40,7 @@
+ #include <linux/delay.h>
+ #include <drm/drm_fixed.h>
+ #include <drm/drm_edid.h>
+-#include <drm/drm_dp_mst_helper.h>
++#include <drm/display/drm_dp_mst_helper.h>
+ #include "dp_mst_sim_helper.h"
+ #include "dp_debug.h"
+ 
+diff --git a/vendor/qcom/opensource/display-drivers/msm/dp/dp_mst_sim_helper.h b/vendor/qcom/opensource/display-drivers/msm/dp/dp_mst_sim_helper.h
+index 7a28f4e..61030f8 100644
+--- a/vendor/qcom/opensource/display-drivers/msm/dp/dp_mst_sim_helper.h
++++ b/vendor/qcom/opensource/display-drivers/msm/dp/dp_mst_sim_helper.h
+@@ -38,7 +38,7 @@
+ #define _DP_MST_SIM_HELPER_H_
+ 
+ #include <linux/types.h>
+-#include <drm/drm_dp_helper.h>
++#include <drm/display/drm_dp_helper.h>
+ 
+ /**
+  * struct dp_mst_sim_port - MST port configuration
+diff --git a/vendor/qcom/opensource/display-drivers/msm/dp/dp_panel.c b/vendor/qcom/opensource/display-drivers/msm/dp/dp_panel.c
+index 9b0c467..f5b580d 100644
+--- a/vendor/qcom/opensource/display-drivers/msm/dp/dp_panel.c
++++ b/vendor/qcom/opensource/display-drivers/msm/dp/dp_panel.c
+@@ -8,7 +8,7 @@
+ #include <linux/unistd.h>
+ #include <drm/drm_fixed.h>
+ #include "dp_debug.h"
+-#include <drm/drm_dsc.h>
++#include <drm/display/drm_dsc.h>
+ #include "sde_dsc_helper.h"
+ #include <drm/drm_edid.h>
+ 
+diff --git a/vendor/qcom/opensource/display-drivers/msm/dp/dp_parser.c b/vendor/qcom/opensource/display-drivers/msm/dp/dp_parser.c
+index 7d06b73..906261e 100644
+--- a/vendor/qcom/opensource/display-drivers/msm/dp/dp_parser.c
++++ b/vendor/qcom/opensource/display-drivers/msm/dp/dp_parser.c
+@@ -288,7 +288,7 @@ static int dp_parser_gpio(struct dp_parser *parser)
+ 			continue;
+ 		}
+ 
+-		strlcpy(mp->gpio_config[i].gpio_name, dp_gpios[i],
++		strscpy(mp->gpio_config[i].gpio_name, dp_gpios[i],
+ 			sizeof(mp->gpio_config[i].gpio_name));
+ 
+ 		mp->gpio_config[i].value = 0;
+@@ -654,14 +654,14 @@ static int dp_parser_clock(struct dp_parser *parser)
+ 				core_clk_index < core_clk_count) {
+ 			struct dss_clk *clk =
+ 				&core_power->clk_config[core_clk_index];
+-			strlcpy(clk->clk_name, clk_name, sizeof(clk->clk_name));
++			strscpy(clk->clk_name, clk_name, sizeof(clk->clk_name));
+ 			clk->type = DSS_CLK_AHB;
+ 			core_clk_index++;
+ 		} else if (dp_parser_check_prefix(link_clk, clk_name) &&
+ 			   link_clk_index < link_clk_count) {
+ 			struct dss_clk *clk =
+ 				&link_power->clk_config[link_clk_index];
+-			strlcpy(clk->clk_name, clk_name, sizeof(clk->clk_name));
++			strscpy(clk->clk_name, clk_name, sizeof(clk->clk_name));
+ 			link_clk_index++;
+ 			clock_mmrm = 0;
+ 			of_property_read_u32_index(dev->of_node, "clock-mmrm", i, &clock_mmrm);
+@@ -677,7 +677,7 @@ static int dp_parser_clock(struct dp_parser *parser)
+ 			   strm0_clk_index < strm0_clk_count) {
+ 			struct dss_clk *clk =
+ 				&strm0_power->clk_config[strm0_clk_index];
+-			strlcpy(clk->clk_name, clk_name, sizeof(clk->clk_name));
++			strscpy(clk->clk_name, clk_name, sizeof(clk->clk_name));
+ 			strm0_clk_index++;
+ 
+ 			clk->type = DSS_CLK_PCLK;
+@@ -685,7 +685,7 @@ static int dp_parser_clock(struct dp_parser *parser)
+ 			   strm1_clk_index < strm1_clk_count) {
+ 			struct dss_clk *clk =
+ 				&strm1_power->clk_config[strm1_clk_index];
+-			strlcpy(clk->clk_name, clk_name, sizeof(clk->clk_name));
++			strscpy(clk->clk_name, clk_name, sizeof(clk->clk_name));
+ 			strm1_clk_index++;
+ 
+ 			clk->type = DSS_CLK_PCLK;
+diff --git a/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_clk_manager.c b/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_clk_manager.c
+index cd85339..bed2fb8 100644
+--- a/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_clk_manager.c
++++ b/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_clk_manager.c
+@@ -1319,7 +1319,7 @@ void *dsi_register_clk_handle(void *clk_mngr, char *client)
+ 		goto error;
+ 	}
+ 
+-	strlcpy(c->name, client, MAX_STRING_LEN);
++	strscpy(c->name, client, MAX_STRING_LEN);
+ 	c->mngr = mngr;
+ 
+ 	list_add(&c->list, &mngr->client_list);
+diff --git a/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_ctrl.c b/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_ctrl.c
+index 505e886..211a500 100755
+--- a/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_ctrl.c
++++ b/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_ctrl.c
+@@ -2038,9 +2038,9 @@ static int dsi_ctrl_buffer_deinit(struct dsi_ctrl *dsi_ctrl)
+ 
+ 		msm_gem_put_iova(dsi_ctrl->tx_cmd_buf, aspace);
+ 
+-		mutex_lock(&dsi_ctrl->drm_dev->struct_mutex);
++		mutex_lock(&k618_gem_lock);
+ 		msm_gem_free_object(dsi_ctrl->tx_cmd_buf);
+-		mutex_unlock(&dsi_ctrl->drm_dev->struct_mutex);
++		mutex_unlock(&k618_gem_lock);
+ 		dsi_ctrl->tx_cmd_buf = NULL;
+ 	}
+ 
+@@ -2245,7 +2245,7 @@ fail:
+ 	return rc;
+ }
+ 
+-static int dsi_ctrl_dev_remove(struct platform_device *pdev)
++static void dsi_ctrl_dev_remove(struct platform_device *pdev)
+ {
+ 	int rc = 0;
+ 	struct dsi_ctrl *dsi_ctrl;
+@@ -2287,7 +2287,6 @@ static int dsi_ctrl_dev_remove(struct platform_device *pdev)
+ 	devm_kfree(&pdev->dev, dsi_ctrl);
+ 
+ 	platform_set_drvdata(pdev, NULL);
+-	return 0;
+ }
+ 
+ static struct platform_driver dsi_ctrl_driver = {
+diff --git a/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_ctrl_hw.h b/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_ctrl_hw.h
+index ae0cac4..be84804 100755
+--- a/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_ctrl_hw.h
++++ b/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_ctrl_hw.h
+@@ -33,6 +33,8 @@
+ #define DSI_MDP_INTF_W32(dsi_ctrl_hw, off, val) \
+ 	DSI_GEN_W32_DEBUG((dsi_ctrl_hw)->mdp_intf_base, (dsi_ctrl_hw)->index, off, val)
+ 
++#define DSI_CTRL_HW_ERR(c, fmt, ...)	DRM_DEV_ERROR(NULL, "[msm-dsi-error]: DSI_%d: "\
++		fmt, c ? c->index : -1,	##__VA_ARGS__)
+ #ifdef OPLUS_FEATURE_DISPLAY
+ #undef DSI_CTRL_HW_ERR
+ #include <soc/oplus/system/oplus_mm_kevent_fb.h>
+diff --git a/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_defs.h b/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_defs.h
+index 7dcefdd..e4602d8 100755
+--- a/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_defs.h
++++ b/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_defs.h
+@@ -495,6 +495,70 @@ enum dsi_cmd_set_type {
+ #endif
+ 	DSI_CMD_DEFAULT_SWITCH_PAGE,
+ 	DSI_CMD_SKIPFRAME_DBV,
++	DSI_CMD_SET_MI_DIMMINGON,
++	DSI_CMD_SET_MI_DIMMINGOFF,
++	DSI_CMD_SET_MI_HBM_ON,
++	DSI_CMD_SET_MI_HBM_OFF,
++	DSI_CMD_SET_MI_FLAT_MODE_ON,
++	DSI_CMD_SET_MI_FLAT_MODE_OFF,
++	DSI_CMD_SET_MI_EM_CYCLE_16PULSE_ON,
++	DSI_CMD_SET_MI_EM_CYCLE_16PULSE_OFF,
++	DSI_CMD_SET_MI_LOCAL_HBM_NORMAL_WHITE_1000NIT,
++	DSI_CMD_SET_MI_LOCAL_HBM_NORMAL_WHITE_1000NIT_16P,
++	DSI_CMD_SET_MI_LOCAL_HBM_NORMAL_WHITE_110NIT,
++	DSI_CMD_SET_MI_LOCAL_HBM_NORMAL_WHITE_110NIT_16P,
++	DSI_CMD_SET_MI_LOCAL_HBM_NORMAL_GREEN_500NIT,
++	DSI_CMD_SET_MI_LOCAL_HBM_NORMAL_GREEN_500NIT_16P,
++	DSI_CMD_SET_MI_LOCAL_HBM_HLPM_WHITE_1000NIT,
++	DSI_CMD_SET_MI_LOCAL_HBM_HLPM_WHITE_110NIT,
++	DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_NORMAL,
++	DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_NORMAL_16P,
++	DSI_CMD_SET_MI_LOCAL_HBM_OFF_TO_HBM,
++	DSI_CMD_SET_MI_DOZE_HBM,
++	DSI_CMD_SET_MI_DOZE_LBM,
++	DSI_CMD_SET_MI_DOZE_HBM_NOLP,
++	DSI_CMD_SET_MI_DOZE_LBM_NOLP,
++	DSI_CMD_SET_MI_DBI_BWG_500_1300NIT,
++	DSI_CMD_SET_MI_DBI_BWG_200_500NIT,
++	DSI_CMD_SET_MI_DBI_BWG_110_200NIT,
++	DSI_CMD_SET_MI_DBI_BWG_80_110NIT,
++	DSI_CMD_SET_MI_DBI_BWG_72_79NIT,
++	DSI_CMD_SET_MI_DBI_BWG_65_72NIT,
++	DSI_CMD_SET_MI_DBI_BWG_60_65NIT,
++	DSI_CMD_SET_MI_DBI_BWG_53_60NIT,
++	DSI_CMD_SET_MI_DBI_BWG_30_53NIT,
++	DSI_CMD_SET_MI_DBI_BWG_0_30NIT,
++	DSI_CMD_SET_MI_DBI_BWG_37,
++	DSI_CMD_SET_MI_DBI_BWG_38,
++	DSI_CMD_SET_MI_DBI_BWG_39,
++	DSI_CMD_SET_MI_DBI_BWG_40,
++	DSI_CMD_SET_MI_DBI_BWG_41,
++	DSI_CMD_SET_MI_DBI_BWG_42,
++	DSI_CMD_SET_MI_DBI_BWG_43,
++	DSI_CMD_SET_MI_DBI_BWG_44,
++	DSI_CMD_SET_MI_DBI_BWG_45,
++	DSI_CMD_SET_MI_DBI_BWG_46,
++	DSI_CMD_SET_MI_DBI_BWG_47,
++	DSI_CMD_SET_MI_DBI_BWG_48,
++	DSI_CMD_SET_MI_DBI_BWG_49,
++	DSI_CMD_SET_MI_DBI_BWG_50,
++	DSI_CMD_SET_MI_DBI_BWG_51,
++	DSI_CMD_SET_MI_DBI_BWG_52,
++	DSI_CMD_SET_MI_SKIP_SOURCE_500_1300NIT,
++	DSI_CMD_SET_MI_SKIP_SOURCE_200_500NIT,
++	DSI_CMD_SET_MI_SKIP_SOURCE_110_200NIT,
++	DSI_CMD_SET_MI_SKIP_SOURCE_80_110NIT,
++	DSI_CMD_SET_MI_SKIP_SOURCE_72_79NIT,
++	DSI_CMD_SET_MI_SKIP_SOURCE_65_72NIT,
++	DSI_CMD_SET_MI_SKIP_SOURCE_60_65NIT,
++	DSI_CMD_SET_MI_SKIP_SOURCE_53_60NIT,
++	DSI_CMD_SET_MI_SKIP_SOURCE_30_53NIT,
++	DSI_CMD_SET_MI_SKIP_SOURCE_0_30NIT,
++	DSI_CMD_SET_MI_PANEL_BUILD_ID_SUB_WRITE_1,
++	DSI_CMD_SET_MI_PANEL_BUILD_ID_SUB_WRITE_2,
++	DSI_CMD_SET_MI_PEAK_GAMMA_READ_PRE,
++	DSI_CMD_SET_MI_PEAK_GAMMA,
++	DSI_CMD_SET_MI_PEAK_GAMMA_READ_PRE_DISABLE,
+ 	DSI_CMD_SET_MAX
+ };
+ 
+diff --git a/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_display.c b/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_display.c
+index f9c758c..eeff60e 100755
+--- a/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_display.c
++++ b/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_display.c
+@@ -5,6 +5,7 @@
+  */
+ 
+ #include <linux/list.h>
++#include "mi_disp_k618.h"
+ #include <linux/of.h>
+ #include <linux/of_gpio.h>
+ #include <linux/err.h>
+@@ -89,6 +90,12 @@ EXPORT_SYMBOL(get_enable_dphy_init_voltage);
+ u8 dbgfs_tx_cmd_buf[SZ_4K];
+ static char dsi_display_primary[MAX_CMDLINE_PARAM_LEN];
+ static char dsi_display_secondary[MAX_CMDLINE_PARAM_LEN];
++
++/* k618: msm_drm.dsi_display0/1 as the bootloader passed them (mi_disp_k618.c's panel_info) */
++const char *k618_dsi_boot_param(int idx)
++{
++	return idx ? dsi_display_secondary : dsi_display_primary;
++}
+ static struct dsi_display_boot_param boot_displays[MAX_DSI_ACTIVE_DISPLAY] = {
+ 	{.boot_param = dsi_display_primary},
+ 	{.boot_param = dsi_display_secondary},
+@@ -735,9 +742,9 @@ free_aspace_cb:
+ 	msm_gem_address_space_unregister_cb(display->aspace,
+ 			dsi_display_aspace_cb_locked, display);
+ free_gem:
+-	mutex_lock(&display->drm_dev->struct_mutex);
++	mutex_lock(&k618_gem_lock);
+ 	msm_gem_free_object(display->tx_cmd_buf);
+-	mutex_unlock(&display->drm_dev->struct_mutex);
++	mutex_unlock(&k618_gem_lock);
+ error:
+ 	return rc;
+ }
+@@ -1321,8 +1328,9 @@ int iris_dsi_display_ctrl_get_host_init_state(struct dsi_display *dsi_display,
+ 	return dsi_display_ctrl_get_host_init_state(dsi_display, state);
+ }
+ #endif
+-static int dsi_display_cmd_rx(struct dsi_display *display,
+-			      struct dsi_cmd_desc *cmd)
++/* k618: dsi_display_cmd_rx() without taking panel_lock, for a caller that holds it */
++int k618_dsi_display_cmd_rx_locked(struct dsi_display *display,
++				   struct dsi_cmd_desc *cmd)
+ {
+ 	struct dsi_display_ctrl *m_ctrl = NULL;
+ 	u32 flags = 0;
+@@ -1335,8 +1343,7 @@ static int dsi_display_cmd_rx(struct dsi_display *display,
+ 	if (!m_ctrl || !m_ctrl->ctrl)
+ 		return -EINVAL;
+ 
+-	/* acquire panel_lock to make sure no commands are in progress */
+-	dsi_panel_acquire_panel_lock(display->panel);
++	/* k618: panel_lock is the caller's (dsi_display_cmd_rx() below takes it) */
+ 	if (!display->panel->panel_initialized) {
+ 		DSI_DEBUG("panel not initialized\n");
+ 		goto release_panel_lock;
+@@ -1362,6 +1369,18 @@ enable_error_interrupts:
+ 	dsi_display_toggle_error_interrupt_status(display, true);
+ 	dsi_display_clk_ctrl(display->dsi_clk_handle, DSI_ALL_CLKS, DSI_CLK_OFF);
+ release_panel_lock:
++	return rc;
++}
++
++static int dsi_display_cmd_rx(struct dsi_display *display, struct dsi_cmd_desc *cmd)
++{
++	int rc;
++
++	if (!display || !display->panel)
++		return -EINVAL;
++	/* the panel lock, so that no command is in progress (k618: body above) */
++	dsi_panel_acquire_panel_lock(display->panel);
++	rc = k618_dsi_display_cmd_rx_locked(display, cmd);
+ 	dsi_panel_release_panel_lock(display->panel);
+ 	return rc;
+ }
+@@ -1551,6 +1570,30 @@ end:
+ 	return rc;
+ }
+ 
++/*
++ * k618: one read for mi_disp_k618.c. panel_locked: the caller holds panel_lock with the panel
++ * on (dsi_panel_enable(), the continuous-splash path); else the display lock and the host
++ * state as dsi_display_cmd_receive() has them, then dsi_display_cmd_rx()
++ */
++int k618_dsi_display_read(struct dsi_display *display, struct dsi_cmd_desc *cmd, bool panel_locked)
++{
++	bool state = false;
++	int rc;
++
++	if (!display || !display->panel || !cmd)
++		return -EINVAL;
++	if (panel_locked)
++		return k618_dsi_display_cmd_rx_locked(display, cmd);
++	mutex_lock(&display->display_lock);
++	rc = dsi_display_ctrl_get_host_init_state(display, &state);
++	if (rc || !state)
++		rc = -EPERM;
++	else
++		rc = dsi_display_cmd_rx(display, cmd);
++	mutex_unlock(&display->display_lock);
++	return rc;
++}
++
+ int dsi_display_soft_reset(void *display)
+ {
+ 	struct dsi_display *dsi_display;
+@@ -2258,7 +2301,7 @@ static int dsi_display_debugfs_init(struct dsi_display *display)
+ 	char secondary_panel_str[] = "_secondary";
+ 	int i;
+ 
+-	strlcpy(panel_name, display->name, SEC_PANEL_NAME_MAX_LEN);
++	strscpy(panel_name, display->name, SEC_PANEL_NAME_MAX_LEN);
+ 	if (strcmp(display->display_type, "secondary") == 0)
+ 		strlcat(panel_name, secondary_panel_str, SEC_PANEL_NAME_MAX_LEN);
+ 
+@@ -2979,7 +3022,7 @@ static int dsi_display_parse_boot_display_selection(void)
+ 	int i, j;
+ 
+ 	for (i = 0; i < MAX_DSI_ACTIVE_DISPLAY; i++) {
+-		strlcpy(disp_buf, boot_displays[i].boot_param,
++		strscpy(disp_buf, boot_displays[i].boot_param,
+ 			MAX_CMDLINE_PARAM_LEN);
+ 
+ 		pos = strnstr(disp_buf, ":", strlen(disp_buf));
+@@ -6449,7 +6492,7 @@ static struct device_node *_iris_dsi_display_get_panel_node(struct platform_devi
+ 		DSI_INFO("actual display name: %s, boot display enable: %s\n",
+ 				disp_name, boot_disp_en ? "true" : "false");
+ 		if (boot_disp_en) {
+-			strlcpy(boot_displays[index].name, disp_name,
++			strscpy(boot_displays[index].name, disp_name,
+ 					MAX_CMDLINE_PARAM_LEN);
+ 			boot_displays[index].boot_disp_en = true;
+ 			disp_name = NULL;
+@@ -6478,6 +6521,8 @@ int dsi_display_dev_probe(struct platform_device *pdev)
+ 		goto end;
+ 	}
+ 
++	k618_mi_disp_init();
++
+ 	display = devm_kzalloc(&pdev->dev, sizeof(*display), GFP_KERNEL);
+ 	if (!display) {
+ 		rc = -ENOMEM;
+@@ -6612,21 +6657,21 @@ end:
+ 	return rc;
+ }
+ 
+-int dsi_display_dev_remove(struct platform_device *pdev)
++void dsi_display_dev_remove(struct platform_device *pdev)
+ {
+-	int rc = 0, i = 0;
++	int i = 0;
+ 	struct dsi_display *display;
+ 	struct dsi_display_ctrl *ctrl;
+ 
+ 	if (!pdev) {
+ 		DSI_ERR("Invalid device\n");
+-		return -EINVAL;
++		return;
+ 	}
+ 
+ 	display = platform_get_drvdata(pdev);
+ 	if (!display || !display->panel_node) {
+ 		DSI_ERR("invalid display\n");
+-		return -EINVAL;
++		return;
+ 	}
+ 
+ #if defined(CONFIG_PXLW_IRIS)
+@@ -6651,7 +6696,6 @@ int dsi_display_dev_remove(struct platform_device *pdev)
+ 
+ 	platform_set_drvdata(pdev, NULL);
+ 	devm_kfree(&pdev->dev, display);
+-	return rc;
+ }
+ 
+ int dsi_display_get_num_of_displays(void)
+@@ -8772,6 +8816,7 @@ static void dsi_display_unregister_error_handler(struct dsi_display *display)
+ 
+ int dsi_display_prepare(struct dsi_display *display)
+ {
++	pr_err("k618_disp: prepare\n");
+ 	int rc = 0;
+ 	struct dsi_display_mode *mode;
+ 
+@@ -9222,6 +9267,7 @@ static void dsi_display_panel_id_notification(struct dsi_display *display)
+ 
+ int dsi_display_enable(struct dsi_display *display)
+ {
++	pr_err("k618_disp: display enable\n");
+ 	int rc = 0;
+ 	struct dsi_display_mode *mode;
+ 
+@@ -9256,6 +9302,7 @@ int dsi_display_enable(struct dsi_display *display)
+ 
+ 		display->panel->panel_initialized = true;
+ 		DSI_DEBUG("cont splash enabled, display enable not required\n");
++		k618_mi_disp_splash(display->panel);	/* k618: the reads stock does here */
+ 		dsi_display_panel_id_notification(display);
+ #ifdef OPLUS_FEATURE_DISPLAY
+ 		oplus_display_update_current_display();
+@@ -9491,7 +9538,12 @@ static void dsi_display_handle_poms_te(struct work_struct *work)
+ 	}
+ 
+ 	dsi = &panel->mipi_device;
+-	rc = mipi_dsi_dcs_set_tear_off(dsi);
++	/* k618: 6.18 has only mipi_dsi_dcs_set_tear_off_multi(); this is what the helper did
++	 * (MIPI_DCS_SET_TEAR_OFF = 0x34, include/video/mipi_display.h)
++	 */
++	rc = mipi_dsi_dcs_write(dsi, 0x34, NULL, 0);
++	if (rc > 0)
++		rc = 0;
+ 
+ error:
+ 	mutex_unlock(&panel->panel_lock);
+diff --git a/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_display.h b/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_display.h
+index 4137ca6..b3ca918 100755
+--- a/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_display.h
++++ b/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_display.h
+@@ -322,7 +322,7 @@ struct dsi_display {
+ };
+ 
+ int dsi_display_dev_probe(struct platform_device *pdev);
+-int dsi_display_dev_remove(struct platform_device *pdev);
++void dsi_display_dev_remove(struct platform_device *pdev);
+ 
+ /**
+  * dsi_display_get_num_of_displays() - returns number of display devices
+diff --git a/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_drm.c b/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_drm.c
+index 716120c..dc7927c 100755
+--- a/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_drm.c
++++ b/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_drm.c
+@@ -177,7 +177,7 @@ static void dsi_convert_to_msm_mode(const struct dsi_display_mode *dsi_mode,
+ 		msm_mode->private_flags |= MSM_MODE_FLAG_SEAMLESS_DYN_CLK;
+ }
+ 
+-static int dsi_bridge_attach(struct drm_bridge *bridge,
++static int dsi_bridge_attach(struct drm_bridge *bridge, struct drm_encoder *encoder,
+ 			enum drm_bridge_attach_flags flags)
+ {
+ 	struct dsi_bridge *c_bridge = to_dsi_bridge(bridge);
+@@ -1440,6 +1440,7 @@ struct dsi_bridge *dsi_drm_bridge_init(struct dsi_display *display,
+ 	bridge->display = display;
+ 	bridge->base.funcs = &dsi_bridge_ops;
+ 	bridge->base.encoder = encoder;
++	kref_init(&bridge->base.refcount);	/* k618: display 2, the driver's own reference */
+ 
+ 	rc = drm_bridge_attach(encoder, &bridge->base, NULL,
+ 				DRM_BRIDGE_ATTACH_NO_CONNECTOR);
+diff --git a/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_panel.c b/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_panel.c
+index 2aa47e3..282d488 100755
+--- a/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_panel.c
++++ b/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_panel.c
+@@ -18,9 +18,15 @@
+ #include <misc/oplus_power_notifier.h>
+ #endif
+ 
++#include <linux/moduleparam.h>
+ #include "dsi_panel.h"
++
++static uint k618_bl_level;
++module_param(k618_bl_level, uint, 0644);
++MODULE_PARM_DESC(k618_bl_level, "brightness to set when the panel comes up (0: leave it alone; this phone's own driver extension is not published)");
+ #include "dsi_ctrl_hw.h"
+ #include "dsi_parser.h"
++#include "mi_disp_k618.h"	/* k618: Xiaomi's display extension */
+ #include "sde_dbg.h"
+ #include "sde_dsc_helper.h"
+ #include "sde_vdc_helper.h"
+@@ -82,61 +88,570 @@
+ #define DCS_COMMAND_THRESHOLD_TIME_US 40
+ 
+ /*#ifdef OPLUS_FEATURE_TP_BASIC*/
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
++#ifndef OPLUS_FEATURE_DISPLAY
++int (*tp_gesture_enable_notifier)(unsigned int tp_index) = NULL;
++int shutdown_flag = 0;
++#else
+ extern int (*tp_gesture_enable_notifier)(unsigned int tp_index);
+ extern int shutdown_flag;
+-static bool is_pd_with_guesture = false;
+-static int panel_esd_check_failed = 0;
+-static int tp_irq = 0;
+-/* Only use to send DRM_PANEL_EVENT_FOR_TOUCH event, and you can user "panel->name" to judge primary/secondary panel */
+-#define OPLUS_PANEL_EVENT_NOTIFY_FOR_TOUCH(tp_index, data) { \
+-	int blank = data; \
+-	enum panel_event_notifier_tag panel_type = (tp_index == 0) ? PANEL_EVENT_NOTIFICATION_PRIMARY : PANEL_EVENT_NOTIFICATION_SECONDARY; \
+-	struct panel_event_notification notification; \
+-	notification.notif_type = DRM_PANEL_EVENT_FOR_TOUCH; \
+-	notification.panel = &panel->drm_panel; \
+-	notification.notif_data.lcd_ctl_blank = &blank; \
+-	panel_event_notification_trigger(panel_type, &notification); \
+-}
+-/*#endif OPLUS_FEATURE_TP_BASIC*/
+-extern void lcd_bias_set_vspn(unsigned int en, unsigned int seq, unsigned int value);
+-
+-static int panel_enable_bl;
+-
+-static void dsi_dce_prepare_pps_header(char *buf, u32 pps_delay_ms)
+-{
+-	char *bp;
+-
+-	bp = buf;
+-	/* First 7 bytes are cmd header */
+-	*bp++ = 0x0A;
+-	*bp++ = 1;
+-	*bp++ = 0;
+-	*bp++ = 0;
+-	*bp++ = pps_delay_ms;
+-	*bp++ = 0;
+-	*bp++ = 128;
+-}
+-
+-static int dsi_dsc_create_pps_buf_cmd(struct msm_display_dsc_info *dsc,
+-	char *buf, int pps_id, u32 size)
+-{
+-	dsi_dce_prepare_pps_header(buf, dsc->pps_delay_ms);
+-	buf += DSI_CMD_PPS_HDR_SIZE;
+-	return sde_dsc_create_pps_buf_cmd(dsc, buf, pps_id,
+-			size);
+-}
+-
+-static int dsi_vdc_create_pps_buf_cmd(struct msm_display_vdc_info *vdc,
+-	char *buf, int pps_id, u32 size)
+-{
+-	dsi_dce_prepare_pps_header(buf, vdc->pps_delay_ms);
+-	buf += DSI_CMD_PPS_HDR_SIZE;
+-	return sde_vdc_create_pps_buf_cmd(vdc, buf, pps_id,
+-			size);
+-}
+-
+-static int dsi_panel_vreg_get(struct dsi_panel *panel)
+-{
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++static bool is_pd_with_guesture = false;
++static int panel_esd_check_failed = 0;
++static int tp_irq = 0;
++/* Only use to send DRM_PANEL_EVENT_FOR_TOUCH event, and you can user "panel->name" to judge primary/secondary panel */
++#if IS_ENABLED(CONFIG_QCOM_PANEL_EVENT_NOTIFIER)
++#define OPLUS_PANEL_EVENT_NOTIFY_FOR_TOUCH(tp_index, data) { \
++	int blank = data; \
++	enum panel_event_notifier_tag panel_type = (tp_index == 0) ? PANEL_EVENT_NOTIFICATION_PRIMARY : PANEL_EVENT_NOTIFICATION_SECONDARY; \
++	struct panel_event_notification notification; \
++	notification.notif_type = DRM_PANEL_EVENT_FOR_TOUCH; \
++	notification.panel = &panel->drm_panel; \
++	notification.notif_data.lcd_ctl_blank = &blank; \
++	panel_event_notification_trigger(panel_type, &notification); \
++}
++#else
++#define OPLUS_PANEL_EVENT_NOTIFY_FOR_TOUCH(tp_index, data) do { } while (0)
++#endif
++/*#endif OPLUS_FEATURE_TP_BASIC*/
++extern void lcd_bias_set_vspn(unsigned int en, unsigned int seq, unsigned int value);
++
++static int panel_enable_bl;
++
++static void dsi_dce_prepare_pps_header(char *buf, u32 pps_delay_ms)
++{
++	char *bp;
++
++	bp = buf;
++	/* First 7 bytes are cmd header */
++	*bp++ = 0x0A;
++	*bp++ = 1;
++	*bp++ = 0;
++	*bp++ = 0;
++	*bp++ = pps_delay_ms;
++	*bp++ = 0;
++	*bp++ = 128;
++}
++
++static int dsi_dsc_create_pps_buf_cmd(struct msm_display_dsc_info *dsc,
++	char *buf, int pps_id, u32 size)
++{
++	dsi_dce_prepare_pps_header(buf, dsc->pps_delay_ms);
++	buf += DSI_CMD_PPS_HDR_SIZE;
++	return sde_dsc_create_pps_buf_cmd(dsc, buf, pps_id,
++			size);
++}
++
++static int dsi_vdc_create_pps_buf_cmd(struct msm_display_vdc_info *vdc,
++	char *buf, int pps_id, u32 size)
++{
++	dsi_dce_prepare_pps_header(buf, vdc->pps_delay_ms);
++	buf += DSI_CMD_PPS_HDR_SIZE;
++	return sde_vdc_create_pps_buf_cmd(vdc, buf, pps_id,
++			size);
++}
++
++static int dsi_panel_vreg_get(struct dsi_panel *panel)
++{
+ 	int rc = 0;
+ 	int i;
+ 	struct regulator *vreg = NULL;
+@@ -704,6 +1219,7 @@ if (!strcmp(panel->name, "AC166 P 3 A0013 video mode dsi panel") \
+ #endif
+ #endif
+ }
++#ifdef OPLUS_FEATURE_DISPLAY
+ 	if (!strcmp(panel->name, "AE178 p 4 A0030 video mode panel")
+ 		||  !strcmp(panel->name, "AE178 p 7 A0030 video mode panel")
+ 		||  !strcmp(panel->name, "ili9883c boe alpha l4 video mode dsi panel")
+@@ -717,6 +1233,7 @@ if (!strcmp(panel->name, "AC166 P 3 A0013 video mode dsi panel") \
+ 				ocp2130_disable();
+ 		}
+ 	}
++#endif
+ /*#ifdef OPLUS_FEATURE_TP_BASIC*/
+ 	/*if ((is_pd_with_guesture == false) || (1 == shutdown_flag) || panel_esd_check_failed) {*/
+ 	if (is_pd_with_guesture == false)
+@@ -891,7 +1408,7 @@ extern char oplus_global_hbm_flags;
+ #endif /* OPLUS_FEATURE_DISPLAY */
+ 
+ #ifndef OPLUS_FEATURE_DISPLAY
+-static int dsi_panel_tx_cmd_set(struct dsi_panel *panel,
++int dsi_panel_tx_cmd_set(struct dsi_panel *panel,	/* k618: k618_mi_disp.c calls it */
+ 				enum dsi_cmd_set_type type)
+ #else /* OPLUS_FEATURE_DISPLAY */
+ const char *cmd_set_prop_map[];
+@@ -969,9 +1486,501 @@ int dsi_panel_tx_cmd_set(struct dsi_panel *panel,
+ 		if (state == DSI_CMD_SET_STATE_LP)
+ 			cmds->msg.flags |= MIPI_DSI_MSG_USE_LPM;
+ 
+-		if (type == DSI_CMD_SET_VID_SWITCH_OUT ||
+-			type == DSI_CMD_ESD_SWITCH_PAGE ||
+-			type == DSI_CMD_ESD_SWITCH_DEFAULT_PAGE )
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT ||
++			type == DSI_CMD_ESD_SWITCH_PAGE ||
++			type == DSI_CMD_ESD_SWITCH_DEFAULT_PAGE )
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
++#else
++		if (type == DSI_CMD_SET_VID_SWITCH_OUT)
++#endif
+ 			cmds->msg.flags |= MIPI_DSI_MSG_ASYNC_OVERRIDE;
+ 
+ 		len = dsi_host_transfer_sub(panel->host, cmds);
+@@ -1225,12 +2234,19 @@ int dsi_panel_set_backlight(struct dsi_panel *panel, u32 bl_lvl)
+ 		return 0;
+ 
+ 	DSI_DEBUG("backlight type:%d lvl:%d\n", bl->type, bl_lvl);
++	/* k618: the 13 Pro's 1920 Hz PWM switch and the dead zone around it go before the
++	 * 51h write (stock dsi_panel_update_backlight); no 51h while qsync is on */
++	if (bl->type == DSI_BACKLIGHT_DCS && !k618_mi_disp_bl_pre(panel, &bl_lvl)) {
++		k618_mi_disp_bl(panel, bl_lvl);
++		return 0;
++	}
+ 	switch (bl->type) {
+ 	case DSI_BACKLIGHT_WLED:
+ 		rc = backlight_device_set_brightness(bl->raw_bd, bl_lvl);
+ 		break;
+ 	case DSI_BACKLIGHT_DCS:
+ 		rc = dsi_panel_update_backlight(panel, bl_lvl);
++		k618_mi_disp_bl(panel, bl_lvl);
+ 		break;
+ 	case DSI_BACKLIGHT_EXTERNAL:
+ 		break;
+@@ -2632,6 +3648,70 @@ const char *cmd_set_prop_map[DSI_CMD_SET_MAX] = {
+ #endif
+ 	"qcom,mdss-dsi-default-switch-page-command",
+ 	"qcom,mdss-dsi-skipframe-dbv-command",
++	"mi,mdss-dsi-dimmingon-command",
++	"mi,mdss-dsi-dimmingoff-command",
++	"mi,mdss-dsi-hbm-on-command",
++	"mi,mdss-dsi-hbm-off-command",
++	"mi,mdss-dsi-flat-mode-on-command",
++	"mi,mdss-dsi-flat-mode-off-command",
++	"mi,mdss-dsi-panel-em-cycle-16pulse-on-command",
++	"mi,mdss-dsi-panel-em-cycle-16pulse-off-command",
++	"mi,mdss-dsi-local-hbm-normal-white-1000nit-command",
++	"mi,mdss-dsi-local-hbm-normal-white-1000nit-em-cycle-16pulse-command",
++	"mi,mdss-dsi-local-hbm-normal-white-110nit-command",
++	"mi,mdss-dsi-local-hbm-normal-white-110nit-em-cycle-16pulse-command",
++	"mi,mdss-dsi-local-hbm-normal-green-500nit-command",
++	"mi,mdss-dsi-local-hbm-normal-green-500nit-em-cycle-16pulse-command",
++	"mi,mdss-dsi-local-hbm-hlpm-white-1000nit-command",
++	"mi,mdss-dsi-local-hbm-hlpm-white-110nit-command",
++	"mi,mdss-dsi-local-hbm-off-to-normal-command",
++	"mi,mdss-dsi-local-hbm-off-to-normal-em-cycle-16pulse-command",
++	"mi,mdss-dsi-local-hbm-off-to-hbm-command",
++	"mi,mdss-dsi-doze-hbm-command",
++	"mi,mdss-dsi-doze-lbm-command",
++	"mi,mdss-dsi-doze-hbm-nolp-command",
++	"mi,mdss-dsi-doze-lbm-nolp-command",
++	"mi,mdss-dsi-dbi-bwg-500-1300nit-mode-command",
++	"mi,mdss-dsi-dbi-bwg-200-500nit-mode-command",
++	"mi,mdss-dsi-dbi-bwg-110-200nit-mode-command",
++	"mi,mdss-dsi-dbi-bwg-80-110nit-mode-command",
++	"mi,mdss-dsi-dbi-bwg-72-79nit-mode-command",
++	"mi,mdss-dsi-dbi-bwg-65-72nit-mode-command",
++	"mi,mdss-dsi-dbi-bwg-60-65nit-mode-command",
++	"mi,mdss-dsi-dbi-bwg-53-60nit-mode-command",
++	"mi,mdss-dsi-dbi-bwg-30-53nit-mode-command",
++	"mi,mdss-dsi-dbi-bwg-0-30nit-mode-command",
++	"mi,mdss-dsi-dbi-bwg-37-mode-command",
++	"mi,mdss-dsi-dbi-bwg-38-mode-command",
++	"mi,mdss-dsi-dbi-bwg-39-mode-command",
++	"mi,mdss-dsi-dbi-bwg-40-mode-command",
++	"mi,mdss-dsi-dbi-bwg-41-mode-command",
++	"mi,mdss-dsi-dbi-bwg-42-mode-command",
++	"mi,mdss-dsi-dbi-bwg-43-mode-command",
++	"mi,mdss-dsi-dbi-bwg-44-mode-command",
++	"mi,mdss-dsi-dbi-bwg-45-mode-command",
++	"mi,mdss-dsi-dbi-bwg-46-mode-command",
++	"mi,mdss-dsi-dbi-bwg-47-mode-command",
++	"mi,mdss-dsi-dbi-bwg-48-mode-command",
++	"mi,mdss-dsi-dbi-bwg-49-mode-command",
++	"mi,mdss-dsi-dbi-bwg-50-mode-command",
++	"mi,mdss-dsi-dbi-bwg-51-mode-command",
++	"mi,mdss-dsi-dbi-bwg-52-mode-command",
++	"mi,mdss-dsi-skip-source-500-1300nit-mode-command",
++	"mi,mdss-dsi-skip-source-200-500nit-mode-command",
++	"mi,mdss-dsi-skip-source-110-200nit-mode-command",
++	"mi,mdss-dsi-skip-source-80-110nit-mode-command",
++	"mi,mdss-dsi-skip-source-72-79nit-mode-command",
++	"mi,mdss-dsi-skip-source-65-72nit-mode-command",
++	"mi,mdss-dsi-skip-source-60-65nit-mode-command",
++	"mi,mdss-dsi-skip-source-53-60nit-mode-command",
++	"mi,mdss-dsi-skip-source-30-53nit-mode-command",
++	"mi,mdss-dsi-skip-source-0-30nit-mode-command",
++	"mi,mdss-dsi-panel-build-id-sub-write1-command",
++	"mi,mdss-dsi-panel-build-id-sub-write2-command",
++	"mi,mdss-dsi-peak-gamma-read-pre-command",
++	"mi,mdss-dsi-peak-gamma-command",
++	"mi,mdss-dsi-peak-gamma-read-pre-disable-command",
+ };
+ 
+ const char *cmd_set_state_map[DSI_CMD_SET_MAX] = {
+@@ -2834,6 +3914,70 @@ const char *cmd_set_state_map[DSI_CMD_SET_MAX] = {
+ #endif
+ 	"qcom,mdss-dsi-default-switch-page-command-state",
+ 	"qcom,mdss-dsi-skipframe-dbv-command-state",
++	"mi,mdss-dsi-dimmingon-command-state",
++	"mi,mdss-dsi-dimmingoff-command-state",
++	"mi,mdss-dsi-hbm-on-command-state",
++	"mi,mdss-dsi-hbm-off-command-state",
++	"mi,mdss-dsi-flat-mode-on-command-state",
++	"mi,mdss-dsi-flat-mode-off-command-state",
++	"mi,mdss-dsi-panel-em-cycle-16pulse-on-command-state",
++	"mi,mdss-dsi-panel-em-cycle-16pulse-off-command-state",
++	"mi,mdss-dsi-local-hbm-normal-white-1000nit-command-state",
++	"mi,mdss-dsi-local-hbm-normal-white-1000nit-em-cycle-16pulse-command-state",
++	"mi,mdss-dsi-local-hbm-normal-white-110nit-command-state",
++	"mi,mdss-dsi-local-hbm-normal-white-110nit-em-cycle-16pulse-command-state",
++	"mi,mdss-dsi-local-hbm-normal-green-500nit-command-state",
++	"mi,mdss-dsi-local-hbm-normal-green-500nit-em-cycle-16pulse-command-state",
++	"mi,mdss-dsi-local-hbm-hlpm-white-1000nit-command-state",
++	"mi,mdss-dsi-local-hbm-hlpm-white-110nit-command-state",
++	"mi,mdss-dsi-local-hbm-off-to-normal-command-state",
++	"mi,mdss-dsi-local-hbm-off-to-normal-em-cycle-16pulse-command-state",
++	"mi,mdss-dsi-local-hbm-off-to-hbm-command-state",
++	"mi,mdss-dsi-doze-hbm-command-state",
++	"mi,mdss-dsi-doze-lbm-command-state",
++	"mi,mdss-dsi-doze-hbm-nolp-command-state",
++	"mi,mdss-dsi-doze-lbm-nolp-command-state",
++	"mi,mdss-dsi-dbi-bwg-500-1300nit-mode-command-state",
++	"mi,mdss-dsi-dbi-bwg-200-500nit-mode-command-state",
++	"mi,mdss-dsi-dbi-bwg-110-200nit-mode-command-state",
++	"mi,mdss-dsi-dbi-bwg-80-110nit-mode-command-state",
++	"mi,mdss-dsi-dbi-bwg-72-79nit-mode-command-state",
++	"mi,mdss-dsi-dbi-bwg-65-72nit-mode-command-state",
++	"mi,mdss-dsi-dbi-bwg-60-65nit-mode-command-state",
++	"mi,mdss-dsi-dbi-bwg-53-60nit-mode-command-state",
++	"mi,mdss-dsi-dbi-bwg-30-53nit-mode-command-state",
++	"mi,mdss-dsi-dbi-bwg-0-30nit-mode-command-state",
++	"mi,mdss-dsi-dbi-bwg-37-mode-command-state",
++	"mi,mdss-dsi-dbi-bwg-38-mode-command-state",
++	"mi,mdss-dsi-dbi-bwg-39-mode-command-state",
++	"mi,mdss-dsi-dbi-bwg-40-mode-command-state",
++	"mi,mdss-dsi-dbi-bwg-41-mode-command-state",
++	"mi,mdss-dsi-dbi-bwg-42-mode-command-state",
++	"mi,mdss-dsi-dbi-bwg-43-mode-command-state",
++	"mi,mdss-dsi-dbi-bwg-44-mode-command-state",
++	"mi,mdss-dsi-dbi-bwg-45-mode-command-state",
++	"mi,mdss-dsi-dbi-bwg-46-mode-command-state",
++	"mi,mdss-dsi-dbi-bwg-47-mode-command-state",
++	"mi,mdss-dsi-dbi-bwg-48-mode-command-state",
++	"mi,mdss-dsi-dbi-bwg-49-mode-command-state",
++	"mi,mdss-dsi-dbi-bwg-50-mode-command-state",
++	"mi,mdss-dsi-dbi-bwg-51-mode-command-state",
++	"mi,mdss-dsi-dbi-bwg-52-mode-command-state",
++	"mi,mdss-dsi-skip-source-500-1300nit-mode-command-state",
++	"mi,mdss-dsi-skip-source-200-500nit-mode-command-state",
++	"mi,mdss-dsi-skip-source-110-200nit-mode-command-state",
++	"mi,mdss-dsi-skip-source-80-110nit-mode-command-state",
++	"mi,mdss-dsi-skip-source-72-79nit-mode-command-state",
++	"mi,mdss-dsi-skip-source-65-72nit-mode-command-state",
++	"mi,mdss-dsi-skip-source-60-65nit-mode-command-state",
++	"mi,mdss-dsi-skip-source-53-60nit-mode-command-state",
++	"mi,mdss-dsi-skip-source-30-53nit-mode-command-state",
++	"mi,mdss-dsi-skip-source-0-30nit-mode-command-state",
++	"mi,mdss-dsi-panel-build-id-sub-write1-command-state",
++	"mi,mdss-dsi-panel-build-id-sub-write2-command-state",
++	"mi,mdss-dsi-peak-gamma-read-pre-command-state",
++	"mi,mdss-dsi-peak-gamma-command-state",
++	"mi,mdss-dsi-peak-gamma-read-pre-disable-command-state",
+ };
+ 
+ #ifdef OPLUS_FEATURE_DISPLAY
+@@ -4538,9 +5682,10 @@ static int dsi_panel_parse_esd_config(struct dsi_panel *panel)
+ 		} else if (!strcmp(string, "esd_sw_sim_success") && iris_is_chip_supported()) {
+ 			esd_config->status_mode = ESD_MODE_SW_SIM_SUCCESS;
+ 		} else {
+-#else
++#elif defined(OPLUS_FEATURE_DISPLAY)
+ 		} else if (!strcmp(string, "mipi_err_check")) {
+ 			esd_config->status_mode = ESD_MODE_PANEL_MIPI_ERR_FLAG;
++#else
+ 		} else {
+ #endif
+ 			DSI_ERR("No valid panel-status-check-mode string\n");
+@@ -5355,6 +6500,7 @@ int dsi_panel_get_mode(struct dsi_panel *panel,
+ 			DSI_ERR("failed to parse dsc params, rc=%d\n", rc);
+ 			goto parse_fail;
+ 		}
++		k618_mi_disp_dsc(panel, mode);	/* k618: the 13 Ultra's DSC rate-control values */
+ 
+ 		rc = dsi_panel_parse_vdc_params(mode, utils, traffic_mode);
+ 		if (rc) {
+@@ -6026,12 +7172,258 @@ int dsi_panel_switch(struct dsi_panel *panel)
+ 	} else
+ #endif
+ 
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
++#ifdef OPLUS_FEATURE_DISPLAY
+ 	if ((!strcmp(panel->name, "AC166 P 3 A0013 video mode dsi panel")
+ 		||  !strcmp(panel->name, "AC166 P D A0018 video mode dsi panel")) 
+ 		&& oplus_panel_pwm_onepulse_is_enabled(panel)) {
+ 		oplus_sde_early_wakeup(panel);
+ 		oplus_wait_for_vsync(panel);
+ 	}
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
++#endif
+ 
+ 	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_TIMING_SWITCH);
+ 	if (rc)
+@@ -6077,6 +7469,7 @@ int dsi_panel_post_switch(struct dsi_panel *panel)
+ 
+ int dsi_panel_enable(struct dsi_panel *panel)
+ {
++	pr_err("k618_disp: panel enable\n");
+ 	int rc = 0;
+ 
+ 	if (!panel) {
+@@ -6100,6 +7493,14 @@ int dsi_panel_enable(struct dsi_panel *panel)
+ 		}
+ 		if (panel->is_secondary) {
+ 			panel->panel_initialized = true;
++
++	if (k618_bl_level && panel->bl_config.type == DSI_BACKLIGHT_DCS) {
++		int k618_rc = dsi_panel_set_backlight(panel, k618_bl_level);
++
++		DSI_INFO("k618: brightness %u of %u: %d\n", k618_bl_level,
++			 panel->bl_config.bl_max_level, k618_rc);
++	}
++	k618_mi_disp_panel_on(panel);	/* k618: Xiaomi's display extension */
+ 			goto error;
+ 		}
+ 	}
+@@ -6133,6 +7534,14 @@ int dsi_panel_enable(struct dsi_panel *panel)
+ 	}
+ 	panel->panel_initialized = true;
+ 
++	if (k618_bl_level && panel->bl_config.type == DSI_BACKLIGHT_DCS) {
++		int k618_rc = dsi_panel_set_backlight(panel, k618_bl_level);
++
++		DSI_INFO("k618: brightness %u of %u: %d\n", k618_bl_level,
++			 panel->bl_config.bl_max_level, k618_rc);
++	}
++	k618_mi_disp_panel_on(panel);	/* k618: Xiaomi's display extension */
++
+ #ifdef OPLUS_FEATURE_DISPLAY_ADFR
+ 	oplus_adfr_status_reset(panel);
+ #endif /* OPLUS_FEATURE_DISPLAY_ADFR */
+diff --git a/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_parser.c b/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_parser.c
+index 15e03c4..9c5d283 100644
+--- a/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_parser.c
++++ b/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_parser.c
+@@ -206,7 +206,7 @@ static void dsi_parser_get_int_value(struct dsi_parser_prop *prop,
+ 		char *to_int, *tmp;
+ 		char item[SZ_128];
+ 
+-		strlcpy(item, prop->items[i], SZ_128);
++		strscpy(item, prop->items[i], SZ_128);
+ 
+ 		tmp = item;
+ 
+@@ -250,7 +250,7 @@ static bool dsi_parser_parse_prop(struct device *dev,
+ 	if (!prop->raw)
+ 		goto end;
+ 
+-	strlcpy(prop->raw, buf, buf_len + 1);
++	strscpy(prop->raw, buf, buf_len + 1);
+ 
+ 	found = true;
+ 
+@@ -573,7 +573,7 @@ int dsi_parser_read_u32(const struct device_node *np,
+ 	if (!prop->value)
+ 		goto end;
+ 
+-	strlcpy(item, prop->value, SZ_128);
++	strscpy(item, prop->value, SZ_128);
+ 	property = item;
+ 	to_int = strsep(&property, "x");
+ 
+@@ -616,7 +616,7 @@ int dsi_parser_read_u32_index(const struct device_node *np,
+ 		goto end;
+ 	}
+ 
+-	strlcpy(item, prop->items[index], SZ_128);
++	strscpy(item, prop->items[index], SZ_128);
+ 	property = item;
+ 	to_int = strsep(&property, "x");
+ 
+@@ -659,7 +659,7 @@ int dsi_parser_read_u32_array(const struct device_node *np,
+ 		char item[SZ_128];
+ 		char *to_int, *tmp;
+ 
+-		strlcpy(item, prop->items[i], SZ_128);
++		strscpy(item, prop->items[i], SZ_128);
+ 
+ 		tmp = item;
+ 
+@@ -1277,7 +1277,7 @@ void *dsi_parser_get(struct device *dev)
+ 
+ 	parser->dev = dev;
+ 
+-	strlcpy(parser->file_name, "dsi_prop", sizeof(parser->file_name));
++	strscpy(parser->file_name, "dsi_prop", sizeof(parser->file_name));
+ 
+ 	return parser;
+ end:
+diff --git a/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_phy.c b/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_phy.c
+index fb0eeea..078d45d 100644
+--- a/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_phy.c
++++ b/vendor/qcom/opensource/display-drivers/msm/dsi/dsi_phy.c
+@@ -502,7 +502,7 @@ fail:
+ 	return rc;
+ }
+ 
+-static int dsi_phy_driver_remove(struct platform_device *pdev)
++static void dsi_phy_driver_remove(struct platform_device *pdev)
+ {
+ 	int rc = 0;
+ 	struct msm_dsi_phy *phy = platform_get_drvdata(pdev);
+@@ -510,7 +510,7 @@ static int dsi_phy_driver_remove(struct platform_device *pdev)
+ 
+ 	if (!pdev || !phy) {
+ 		DSI_PHY_ERR(phy, "Invalid device\n");
+-		return -EINVAL;
++		return;
+ 	}
+ 
+ 	mutex_lock(&dsi_phy_list_lock);
+@@ -546,8 +546,6 @@ static int dsi_phy_driver_remove(struct platform_device *pdev)
+ 	devm_kfree(&pdev->dev, phy);
+ 
+ 	platform_set_drvdata(pdev, NULL);
+-
+-	return 0;
+ }
+ 
+ static struct platform_driver dsi_phy_platform_driver = {
+diff --git a/vendor/qcom/opensource/display-drivers/msm/leds-sm5109c.c b/vendor/qcom/opensource/display-drivers/msm/leds-sm5109c.c
+index ad8596c..8196888 100644
+--- a/vendor/qcom/opensource/display-drivers/msm/leds-sm5109c.c
++++ b/vendor/qcom/opensource/display-drivers/msm/leds-sm5109c.c
+@@ -45,9 +45,9 @@
+   * Function Prototype
+   *****************************************************************************/
+  static int lcd_bias_dts_probe(struct platform_device *pdev);
+- static int lcd_bias_dts_remove(struct platform_device *pdev);
+- static int lcd_bias_i2c_probe(struct i2c_client *client, const struct i2c_device_id *id);
+- static int lcd_bias_i2c_remove(struct i2c_client *client);
++ static void lcd_bias_dts_remove(struct platform_device *pdev);
++ static int lcd_bias_i2c_probe(struct i2c_client *client);
++ static void lcd_bias_i2c_remove(struct i2c_client *client);
+  static void lcd_bias_gpio_select_state(int s);
+  
+  /*****************************************************************************
+@@ -217,14 +217,13 @@ static int lcd_bias_dts_probe(struct platform_device *pdev)
+     return 0;
+ }
+ 
+-static int lcd_bias_dts_remove(struct platform_device *pdev)
++static void lcd_bias_dts_remove(struct platform_device *pdev)
+ {
+ 
+     platform_driver_unregister(&lcd_bias_platform_driver);
+-    return 0;
+ }
+ 
+-static int lcd_bias_i2c_probe(struct i2c_client *client, const struct i2c_device_id *id)
++static int lcd_bias_i2c_probe(struct i2c_client *client)
+ {
+     if (NULL == client) {
+         printk("[LCD][BIAS] i2c_client is NULL\n");
+@@ -236,11 +235,10 @@ static int lcd_bias_i2c_probe(struct i2c_client *client, const struct i2c_device
+     return 0;
+ }
+ 
+-static int lcd_bias_i2c_remove(struct i2c_client *client)
++static void lcd_bias_i2c_remove(struct i2c_client *client)
+ {
+     lcd_bias_i2c_client = NULL;
+     i2c_unregister_device(client);
+-    return 0;
+ }
+ 
+ int lcd_bias_init(void)
+diff --git a/vendor/qcom/opensource/display-drivers/msm/msm_atomic.c b/vendor/qcom/opensource/display-drivers/msm/msm_atomic.c
+index 832721a..1b3bd64 100644
+--- a/vendor/qcom/opensource/display-drivers/msm/msm_atomic.c
++++ b/vendor/qcom/opensource/display-drivers/msm/msm_atomic.c
+@@ -865,6 +865,7 @@ void msm_atomic_state_free(struct drm_atomic_state *state)
+ 
+ void msm_atomic_commit_tail(struct drm_atomic_state *state)
+ {
++	pr_err_once("k618_disp: first atomic commit\n");
+ 	struct drm_device *dev = state->dev;
+ 	struct msm_drm_private *priv = dev->dev_private;
+ 	struct msm_kms *kms = priv->kms;
+diff --git a/vendor/qcom/opensource/display-drivers/msm/msm_drv.c b/vendor/qcom/opensource/display-drivers/msm/msm_drv.c
+index cd309bf..a11961d 100755
+--- a/vendor/qcom/opensource/display-drivers/msm/msm_drv.c
++++ b/vendor/qcom/opensource/display-drivers/msm/msm_drv.c
+@@ -99,7 +99,7 @@ static DEFINE_MUTEX(msm_release_lock);
+ extern int lcd_bias_init(void);
+ extern void lcd_bias_exit(void);
+ 
+-static void msm_fb_output_poll_changed(struct drm_device *dev)
++static void __maybe_unused msm_fb_output_poll_changed(struct drm_device *dev)
+ {
+ 	struct msm_drm_private *priv = NULL;
+ 
+@@ -163,7 +163,6 @@ int msm_atomic_check(struct drm_device *dev,
+ 
+ static const struct drm_mode_config_funcs mode_config_funcs = {
+ 	.fb_create = msm_framebuffer_create,
+-	.output_poll_changed = msm_fb_output_poll_changed,
+ 	.atomic_check = msm_atomic_check,
+ 	.atomic_commit = msm_atomic_commit,
+ 	.atomic_state_alloc = msm_atomic_state_alloc,
+@@ -176,6 +175,9 @@ static const struct drm_mode_config_helper_funcs mode_config_helper_funcs = {
+ };
+ 
+ #if IS_ENABLED(CONFIG_DRM_MSM_REGISTER_LOGGING)
++/* k618: stands in for the drm_device.struct_mutex 6.18 no longer has */
++DEFINE_MUTEX(k618_gem_lock);
++
+ static bool reglog = false;
+ MODULE_PARM_DESC(reglog, "Enable register read/write logging");
+ module_param(reglog, bool, 0600);
+@@ -1109,10 +1111,10 @@ static void msm_postclose(struct drm_device *dev, struct drm_file *file)
+ 	if (kms->funcs && kms->funcs->postclose)
+ 		kms->funcs->postclose(kms, file);
+ 
+-	mutex_lock(&dev->struct_mutex);
++	mutex_lock(&k618_gem_lock);
+ 	if (ctx == priv->lastctx)
+ 		priv->lastctx = NULL;
+-	mutex_unlock(&dev->struct_mutex);
++	mutex_unlock(&k618_gem_lock);
+ 
+ 	mutex_lock(&ctx->power_lock);
+ 	if (ctx->enable_refcnt) {
+@@ -1161,7 +1163,7 @@ static void msm_lastclose(struct drm_device *dev)
+ 		struct drm_vblank_crtc *vblank = &dev->vblank[i];
+ 		struct timer_list *disable_timer = &vblank->disable_timer;
+ 
+-		if (del_timer_sync(disable_timer))
++		if (timer_delete_sync(disable_timer))
+ 			disable_timer->function(disable_timer);
+ 	}
+ 
+@@ -1276,7 +1278,7 @@ static int msm_ioctl_gem_madvise(struct drm_device *dev, void *data,
+ 		return -EINVAL;
+ 	}
+ 
+-	ret = mutex_lock_interruptible(&dev->struct_mutex);
++	ret = mutex_lock_interruptible(&k618_gem_lock);
+ 	if (ret)
+ 		return ret;
+ 
+@@ -1295,7 +1297,7 @@ static int msm_ioctl_gem_madvise(struct drm_device *dev, void *data,
+ 	drm_gem_object_put(obj);
+ 
+ unlock:
+-	mutex_unlock(&dev->struct_mutex);
++	mutex_unlock(&k618_gem_lock);
+ 	return ret;
+ }
+ 
+@@ -1806,6 +1808,7 @@ static const struct file_operations fops = {
+ 	.read               = drm_read,
+ 	.llseek             = no_llseek,
+ 	.mmap               = msm_gem_mmap,
++	.fop_flags          = FOP_UNSIGNED_OFFSET,
+ };
+ 
+ static struct drm_driver msm_driver = {
+@@ -1815,7 +1818,6 @@ static struct drm_driver msm_driver = {
+ 				DRIVER_MODESET,
+ 	.open               = msm_open,
+ 	.postclose          = msm_postclose,
+-	.lastclose          = msm_lastclose,
+ #if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 15, 0))
+ 	.irq_handler        = msm_irq,
+ 	.irq_preinstall     = msm_irq_preinstall,
+@@ -1836,13 +1838,11 @@ static struct drm_driver msm_driver = {
+ 	.prime_fd_to_handle = drm_gem_prime_fd_to_handle,
+ 	.gem_prime_import   = msm_gem_prime_import,
+ 	.gem_prime_import_sg_table = msm_gem_prime_import_sg_table,
+-	.gem_prime_mmap     = msm_gem_prime_mmap,
+ 	.ioctls             = msm_ioctls,
+ 	.num_ioctls         = ARRAY_SIZE(msm_ioctls),
+ 	.fops               = &fops,
+ 	.name               = "msm_drm",
+ 	.desc               = "MSM Snapdragon DRM",
+-	.date               = "20130625",
+ 	.major              = MSM_VERSION_MAJOR,
+ 	.minor              = MSM_VERSION_MINOR,
+ 	.patchlevel         = MSM_VERSION_PATCHLEVEL,
+@@ -2015,7 +2015,7 @@ static int add_components_mdp(struct device *mdp_dev,
+ 	return 0;
+ }
+ 
+-static int compare_name_mdp(struct device *dev, void *data)
++static int compare_name_mdp(struct device *dev, const void *data)
+ {
+ 	return (strnstr(dev_name(dev), "mdp", strlen("mdp")) != NULL);
+ }
+@@ -2234,12 +2234,10 @@ static int msm_pdev_probe(struct platform_device *pdev)
+ 	return component_master_add_with_match(&pdev->dev, &msm_drm_ops, match);
+ }
+ 
+-static int msm_pdev_remove(struct platform_device *pdev)
++static void msm_pdev_remove(struct platform_device *pdev)
+ {
+ 	component_master_del(&pdev->dev, &msm_drm_ops);
+ 	of_platform_depopulate(&pdev->dev);
+-
+-	return 0;
+ }
+ 
+ static void msm_pdev_shutdown(struct platform_device *pdev)
+@@ -2332,4 +2330,5 @@ module_exit(msm_drm_unregister);
+ 
+ MODULE_AUTHOR("Rob Clark <robdclark@gmail.com");
+ MODULE_DESCRIPTION("MSM DRM Driver");
++MODULE_IMPORT_NS("DMA_BUF");
+ MODULE_LICENSE("GPL");
+diff --git a/vendor/qcom/opensource/display-drivers/msm/msm_drv.h b/vendor/qcom/opensource/display-drivers/msm/msm_drv.h
+index 1df144c..2601865 100755
+--- a/vendor/qcom/opensource/display-drivers/msm/msm_drv.h
++++ b/vendor/qcom/opensource/display-drivers/msm/msm_drv.h
+@@ -44,11 +44,13 @@
+ #include <drm/drm_atomic_helper.h>
+ #include <drm/drm_plane_helper.h>
+ #include <drm/drm_fb_helper.h>
++#include <drm/drm_framebuffer.h>
++#include <drm/drm_blend.h>
+ #include <drm/msm_drm.h>
+ #include <drm/sde_drm.h>
+ #include <drm/drm_file.h>
+ #include <drm/drm_gem.h>
+-#include <drm/drm_dsc.h>
++#include <drm/display/drm_dsc.h>
+ #include <drm/drm_bridge.h>
+ 
+ #include "sde_power_handle.h"
+@@ -1267,6 +1269,8 @@ void msm_gem_put_vaddr(struct drm_gem_object *obj);
+ int msm_gem_madvise(struct drm_gem_object *obj, unsigned madv);
+ int msm_gem_cpu_prep(struct drm_gem_object *obj, uint32_t op, ktime_t *timeout);
+ int msm_gem_cpu_fini(struct drm_gem_object *obj);
++/* k618: 6.18 has no drm_device.struct_mutex; this is the driver's own GEM lock */
++extern struct mutex k618_gem_lock;
+ void msm_gem_free_object(struct drm_gem_object *obj);
+ int msm_gem_new_handle(struct drm_device *dev, struct drm_file *file,
+ 		uint32_t size, uint32_t flags, uint32_t *handle, char *name);
+@@ -1297,7 +1301,8 @@ struct drm_framebuffer *msm_framebuffer_init(struct drm_device *dev,
+ 		const struct drm_mode_fb_cmd2 *mode_cmd,
+ 		struct drm_gem_object **bos);
+ struct drm_framebuffer *msm_framebuffer_create(struct drm_device *dev,
+-		struct drm_file *file, const struct drm_mode_fb_cmd2 *mode_cmd);
++		struct drm_file *file, const struct drm_format_info *k618_info,
++		const struct drm_mode_fb_cmd2 *mode_cmd);
+ int msm_framebuffer_set_cache_hint(struct drm_framebuffer *fb,
+ 		u32 flags, u32 rd_type, u32 wr_type);
+ int msm_framebuffer_get_cache_hint(struct drm_framebuffer *fb,
+diff --git a/vendor/qcom/opensource/display-drivers/msm/msm_fb.c b/vendor/qcom/opensource/display-drivers/msm/msm_fb.c
+index ee6a475..afe8e85 100644
+--- a/vendor/qcom/opensource/display-drivers/msm/msm_fb.c
++++ b/vendor/qcom/opensource/display-drivers/msm/msm_fb.c
+@@ -143,10 +143,11 @@ const struct msm_format *msm_framebuffer_format(struct drm_framebuffer *fb)
+ }
+ 
+ struct drm_framebuffer *msm_framebuffer_create(struct drm_device *dev,
+-		struct drm_file *file, const struct drm_mode_fb_cmd2 *mode_cmd)
++		struct drm_file *file, const struct drm_format_info *k618_info,
++		const struct drm_mode_fb_cmd2 *mode_cmd)
+ {
+-	const struct drm_format_info *info = drm_get_format_info(dev,
+-								mode_cmd);
++	const struct drm_format_info *info = drm_get_format_info(dev, mode_cmd->pixel_format,
++							mode_cmd->modifier[0]);
+ 	struct drm_gem_object *bos[4] = {0};
+ 	struct drm_framebuffer *fb;
+ 	int ret, i, n = info->num_planes;
+@@ -177,8 +178,8 @@ struct drm_framebuffer *msm_framebuffer_init(struct drm_device *dev,
+ 		const struct drm_mode_fb_cmd2 *mode_cmd,
+ 		struct drm_gem_object **bos)
+ {
+-	const struct drm_format_info *info = drm_get_format_info(dev,
+-								mode_cmd);
++	const struct drm_format_info *info = drm_get_format_info(dev, mode_cmd->pixel_format,
++							mode_cmd->modifier[0]);
+ 	struct msm_drm_private *priv = dev->dev_private;
+ 	struct msm_kms *kms = priv->kms;
+ 	struct msm_framebuffer *msm_fb = NULL;
+@@ -267,7 +268,7 @@ struct drm_framebuffer *msm_framebuffer_init(struct drm_device *dev,
+ 	for (i = 0; i < num_planes; i++)
+ 		msm_fb->base.obj[i] = bos[i];
+ 
+-	drm_helper_mode_fill_fb_struct(dev, fb, mode_cmd);
++	drm_helper_mode_fill_fb_struct(dev, fb, info, mode_cmd);
+ 
+ 	ret = drm_framebuffer_init(dev, fb, &msm_framebuffer_funcs);
+ 	if (ret) {
+diff --git a/vendor/qcom/opensource/display-drivers/msm/msm_gem.c b/vendor/qcom/opensource/display-drivers/msm/msm_gem.c
+index 094ecfa..ac94dd1 100644
+--- a/vendor/qcom/opensource/display-drivers/msm/msm_gem.c
++++ b/vendor/qcom/opensource/display-drivers/msm/msm_gem.c
+@@ -21,7 +21,6 @@
+ #include <linux/spinlock.h>
+ #include <linux/shmem_fs.h>
+ #include <linux/dma-buf.h>
+-#include <linux/pfn_t.h>
+ #include <linux/version.h>
+ #if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 15, 0))
+ #include <linux/ion.h>
+@@ -223,8 +222,8 @@ int msm_gem_mmap_obj(struct drm_gem_object *obj,
+ {
+ 	struct msm_gem_object *msm_obj = to_msm_bo(obj);
+ 
+-	vma->vm_flags &= ~VM_PFNMAP;
+-	vma->vm_flags |= VM_MIXEDMAP;
++	vm_flags_clear(vma, VM_PFNMAP);
++	vm_flags_set(vma, VM_MIXEDMAP);
+ 
+ 	if (msm_obj->flags & MSM_BO_WC) {
+ 		vma->vm_page_prot = pgprot_writecombine(vm_get_page_prot(vma->vm_flags));
+@@ -305,7 +304,7 @@ vm_fault_t msm_gem_fault(struct vm_fault *vmf)
+ 	VERB("Inserting %pK pfn %lx, pa %lx", (void *)vmf->address,
+ 			pfn, pfn << PAGE_SHIFT);
+ 
+-	ret = vmf_insert_mixed(vma, vmf->address, __pfn_to_pfn_t(pfn, PFN_DEV));
++	ret = vmf_insert_mixed(vma, vmf->address, pfn);
+ out_unlock:
+ 	mutex_unlock(&msm_obj->lock);
+ out:
+@@ -786,7 +785,7 @@ int msm_gem_madvise(struct drm_gem_object *obj, unsigned madv)
+ 
+ 	mutex_lock(&msm_obj->lock);
+ 
+-	WARN_ON(!mutex_is_locked(&obj->dev->struct_mutex));
++	WARN_ON(!mutex_is_locked(&k618_gem_lock));
+ 
+ 	if (msm_obj->madv != __MSM_MADV_PURGED)
+ 		msm_obj->madv = madv;
+diff --git a/vendor/qcom/opensource/display-drivers/msm/msm_smmu.c b/vendor/qcom/opensource/display-drivers/msm/msm_smmu.c
+index 8ce38b5..e5a2c3f 100644
+--- a/vendor/qcom/opensource/display-drivers/msm/msm_smmu.c
++++ b/vendor/qcom/opensource/display-drivers/msm/msm_smmu.c
+@@ -193,7 +193,7 @@ static int msm_smmu_one_to_one_map(struct msm_mmu *mmu, uint32_t iova,
+ 		return -ENODEV;
+ 
+ 	ret = iommu_map(client->domain, dest_address, dest_address,
+-			size, prot);
++			size, prot, GFP_KERNEL);
+ 	if (ret)
+ 		pr_err("smmu map failed\n");
+ 
+@@ -209,7 +209,7 @@ static int msm_smmu_map(struct msm_mmu *mmu, uint64_t iova,
+ 
+ 	if (sgt && sgt->sgl) {
+ 		ret = iommu_map_sg(client->domain, iova, sgt->sgl,
+-				sgt->orig_nents, prot);
++				sgt->orig_nents, prot, GFP_KERNEL);
+ 		WARN_ON((int)ret < 0);
+ 		DRM_DEBUG("%pad/0x%x/0x%x/\n", &sgt->sgl->dma_address,
+ 				sgt->sgl->dma_length, prot);
+@@ -516,7 +516,7 @@ static int msm_smmu_probe(struct platform_device *pdev)
+ 	const struct msm_smmu_domain *domain;
+ 	int ret;
+ 
+-	match = of_match_device(msm_smmu_dt_match, &pdev->dev);
++	match = of_match_node(msm_smmu_dt_match, pdev->dev.of_node);
+ 	if (!match || !match->data) {
+ 		DISP_DEV_ERR(&pdev->dev, "probe failed as match data is invalid\n");
+ 		return -EINVAL;
+@@ -569,7 +569,7 @@ static int msm_smmu_probe(struct platform_device *pdev)
+ 	return ret;
+ }
+ 
+-static int msm_smmu_remove(struct platform_device *pdev)
++static void msm_smmu_remove(struct platform_device *pdev)
+ {
+ 	struct msm_smmu_client *client;
+ 	struct msm_smmu_client *curr, *next;
+@@ -585,8 +585,6 @@ static int msm_smmu_remove(struct platform_device *pdev)
+ 		}
+ 	}
+ 	mutex_unlock(&smmu_list_lock);
+-
+-	return 0;
+ }
+ 
+ static struct platform_driver msm_smmu_driver = {
+diff --git a/vendor/qcom/opensource/display-drivers/msm/sde/sde_connector.c b/vendor/qcom/opensource/display-drivers/msm/sde/sde_connector.c
+index 26d2398..5546fe9 100755
+--- a/vendor/qcom/opensource/display-drivers/msm/sde/sde_connector.c
++++ b/vendor/qcom/opensource/display-drivers/msm/sde/sde_connector.c
+@@ -2954,7 +2954,7 @@ static int sde_connector_get_modes(struct drm_connector *connector)
+ 
+ static enum drm_mode_status
+ sde_connector_mode_valid(struct drm_connector *connector,
+-		struct drm_display_mode *mode)
++		const struct drm_display_mode *mode)
+ {
+ 	struct sde_connector *c_conn;
+ 	struct msm_resource_caps_info avail_res;
+@@ -2971,7 +2971,8 @@ sde_connector_mode_valid(struct drm_connector *connector,
+ 	sde_connector_get_avail_res_info(connector, &avail_res);
+ 
+ 	if (c_conn->ops.mode_valid)
+-		return c_conn->ops.mode_valid(connector, mode, c_conn->display,
++		return c_conn->ops.mode_valid(connector, (struct drm_display_mode *)mode,
++				c_conn->display,
+ 				&avail_res);
+ 
+ 	/* assume all modes okay by default */
+diff --git a/vendor/qcom/opensource/display-drivers/msm/sde/sde_crtc.c b/vendor/qcom/opensource/display-drivers/msm/sde/sde_crtc.c
+index 8e2771e..b9e4860 100755
+--- a/vendor/qcom/opensource/display-drivers/msm/sde/sde_crtc.c
++++ b/vendor/qcom/opensource/display-drivers/msm/sde/sde_crtc.c
+@@ -3353,10 +3353,35 @@ static int _sde_crtc_set_dest_scaler(struct sde_crtc *sde_crtc,
+ 		return 0;
+ 	}
+ 
+-	if (copy_from_user(&ds_data, usr_ptr, sizeof(ds_data))) {
+-		SDE_ERROR("%s:failed to copy dest scaler data from user\n",
+-			sde_crtc->name);
+-		return -EINVAL;
++	{
++		/* Device compatibility. */
++		struct k618_ds_cfg_515 {
++			__u32 flags;
++			__u32 index;
++			__u32 lm_width;
++			__u32 lm_height;
++			__u64 scaler_cfg;
++		};
++		struct {
++			__u32 num_dest_scaler;
++			struct k618_ds_cfg_515 ds_cfg[SDE_MAX_DS_COUNT];
++		} ds_515;
++		int k;
++
++		if (copy_from_user(&ds_515, usr_ptr, sizeof(ds_515))) {
++			SDE_ERROR("%s:failed to copy dest scaler data from user\n",
++				sde_crtc->name);
++			return -EINVAL;
++		}
++		memset(&ds_data, 0, sizeof(ds_data));
++		ds_data.num_dest_scaler = ds_515.num_dest_scaler;
++		for (k = 0; k < SDE_MAX_DS_COUNT; k++) {
++			ds_data.ds_cfg[k].flags = ds_515.ds_cfg[k].flags;
++			ds_data.ds_cfg[k].index = ds_515.ds_cfg[k].index;
++			ds_data.ds_cfg[k].lm_width = ds_515.ds_cfg[k].lm_width;
++			ds_data.ds_cfg[k].lm_height = ds_515.ds_cfg[k].lm_height;
++			ds_data.ds_cfg[k].scaler_cfg = ds_515.ds_cfg[k].scaler_cfg;
++		}
+ 	}
+ 
+ 	count = ds_data.num_dest_scaler;
+diff --git a/vendor/qcom/opensource/display-drivers/msm/sde/sde_encoder.c b/vendor/qcom/opensource/display-drivers/msm/sde/sde_encoder.c
+index 8d2f071..01d9024 100755
+--- a/vendor/qcom/opensource/display-drivers/msm/sde/sde_encoder.c
++++ b/vendor/qcom/opensource/display-drivers/msm/sde/sde_encoder.c
+@@ -45,6 +45,8 @@
+ #include "sde_encoder_dce.h"
+ #include "sde_vm.h"
+ #include "sde_fence.h"
++#include <linux/delay.h>
++#include "dsi_display.h"
+ 
+ #ifdef OPLUS_FEATURE_DISPLAY
+ #include "../oplus/oplus_display_private_api.h"
+@@ -1668,13 +1670,14 @@ static int _sde_encoder_update_rsc_client(
+ 	struct drm_display_mode *mode;
+ 	bool is_vid_mode;
+ 	struct drm_encoder *enc;
+-	struct dsi_display *dsi_display = NULL;
++	struct dsi_display *dsi_display __maybe_unused = NULL;
+ 
+ 	if (!drm_enc || !drm_enc->dev) {
+ 		SDE_ERROR("invalid encoder arguments\n");
+ 		return -EINVAL;
+ 	}
+ 
++#ifdef OPLUS_FEATURE_DISPLAY
+ 	dsi_display = get_main_display();
+ 
+ 	if (!dsi_display || !dsi_display->panel || !dsi_display->panel->cur_mode
+@@ -1684,6 +1687,7 @@ static int _sde_encoder_update_rsc_client(
+ 			((dsi_display) ? dsi_display->panel : NULL));
+ 		return -EINVAL;
+ 	}
++#endif
+ 	sde_enc = to_sde_encoder_virt(drm_enc);
+ 	mode_info = &sde_enc->mode_info;
+ 
+@@ -1746,13 +1750,14 @@ static int _sde_encoder_update_rsc_client(
+ 	    (rsc_config->prefill_lines != mode_info->prefill_lines) ||
+ 	    (rsc_config->jitter_numer != mode_info->jitter_numer) ||
+ 	    (rsc_config->jitter_denom != mode_info->jitter_denom)) {
+-	    if (!strcmp(dsi_display->panel->name, "AC190 P 4 A0013 video mode dsi panel") ||
++#ifdef OPLUS_FEATURE_DISPLAY
++	    if (dsi_display && dsi_display->panel && (!strcmp(dsi_display->panel->name, "AC190 P 4 A0013 video mode dsi panel") ||
+ 		    !strcmp(dsi_display->panel->name, "AC190 P D A0018 video mode dsi panel") ||
+ 		    !strcmp(dsi_display->panel->name, "AC190 P D 1 A0018 video mode dsi panel") ||
+ 		    !strcmp(dsi_display->panel->name, "td4160 hx alpha l4 video mode dsi panel") ||
+ 		    !strcmp(dsi_display->panel->name, "ili9883c boe alpha l4 video mode dsi panel") ||
+ 		    !strcmp(dsi_display->panel->name, "td4160 hx alpha b4 video mode dsi panel") ||
+-		    !strcmp(dsi_display->panel->name, "ili9883c boe alpha b4 video mode dsi panel")) {
++		    !strcmp(dsi_display->panel->name, "ili9883c boe alpha b4 video mode dsi panel"))) {
+ 			SDE_DEBUG("dsi_display->panel->name:%s\n", dsi_display->panel->name);
+ 			if ((rsc_config->fps != mode_info->frame_rate) &&
+ 				sde_encoder_check_curr_mode(&sde_enc->base,
+@@ -1760,6 +1765,7 @@ static int _sde_encoder_update_rsc_client(
+ 				sde_encoder_wait_for_event_wakeup(drm_enc, rsc_config->fps);
+ 			}
+ 	    }
++#endif
+ 		rsc_config->fps = mode_info->frame_rate;
+ 		rsc_config->vtotal = mode_info->vtotal;
+ 		rsc_config->prefill_lines = mode_info->prefill_lines;
+@@ -4703,7 +4709,7 @@ extern int backlight_smooth_enable;
+ static int get_current_vsync_period(struct drm_connector *connector)
+ {
+ 	struct sde_connector *c_conn = to_sde_connector(connector);
+-	struct dsi_display *dsi_display = NULL;
++	struct dsi_display *dsi_display __maybe_unused = NULL;
+ 
+ 	dsi_display = c_conn->display;
+ 
+@@ -4721,7 +4727,7 @@ static int get_current_vsync_period(struct drm_connector *connector)
+ static int get_current_vsync_width(struct drm_connector *connector)
+ {
+ 	struct sde_connector *c_conn = to_sde_connector(connector);
+-	struct dsi_display *dsi_display = NULL;
++	struct dsi_display *dsi_display __maybe_unused = NULL;
+ 
+ 	dsi_display = c_conn->display;
+ 
+@@ -4739,7 +4745,7 @@ static int get_current_vsync_width(struct drm_connector *connector)
+ static int get_current_refresh_rate(struct drm_connector *connector)
+ {
+ 	struct sde_connector *c_conn = to_sde_connector(connector);
+-	struct dsi_display *dsi_display = NULL;
++	struct dsi_display *dsi_display __maybe_unused = NULL;
+ 
+ 	dsi_display = c_conn->display;
+ 
+@@ -4757,7 +4763,7 @@ static int get_current_refresh_rate(struct drm_connector *connector)
+ static int get_current_display_brightness(struct drm_connector *connector)
+ {
+ 	struct sde_connector *c_conn = to_sde_connector(connector);
+-	struct dsi_display *dsi_display = NULL;
++	struct dsi_display *dsi_display __maybe_unused = NULL;
+ 	int brightness_level = 0;
+ 
+ 	dsi_display = c_conn->display;
+@@ -4777,7 +4783,7 @@ static int get_current_display_brightness(struct drm_connector *connector)
+ static bool is_support_apollo_bk(struct drm_connector *connector)
+ {
+ 	struct sde_connector *c_conn = to_sde_connector(connector);
+-	struct dsi_display *dsi_display = NULL;
++	struct dsi_display *dsi_display __maybe_unused = NULL;
+ 
+ 	if(c_conn->connector_type == DRM_MODE_CONNECTOR_DSI) {
+ 		dsi_display = c_conn->display;
+diff --git a/vendor/qcom/opensource/display-drivers/msm/sde/sde_encoder_phys_cmd.c b/vendor/qcom/opensource/display-drivers/msm/sde/sde_encoder_phys_cmd.c
+index 43648fd..545385a 100755
+--- a/vendor/qcom/opensource/display-drivers/msm/sde/sde_encoder_phys_cmd.c
++++ b/vendor/qcom/opensource/display-drivers/msm/sde/sde_encoder_phys_cmd.c
+@@ -5,6 +5,7 @@
+  */
+ 
+ #define pr_fmt(fmt)	"[drm:%s:%d] " fmt, __func__, __LINE__
++#include <linux/delay.h>
+ #include "sde_encoder_phys.h"
+ #include "sde_hw_interrupts.h"
+ #include "sde_core_irq.h"
+diff --git a/vendor/qcom/opensource/display-drivers/msm/sde/sde_encoder_phys_wb.c b/vendor/qcom/opensource/display-drivers/msm/sde/sde_encoder_phys_wb.c
+index 4805ee9..ffb878f 100644
+--- a/vendor/qcom/opensource/display-drivers/msm/sde/sde_encoder_phys_wb.c
++++ b/vendor/qcom/opensource/display-drivers/msm/sde/sde_encoder_phys_wb.c
+@@ -2127,7 +2127,7 @@ static int _sde_encoder_phys_wb_init_internal_fb(struct sde_encoder_phys_wb *wb_
+ 	}
+ 
+ 	/* allocate gem tracking object */
+-	info = drm_get_format_info(dev, &mode_cmd);
++	info = drm_get_format_info(dev, mode_cmd.pixel_format, mode_cmd.modifier[0]);
+ 	nplanes = info->num_planes;
+ 	if (nplanes >= SDE_MAX_PLANES) {
+ 		SDE_ERROR("[enc:%d wb:%d] requested format has too many planes:%d\n",
+diff --git a/vendor/qcom/opensource/display-drivers/msm/sde/sde_fence.c b/vendor/qcom/opensource/display-drivers/msm/sde/sde_fence.c
+index 993c762..482da4d 100755
+--- a/vendor/qcom/opensource/display-drivers/msm/sde/sde_fence.c
++++ b/vendor/qcom/opensource/display-drivers/msm/sde/sde_fence.c
+@@ -525,8 +525,8 @@ void sde_fence_dump(struct dma_fence *fence)
+ {
+ 	char timeline_str[TIMELINE_VAL_LENGTH];
+ 
+-	if (fence->ops->timeline_value_str)
+-		fence->ops->timeline_value_str(fence, timeline_str, TIMELINE_VAL_LENGTH);
++	/* k618: dma_fence_ops has no timeline_value_str since 6.16 */
++	timeline_str[0] = '\0';
+ 
+ 	SDE_ERROR(
+ 		"fence drv name:%s timeline name:%s seqno:0x%llx timeline:%s signaled:0x%x status:%d flags:0x%x\n",
+@@ -700,8 +700,6 @@ static struct dma_fence_ops sde_fence_ops = {
+ 	.signaled = sde_fence_signaled,
+ 	.wait = dma_fence_default_wait,
+ 	.release = sde_fence_release,
+-	.fence_value_str = sde_fence_value_str,
+-	.timeline_value_str = sde_fence_timeline_value_str,
+ };
+ 
+ /**
+@@ -784,7 +782,7 @@ struct sde_fence_context *sde_fence_init(const char *name, uint32_t drm_id)
+ 		return ERR_PTR(-ENOMEM);
+ 	}
+ 
+-	strlcpy(ctx->name, name, ARRAY_SIZE(ctx->name));
++	strscpy(ctx->name, name, ARRAY_SIZE(ctx->name));
+ 	ctx->drm_id = drm_id;
+ 	kref_init(&ctx->kref);
+ 	ctx->context = dma_fence_context_alloc(1);
+@@ -968,9 +966,8 @@ void sde_fence_list_dump(struct dma_fence *fence, struct seq_file **s)
+ {
+ 	char timeline_str[TIMELINE_VAL_LENGTH];
+ 
+-	if (fence->ops->timeline_value_str)
+-		fence->ops->timeline_value_str(fence,
+-		timeline_str, TIMELINE_VAL_LENGTH);
++	/* k618: dma_fence_ops has no timeline_value_str since 6.16 */
++	timeline_str[0] = '\0';
+ 
+ 	seq_printf(*s, "fence name:%s timeline name:%s seqno:0x%llx timeline:%s signaled:0x%x\n",
+ 		fence->ops->get_driver_name(fence),
+diff --git a/vendor/qcom/opensource/display-drivers/msm/sde/sde_hw_ctl.h b/vendor/qcom/opensource/display-drivers/msm/sde/sde_hw_ctl.h
+index 18f4e5e..20eda81 100755
+--- a/vendor/qcom/opensource/display-drivers/msm/sde/sde_hw_ctl.h
++++ b/vendor/qcom/opensource/display-drivers/msm/sde/sde_hw_ctl.h
+@@ -11,6 +11,7 @@
+ #include "sde_hw_util.h"
+ #include "sde_hw_catalog.h"
+ #include "sde_hw_sspp.h"
++#include "sde_fence.h"
+ #ifdef OPLUS_FEATURE_DISPLAY
+ #include "oplus_sde_fence.h"
+ #endif /* OPLUS_FEATURE_DISPLAY */
+diff --git a/vendor/qcom/opensource/display-drivers/msm/sde/sde_hw_reg_dma_v1.c b/vendor/qcom/opensource/display-drivers/msm/sde/sde_hw_reg_dma_v1.c
+index d3de506..990182c 100644
+--- a/vendor/qcom/opensource/display-drivers/msm/sde/sde_hw_reg_dma_v1.c
++++ b/vendor/qcom/opensource/display-drivers/msm/sde/sde_hw_reg_dma_v1.c
+@@ -1185,9 +1185,7 @@ free_aspace_cb:
+ 	msm_gem_address_space_unregister_cb(aspace,
+ 			sde_reg_dma_aspace_cb_locked, dma_buf);
+ free_gem:
+-	mutex_lock(&reg_dma->drm_dev->struct_mutex);
+ 	msm_gem_free_object(dma_buf->buf);
+-	mutex_unlock(&reg_dma->drm_dev->struct_mutex);
+ fail:
+ 	kfree(dma_buf);
+ 	return ERR_PTR(rc);
+@@ -1204,9 +1202,7 @@ static int dealloc_reg_dma_v1(struct sde_reg_dma_buffer *dma_buf)
+ 		msm_gem_put_iova(dma_buf->buf, 0);
+ 		msm_gem_address_space_unregister_cb(dma_buf->aspace,
+ 				sde_reg_dma_aspace_cb_locked, dma_buf);
+-		mutex_lock(&reg_dma->drm_dev->struct_mutex);
+ 		msm_gem_free_object(dma_buf->buf);
+-		mutex_unlock(&reg_dma->drm_dev->struct_mutex);
+ 	}
+ 
+ 	kfree(dma_buf);
+diff --git a/vendor/qcom/opensource/display-drivers/msm/sde/sde_kms.c b/vendor/qcom/opensource/display-drivers/msm/sde/sde_kms.c
+index f5973c0..e08defb 100755
+--- a/vendor/qcom/opensource/display-drivers/msm/sde/sde_kms.c
++++ b/vendor/qcom/opensource/display-drivers/msm/sde/sde_kms.c
+@@ -124,6 +124,10 @@ static const char * const iommu_ports[] = {
+  */
+ static bool sdecustom = true;
+ module_param(sdecustom, bool, 0400);
++
++static bool k618_cont_splash = true;
++module_param(k618_cont_splash, bool, 0400);
++MODULE_PARM_DESC(k618_cont_splash, "take over a display the bootloader left running (0: map its splash memory but power the panel up here, for a fastboot-booted image)");
+ MODULE_PARM_DESC(sdecustom, "Enable customizations for sde clients");
+ 
+ static int sde_kms_hw_init(struct msm_kms *kms);
+@@ -785,7 +789,8 @@ static int _sde_kms_release_shared_buffer(unsigned int mem_addr,
+ 	pfn_start = mem_addr >> PAGE_SHIFT;
+ 	pfn_end = (mem_addr + splash_buffer_size) >> PAGE_SHIFT;
+ 
+-	ret = memblock_free(mem_addr, splash_buffer_size);
++	memblock_free(phys_to_virt(mem_addr), splash_buffer_size);
++	ret = 0;
+ 	if (ret) {
+ 		SDE_ERROR("continuous splash memory free failed:%d\n", ret);
+ 		return ret;
+@@ -2253,6 +2258,16 @@ static int _sde_kms_drm_obj_init(struct sde_kms *sde_kms)
+ 	for (i = 0; i < priv->num_encoders; i++)
+ 		priv->encoders[i]->possible_crtcs = (1 << priv->num_crtcs) - 1;
+ 
++	/* k618: and every encoder may be a clone of every other (concurrent writeback) */
++	{
++		u32 clones = 0;
++
++		for (i = 0; i < priv->num_encoders; i++)
++			clones |= drm_encoder_mask(priv->encoders[i]);
++		for (i = 0; i < priv->num_encoders; i++)
++			priv->encoders[i]->possible_clones = clones;
++	}
++
+ 	return 0;
+ fail:
+ 	_sde_kms_drm_obj_destroy(sde_kms);
+@@ -3258,6 +3273,8 @@ static int sde_kms_atomic_check(struct msm_kms *kms,
+ vm_clean_up:
+ 	sde_kms_vm_res_release(kms, state);
+ end:
++	if (ret && ret != -EDEADLK)
++		pr_err_ratelimited("k618_disp: sde_kms_atomic_check ret=%d\n", ret);
+ 	SDE_ATRACE_END("atomic_check");
+ 	return ret;
+ }
+@@ -4970,6 +4987,21 @@ static int _sde_kms_hw_init_blocks(struct sde_kms *sde_kms,
+ 		goto power_error;
+ 	}
+ 
++	/*
++	 * k618: the splash memory is mapped one-to-one by now (mmu init maps it for every display
++	 * the devicetree gives a splash region; the CTL check comes after), so a scan-out the
++	 * bootloader left running keeps reading valid memory. The display itself is not handed
++	 * over: nothing is left for that check to claim, and the panel is powered up here.
++	 */
++	if (!k618_cont_splash) {
++		DRM_INFO("k618: splash memory mapped one-to-one for %d display(s);"
++			 " none handed over, the panel is powered up here\n",
++			 sde_kms->splash_data.num_splash_displays);
++		memset(sde_kms->splash_data.splash_display, 0,
++		       sizeof(sde_kms->splash_data.splash_display));
++		sde_kms->splash_data.num_splash_displays = 0;
++	}
++
+ 	/* Initialize reg dma block which is a singleton */
+ 	sde_kms->catalog->dma_cfg.base_off = sde_kms->reg_dma_off;
+ 	rc = sde_reg_dma_init(sde_kms->reg_dma, sde_kms->catalog,
+@@ -5231,7 +5263,7 @@ static int sde_kms_hw_init(struct msm_kms *kms)
+ 	/*
+ 	 * Support format modifiers for compression etc.
+ 	 */
+-	dev->mode_config.allow_fb_modifiers = true;
++	
+ 
+ 	sde_kms->affinity_notify.notify = sde_kms_irq_affinity_notify;
+ 	sde_kms->affinity_notify.release = sde_kms_irq_affinity_release;
+diff --git a/vendor/qcom/opensource/display-drivers/msm/sde/sde_plane.c b/vendor/qcom/opensource/display-drivers/msm/sde/sde_plane.c
+index c4a7750..770107b 100644
+--- a/vendor/qcom/opensource/display-drivers/msm/sde/sde_plane.c
++++ b/vendor/qcom/opensource/display-drivers/msm/sde/sde_plane.c
+@@ -4811,6 +4811,52 @@ static void sde_plane_early_unregister(struct drm_plane *plane)
+ 	_sde_plane_destroy_debugfs(plane);
+ }
+ 
++static const uint64_t sde_plane_modifiers[] = {
++		DRM_FORMAT_MOD_LINEAR,
++		DRM_FORMAT_MOD_QCOM_ALPHA_SWAP,
++		DRM_FORMAT_MOD_QCOM_COMPRESSED,
++		DRM_FORMAT_MOD_QCOM_COMPRESSED | DRM_FORMAT_MOD_QCOM_TILE,
++		DRM_FORMAT_MOD_QCOM_DX,
++		DRM_FORMAT_MOD_QCOM_DX | DRM_FORMAT_MOD_QCOM_COMPRESSED,
++		DRM_FORMAT_MOD_QCOM_DX | DRM_FORMAT_MOD_QCOM_COMPRESSED |
++			DRM_FORMAT_MOD_QCOM_TILE,
++		DRM_FORMAT_MOD_QCOM_DX | DRM_FORMAT_MOD_QCOM_COMPRESSED |
++			DRM_FORMAT_MOD_QCOM_TIGHT,
++		DRM_FORMAT_MOD_QCOM_DX | DRM_FORMAT_MOD_QCOM_COMPRESSED |
++			DRM_FORMAT_MOD_QCOM_TIGHT | DRM_FORMAT_MOD_QCOM_TILE,
++		DRM_FORMAT_MOD_QCOM_TILE,
++		DRM_FORMAT_MOD_QCOM_TILE | DRM_FORMAT_MOD_QCOM_DX,
++		DRM_FORMAT_MOD_QCOM_TILE | DRM_FORMAT_MOD_QCOM_DX |
++			DRM_FORMAT_MOD_QCOM_TIGHT,
++		DRM_FORMAT_MOD_INVALID,
++};
++
++static bool sde_plane_format_mod_supported(struct drm_plane *plane,
++		u32 format, u64 modifier)
++{
++	switch (modifier) {
++	case DRM_FORMAT_MOD_LINEAR:
++	case DRM_FORMAT_MOD_QCOM_ALPHA_SWAP:
++	case DRM_FORMAT_MOD_QCOM_COMPRESSED:
++	case DRM_FORMAT_MOD_QCOM_COMPRESSED | DRM_FORMAT_MOD_QCOM_TILE:
++	case DRM_FORMAT_MOD_QCOM_DX:
++	case DRM_FORMAT_MOD_QCOM_DX | DRM_FORMAT_MOD_QCOM_COMPRESSED:
++	case DRM_FORMAT_MOD_QCOM_DX | DRM_FORMAT_MOD_QCOM_COMPRESSED |
++			DRM_FORMAT_MOD_QCOM_TILE:
++	case DRM_FORMAT_MOD_QCOM_DX | DRM_FORMAT_MOD_QCOM_COMPRESSED |
++			DRM_FORMAT_MOD_QCOM_TIGHT:
++	case DRM_FORMAT_MOD_QCOM_DX | DRM_FORMAT_MOD_QCOM_COMPRESSED |
++			DRM_FORMAT_MOD_QCOM_TIGHT | DRM_FORMAT_MOD_QCOM_TILE:
++	case DRM_FORMAT_MOD_QCOM_TILE:
++	case DRM_FORMAT_MOD_QCOM_TILE | DRM_FORMAT_MOD_QCOM_DX:
++	case DRM_FORMAT_MOD_QCOM_TILE | DRM_FORMAT_MOD_QCOM_DX |
++			DRM_FORMAT_MOD_QCOM_TIGHT:
++		return true;
++	default:
++		return false;
++	}
++}
++
+ static const struct drm_plane_funcs sde_plane_funcs = {
+ 		.update_plane = drm_atomic_helper_update_plane,
+ 		.disable_plane = drm_atomic_helper_disable_plane,
+@@ -4822,6 +4868,7 @@ static const struct drm_plane_funcs sde_plane_funcs = {
+ 		.atomic_destroy_state = sde_plane_destroy_state,
+ 		.late_register = sde_plane_late_register,
+ 		.early_unregister = sde_plane_early_unregister,
++		.format_mod_supported = sde_plane_format_mod_supported,
+ };
+ 
+ static const struct drm_plane_helper_funcs sde_plane_helper_funcs = {
+@@ -4948,7 +4995,7 @@ struct drm_plane *sde_plane_init(struct drm_device *dev,
+ 		type = DRM_PLANE_TYPE_OVERLAY;
+ 	ret = drm_universal_plane_init(dev, plane, 0xff, &sde_plane_funcs,
+ 				psde->formats, psde->nformats,
+-				NULL, type, NULL);
++				sde_plane_modifiers, type, NULL);
+ 	if (ret)
+ 		goto clean_sspp;
+ 
+diff --git a/vendor/qcom/opensource/display-drivers/msm/sde/sde_trace.h b/vendor/qcom/opensource/display-drivers/msm/sde/sde_trace.h
+index 6de27a1..42091cb 100644
+--- a/vendor/qcom/opensource/display-drivers/msm/sde/sde_trace.h
++++ b/vendor/qcom/opensource/display-drivers/msm/sde/sde_trace.h
+@@ -127,7 +127,7 @@ TRACE_EVENT(tracing_mark_write,
+ 	TP_fast_assign(
+ 			__entry->trace_type = trace_type;
+ 			__entry->pid = task ? task->tgid : 0;
+-			__assign_str(trace_name, name);
++			__assign_str(trace_name);
+ 			__entry->value = value;
+ 	),
+ 	TP_printk("%c|%d|%s|%d", __entry->trace_type,
+@@ -161,7 +161,7 @@ TRACE_EVENT(sde_evtlog,
+ 	),
+ 	TP_fast_assign(
+ 			__entry->pid = current->tgid;
+-			__assign_str(evtlog_tag, tag);
++			__assign_str(evtlog_tag);
+ 			__entry->tag_id = tag_id;
+ 			if (cnt > SDE_TRACE_EVTLOG_SIZE)
+ 				cnt = SDE_TRACE_EVTLOG_SIZE;
+diff --git a/vendor/qcom/opensource/display-drivers/msm/sde/sde_wb.c b/vendor/qcom/opensource/display-drivers/msm/sde/sde_wb.c
+index a8f41fe..656991d 100644
+--- a/vendor/qcom/opensource/display-drivers/msm/sde/sde_wb.c
++++ b/vendor/qcom/opensource/display-drivers/msm/sde/sde_wb.c
+@@ -1006,14 +1006,14 @@ static int sde_wb_probe(struct platform_device *pdev)
+  * sde_wb_remove - unload writeback module
+  * @pdev:	Pointer to platform device
+  */
+-static int sde_wb_remove(struct platform_device *pdev)
++static void sde_wb_remove(struct platform_device *pdev)
+ {
+ 	struct sde_wb_device *wb_dev;
+ 	struct sde_wb_device *curr, *next;
+ 
+ 	wb_dev = platform_get_drvdata(pdev);
+ 	if (!wb_dev)
+-		return 0;
++		return;
+ 
+ 	SDE_DEBUG("\n");
+ 
+@@ -1033,8 +1033,6 @@ static int sde_wb_remove(struct platform_device *pdev)
+ 
+ 	platform_set_drvdata(pdev, NULL);
+ 	devm_kfree(&pdev->dev, wb_dev);
+-
+-	return 0;
+ }
+ 
+ static const struct of_device_id dt_match[] = {
+diff --git a/vendor/qcom/opensource/display-drivers/msm/sde_dbg.c b/vendor/qcom/opensource/display-drivers/msm/sde_dbg.c
+index 5cb1590..d3eb5e0 100755
+--- a/vendor/qcom/opensource/display-drivers/msm/sde_dbg.c
++++ b/vendor/qcom/opensource/display-drivers/msm/sde_dbg.c
+@@ -670,7 +670,7 @@ void sde_mini_dump_add_va_region(const char *name, u32 size, void *virt_addr)
+ 	struct va_md_entry md_entry;
+ 	int ret;
+ 
+-	strlcpy(md_entry.owner, name, sizeof(md_entry.owner));
++	strscpy(md_entry.owner, name, sizeof(md_entry.owner));
+ 	md_entry.vaddr = (uintptr_t)virt_addr;
+ 	md_entry.size = size;
+ 
+@@ -2839,7 +2839,7 @@ int sde_dbg_reg_register_base(const char *name, void __iomem *base, size_t max_o
+ 	if (!reg_base)
+ 		return -ENOMEM;
+ 
+-	strlcpy(reg_base->name, name, sizeof(reg_base->name));
++	strscpy(reg_base->name, name, sizeof(reg_base->name));
+ 	reg_base->base = base;
+ 	reg_base->phys_addr = phys_addr;
+ 	reg_base->max_offset = max_offset;
+@@ -2873,7 +2873,7 @@ int sde_dbg_reg_register_cb(const char *name, void (*cb)(void *), void *ptr)
+ 	if (!reg_base)
+ 		return -ENOMEM;
+ 
+-	strlcpy(reg_base->name, name, sizeof(reg_base->name));
++	strscpy(reg_base->name, name, sizeof(reg_base->name));
+ 	reg_base->base = NULL;
+ 	reg_base->max_offset = 0;
+ 	reg_base->off = 0;
+@@ -2945,7 +2945,7 @@ void sde_dbg_reg_register_dump_range(const char *base_name,
+ 	if (!range)
+ 		return;
+ 
+-	strlcpy(range->range_name, range_name, sizeof(range->range_name));
++	strscpy(range->range_name, range_name, sizeof(range->range_name));
+ 	range->offset.start = offset_start;
+ 	range->offset.end = offset_end;
+ 	range->xin_id = xin_id;
+diff --git a/vendor/qcom/opensource/display-drivers/msm/sde_dbg.h b/vendor/qcom/opensource/display-drivers/msm/sde_dbg.h
+index a3e8af5..9e2d013 100755
+--- a/vendor/qcom/opensource/display-drivers/msm/sde_dbg.h
++++ b/vendor/qcom/opensource/display-drivers/msm/sde_dbg.h
+@@ -7,7 +7,7 @@
+ #ifndef SDE_DBG_H_
+ #define SDE_DBG_H_
+ 
+-#include <stdarg.h>
++#include <linux/stdarg.h>
+ #include <linux/debugfs.h>
+ #include <linux/list.h>
+ #include <soc/qcom/minidump.h>
+diff --git a/vendor/qcom/opensource/display-drivers/msm/sde_dbg_evtlog.c b/vendor/qcom/opensource/display-drivers/msm/sde_dbg_evtlog.c
+index 02b9ac7..7a8b5fb 100755
+--- a/vendor/qcom/opensource/display-drivers/msm/sde_dbg_evtlog.c
++++ b/vendor/qcom/opensource/display-drivers/msm/sde_dbg_evtlog.c
+@@ -275,7 +275,7 @@ int sde_evtlog_get_filter(struct sde_dbg_evtlog *evtlog, int index,
+ 			continue;
+ 
+ 		/* don't care about return value */
+-		(void)strlcpy(buf, filter_node->filter, bufsz);
++		(void)strscpy(buf, filter_node->filter, bufsz);
+ 		rc = 0;
+ 		break;
+ 	}
+@@ -330,7 +330,7 @@ void sde_evtlog_set_filter(struct sde_dbg_evtlog *evtlog, char *filter)
+ 		}
+ 
+ 		/* don't care if copy truncated */
+-		(void)strlcpy(filter_node->filter, flt,
++		(void)strscpy(filter_node->filter, flt,
+ 				SDE_EVTLOG_FILTER_STRSIZE);
+ 
+ 		spin_lock_irqsave(&evtlog->spin_lock, flags);
+diff --git a/vendor/qcom/opensource/display-drivers/msm/sde_hdcp_1x.c b/vendor/qcom/opensource/display-drivers/msm/sde_hdcp_1x.c
+index a03f8af..6b5907b 100644
+--- a/vendor/qcom/opensource/display-drivers/msm/sde_hdcp_1x.c
++++ b/vendor/qcom/opensource/display-drivers/msm/sde_hdcp_1x.c
+@@ -12,7 +12,7 @@
+ #include <linux/stat.h>
+ #include <linux/iopoll.h>
+ #include <linux/msm_hdcp.h>
+-#include <drm/drm_dp_helper.h>
++#include <drm/display/drm_dp_helper.h>
+ #include "sde_hdcp.h"
+ #include "hdcp/msm_hdmi_hdcp_mgr.h"
+ #include "dp/dp_reg.h"
+diff --git a/vendor/qcom/opensource/display-drivers/msm/sde_io_util.c b/vendor/qcom/opensource/display-drivers/msm/sde_io_util.c
+index d15b9cd..1cbceed 100644
+--- a/vendor/qcom/opensource/display-drivers/msm/sde_io_util.c
++++ b/vendor/qcom/opensource/display-drivers/msm/sde_io_util.c
+@@ -174,8 +174,8 @@ int msm_dss_get_pmic_io_mem(struct platform_device *pdev,
+ 	struct list_head temp_head;
+ 	struct msm_io_mem_entry *io_mem;
+ 	struct resource *res = NULL;
+-	struct property *prop;
+-	const __be32 *cur;
++	struct property *prop __maybe_unused;
++	const __be32 *cur __maybe_unused;
+ 	int rc = 0;
+ 	u32 val;
+ 
+@@ -186,7 +186,7 @@ int msm_dss_get_pmic_io_mem(struct platform_device *pdev,
+ 		return -ENOMEM;
+ 
+ 	of_property_for_each_u32(pdev->dev.of_node, "qcom,pmic-arb-address",
+-			prop, cur, val) {
++			val) {
+ 		rc = spmi_pmic_arb_map_address(&pdev->dev, val, res);
+ 		if (rc < 0) {
+ 			DEV_ERR("%pS - failed to map pmic address, rc:%d\n",
+@@ -591,7 +591,7 @@ int msm_dss_mmrm_register(struct device *dev, struct dss_module_power *mp,
+ 			MMRM_CLIENT_DOMAIN_DISPLAY;
+ 		desc.client_info.desc.client_id =
+ 			clk_array[i].mmrm.clk_id;
+-		strlcpy(name, clk_array[i].clk_name,
++		strscpy(name, clk_array[i].clk_name,
+ 			sizeof(desc.client_info.desc.name));
+ 		desc.client_info.desc.clk = clk_array[i].clk;
+ 		desc.priority = MMRM_CLIENT_PRIOR_LOW;
+diff --git a/vendor/qcom/opensource/display-drivers/msm/sde_power_handle.c b/vendor/qcom/opensource/display-drivers/msm/sde_power_handle.c
+index a88bab1..4f59e56 100644
+--- a/vendor/qcom/opensource/display-drivers/msm/sde_power_handle.c
++++ b/vendor/qcom/opensource/display-drivers/msm/sde_power_handle.c
+@@ -138,7 +138,7 @@ static int sde_power_parse_dt_supply(struct platform_device *pdev,
+ 			goto error;
+ 		}
+ 
+-		strlcpy(mp->vreg_config[i].vreg_name, st,
++		strscpy(mp->vreg_config[i].vreg_name, st,
+ 					sizeof(mp->vreg_config[i].vreg_name));
+ 
+ 		rc = of_property_read_u32(supply_node,
+@@ -267,7 +267,7 @@ static int sde_power_parse_dt_clock(struct platform_device *pdev,
+ 	for (i = 0; i < num_clk; i++) {
+ 		of_property_read_string_index(pdev->dev.of_node, "clock-names",
+ 							i, &clock_name);
+-		strlcpy(mp->clk_config[i].clk_name, clock_name,
++		strscpy(mp->clk_config[i].clk_name, clock_name,
+ 				sizeof(mp->clk_config[i].clk_name));
+ 
+ 		of_property_read_u32_index(pdev->dev.of_node, "clock-rate",
+@@ -975,7 +975,7 @@ int sde_power_clk_reserve_rate(struct sde_power_handle *phandle, char *clock_nam
+ 
+ 	mutex_lock(&phandle->phandle_lock);
+ 	phandle->mmrm_reserve.clk_rate = rate;
+-	strlcpy(phandle->mmrm_reserve.clk_name, clock_name,
++	strscpy(phandle->mmrm_reserve.clk_name, clock_name,
+ 			sizeof(phandle->mmrm_reserve.clk_name));
+ 	mutex_unlock(&phandle->phandle_lock);
+ 
+@@ -1126,7 +1126,7 @@ struct sde_power_event *sde_power_handle_register_event(
+ 	event->event_type = event_type;
+ 	event->cb_fnc = cb_fnc;
+ 	event->usr = usr;
+-	strlcpy(event->client_name, client_name, MAX_CLIENT_NAME_LEN);
++	strscpy(event->client_name, client_name, MAX_CLIENT_NAME_LEN);
+ 	event->active = true;
+ 
+ 	mutex_lock(&phandle->phandle_lock);
+diff --git a/vendor/qcom/opensource/display-drivers/msm/sde_rsc.c b/vendor/qcom/opensource/display-drivers/msm/sde_rsc.c
+index cc8de8e..cc2c846 100644
+--- a/vendor/qcom/opensource/display-drivers/msm/sde_rsc.c
++++ b/vendor/qcom/opensource/display-drivers/msm/sde_rsc.c
+@@ -114,7 +114,7 @@ struct sde_rsc_client *sde_rsc_client_create(u32 rsc_index, char *client_name,
+ 		return ERR_PTR(-ENOMEM);
+ 
+ 	mutex_lock(&rsc->client_lock);
+-	strlcpy(client->name, client_name, MAX_RSC_CLIENT_NAME_LEN);
++	strscpy(client->name, client_name, MAX_RSC_CLIENT_NAME_LEN);
+ 	client->current_state = SDE_RSC_IDLE_STATE;
+ 	client->rsc_index = rsc_index;
+ 	client->id = id;
+@@ -1893,12 +1893,11 @@ static const struct dev_pm_ops sde_rsc_pm_ops = {
+ 	.freeze_late = sde_rsc_pm_freeze_late,
+ };
+ 
+-static int sde_rsc_remove(struct platform_device *pdev)
++static void sde_rsc_remove(struct platform_device *pdev)
+ {
+ 	struct sde_rsc_priv *rsc = platform_get_drvdata(pdev);
+ 
+ 	sde_rsc_deinit(pdev, rsc);
+-	return 0;
+ }
+ 
+ static int sde_rsc_rpmh_probe(struct platform_device *pdev)
+@@ -1919,14 +1918,20 @@ static int sde_rsc_rpmh_probe(struct platform_device *pdev)
+ 	return 0;
+ }
+ 
++#if (KERNEL_VERSION(6, 10, 0) <= LINUX_VERSION_CODE)
++void sde_rsc_rpmh_remove(struct platform_device *pdev)
++#else
+ int sde_rsc_rpmh_remove(struct platform_device *pdev)
++#endif
+ {
+ 	int i;
+ 
+ 	for (i = 0; i < MAX_RSC_COUNT; i++)
+ 		rpmh_dev[i] = NULL;
+ 
++#if (KERNEL_VERSION(6, 10, 0) > LINUX_VERSION_CODE)
+ 	return 0;
++#endif
+ }
+ 
+ static const struct of_device_id dt_match[] = {
+diff --git a/vendor/qcom/opensource/display-drivers/oplus/oplus_adfr.c b/vendor/qcom/opensource/display-drivers/oplus/oplus_adfr.c
+index 7cfed26..7d3baaf 100755
+--- a/vendor/qcom/opensource/display-drivers/oplus/oplus_adfr.c
++++ b/vendor/qcom/opensource/display-drivers/oplus/oplus_adfr.c
+@@ -235,14 +235,12 @@ int oplus_adfr_init(void *dsi_panel)
+ 			ADFR_INFO("[%s] oplus,adfr-test-te-gpio is %d\n", panel->name, p_oplus_adfr_params->test_te.gpio);
+ 
+ 			/* test te timer init */
+-			hrtimer_init(&p_oplus_adfr_params->test_te.timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
+-			p_oplus_adfr_params->test_te.timer.function = oplus_adfr_test_te_timer_handler;
++			hrtimer_setup(&p_oplus_adfr_params->test_te.timer, oplus_adfr_test_te_timer_handler, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
+ 		}
+ 
+ 		if (oplus_adfr_oa_bl_mutual_exclusion_is_enabled(p_oplus_adfr_params)) {
+ 			/* osync mode timer init */
+-			hrtimer_init(&p_oplus_adfr_params->osync_mode_timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
+-			p_oplus_adfr_params->osync_mode_timer.function = oplus_adfr_osync_mode_timer_handler;
++			hrtimer_setup(&p_oplus_adfr_params->osync_mode_timer, oplus_adfr_osync_mode_timer_handler, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
+ 		}
+ 	}
+ 
+@@ -3492,7 +3490,7 @@ int oplus_adfr_temperature_detection_handle(void *dsi_display, int ntc_temp, int
+ /* test te timer */
+ enum hrtimer_restart oplus_adfr_test_te_timer_handler(struct hrtimer *timer)
+ {
+-	struct oplus_adfr_test_te_params *p_oplus_adfr_test_te_params = from_timer(p_oplus_adfr_test_te_params, timer, timer);
++	struct oplus_adfr_test_te_params *p_oplus_adfr_test_te_params = timer_container_of(p_oplus_adfr_test_te_params, timer, timer);
+ 	struct oplus_adfr_params *p_oplus_adfr_params = NULL;
+ 
+ 	ADFR_DEBUG("start\n");
+@@ -4474,7 +4472,7 @@ int oplus_adfr_osync_backlight_updated(void *sde_connector, bool osync_backlight
+ /* restore osync mode after the backlight is no longer updated */
+ enum hrtimer_restart oplus_adfr_osync_mode_timer_handler(struct hrtimer *timer)
+ {
+-	struct oplus_adfr_params *p_oplus_adfr_params = from_timer(p_oplus_adfr_params, timer, osync_mode_timer);
++	struct oplus_adfr_params *p_oplus_adfr_params = timer_container_of(p_oplus_adfr_params, timer, osync_mode_timer);
+ 
+ 	ADFR_DEBUG("start\n");
+ 
+diff --git a/vendor/qcom/opensource/display-drivers/oplus/oplus_display_panel.c b/vendor/qcom/opensource/display-drivers/oplus/oplus_display_panel.c
+index 59167dc..654269c 100755
+--- a/vendor/qcom/opensource/display-drivers/oplus/oplus_display_panel.c
++++ b/vendor/qcom/opensource/display-drivers/oplus/oplus_display_panel.c
+@@ -444,7 +444,7 @@ int oplus_display_panel_init(void)
+ 		return rc;
+ 	}
+ 
+-	panel_class = class_create(THIS_MODULE, OPLUS_PANEL_CLASS_NAME);
++	panel_class = class_create(OPLUS_PANEL_CLASS_NAME);
+ 
+ 	if (IS_ERR(panel_class)) {
+ 		LCD_ERR("class create error\n");
+diff --git a/vendor/qcom/opensource/display-drivers/oplus/oplus_display_private_api.c b/vendor/qcom/opensource/display-drivers/oplus/oplus_display_private_api.c
+index 6fc529a..15d6b97 100755
+--- a/vendor/qcom/opensource/display-drivers/oplus/oplus_display_private_api.c
++++ b/vendor/qcom/opensource/display-drivers/oplus/oplus_display_private_api.c
+@@ -1854,7 +1854,7 @@ static ssize_t oplus_display_set_dsi_command(struct kobject *obj,
+ 		}
+ 	}
+ 
+-	strlcpy(data, buf, SZ_512);
++	strscpy(data, buf, SZ_512);
+ 	if(strlen(data) != 0) {
+ 		data[strlen(data)-1]='\0';
+ 	}
+diff --git a/vendor/qcom/opensource/display-drivers/rotator/sde_rotator_base.c b/vendor/qcom/opensource/display-drivers/rotator/sde_rotator_base.c
+index 76681b9..dafa24d 100644
+--- a/vendor/qcom/opensource/display-drivers/rotator/sde_rotator_base.c
++++ b/vendor/qcom/opensource/display-drivers/rotator/sde_rotator_base.c
+@@ -443,7 +443,7 @@ struct reg_bus_client *sde_reg_bus_vote_client_create(char *client_name)
+ 		return ERR_PTR(-ENOMEM);
+ 
+ 	mutex_lock(&sde_res->reg_bus_lock);
+-	strlcpy(client->name, client_name, MAX_CLIENT_NAME_LEN);
++	strscpy(client->name, client_name, MAX_CLIENT_NAME_LEN);
+ 	client->usecase_ndx = VOTE_INDEX_DISABLE;
+ 	client->id = id;
+ 	SDEROT_DBG("bus vote client %s created:%pK id :%d\n", client_name,
+diff --git a/vendor/qcom/opensource/display-drivers/rotator/sde_rotator_core.c b/vendor/qcom/opensource/display-drivers/rotator/sde_rotator_core.c
+index e94b79e..6c1220f 100644
+--- a/vendor/qcom/opensource/display-drivers/rotator/sde_rotator_core.c
++++ b/vendor/qcom/opensource/display-drivers/rotator/sde_rotator_core.c
+@@ -2941,7 +2941,7 @@ static inline int sde_rotator_search_dt_clk(struct platform_device *pdev,
+ 		rc = PTR_ERR(tmp);
+ 	}
+ 
+-	strlcpy(mgr->rot_clk[clk_idx].clk_name, clk_name,
++	strscpy(mgr->rot_clk[clk_idx].clk_name, clk_name,
+ 			sizeof(mgr->rot_clk[clk_idx].clk_name));
+ 
+ 	mgr->rot_clk[clk_idx].clk = tmp;
+diff --git a/vendor/qcom/opensource/display-drivers/rotator/sde_rotator_dev.c b/vendor/qcom/opensource/display-drivers/rotator/sde_rotator_dev.c
+index f6cc801..dd21037 100644
+--- a/vendor/qcom/opensource/display-drivers/rotator/sde_rotator_dev.c
++++ b/vendor/qcom/opensource/display-drivers/rotator/sde_rotator_dev.c
+@@ -823,7 +823,7 @@ static int sde_rotator_queue_init(void *priv, struct vb2_queue *src_vq,
+ 	src_vq->buf_struct_size = sizeof(struct v4l2_m2m_buffer);
+ 	src_vq->timestamp_flags = V4L2_BUF_FLAG_TIMESTAMP_COPY;
+ 	src_vq->lock = &ctx->rot_dev->lock;
+-	src_vq->min_buffers_needed = 1;
++	src_vq->min_queued_buffers = 1;
+ 	src_vq->dev = ctx->rot_dev->dev;
+ 
+ 	ret = vb2_queue_init(src_vq);
+@@ -841,7 +841,7 @@ static int sde_rotator_queue_init(void *priv, struct vb2_queue *src_vq,
+ 	dst_vq->buf_struct_size = sizeof(struct v4l2_m2m_buffer);
+ 	dst_vq->timestamp_flags = V4L2_BUF_FLAG_TIMESTAMP_COPY;
+ 	dst_vq->lock = &ctx->rot_dev->lock;
+-	dst_vq->min_buffers_needed = 1;
++	dst_vq->min_queued_buffers = 1;
+ 	src_vq->dev = ctx->rot_dev->dev;
+ 
+ 	ret = vb2_queue_init(dst_vq);
+@@ -950,7 +950,7 @@ struct sde_rotator_ctx *sde_rotator_ctx_open(
+ 	if (ctx->file) {
+ 		v4l2_fh_init(&ctx->fh, video);
+ 		file->private_data = &ctx->fh;
+-		v4l2_fh_add(&ctx->fh);
++		v4l2_fh_add(&ctx->fh, ctx->file);
+ 
+ 		ctx->fh.m2m_ctx = v4l2_m2m_ctx_init(rot_dev->m2m_dev,
+ 			ctx, sde_rotator_queue_init);
+@@ -1061,7 +1061,7 @@ error_kobj_init:
+ 	}
+ error_m2m_init:
+ 	if (ctx->file) {
+-		v4l2_fh_del(&ctx->fh);
++		v4l2_fh_del(&ctx->fh, ctx->file);
+ 		v4l2_fh_exit(&ctx->fh);
+ 	}
+ 	mutex_unlock(&rot_dev->lock);
+@@ -1148,7 +1148,7 @@ static int sde_rotator_ctx_release(struct sde_rotator_ctx *ctx,
+ 		if (ctx->fh.m2m_ctx)
+ 			v4l2_m2m_ctx_release(ctx->fh.m2m_ctx);
+ 		if (ctx->fh.vdev) {
+-			v4l2_fh_del(&ctx->fh);
++			v4l2_fh_del(&ctx->fh, ctx->file);
+ 			v4l2_fh_exit(&ctx->fh);
+ 		}
+ 	}
+@@ -1924,8 +1924,8 @@ static int sde_rotator_querycap(struct file *file,
+ 	void *fh, struct v4l2_capability *cap)
+ {
+ 	cap->bus_info[0] = 0;
+-	strlcpy(cap->driver, SDE_ROTATOR_DRV_NAME, sizeof(cap->driver));
+-	strlcpy(cap->card, SDE_ROTATOR_DRV_NAME, sizeof(cap->card));
++	strscpy(cap->driver, SDE_ROTATOR_DRV_NAME, sizeof(cap->driver));
++	strscpy(cap->card, SDE_ROTATOR_DRV_NAME, sizeof(cap->card));
+ 	cap->device_caps = V4L2_CAP_STREAMING | V4L2_CAP_VIDEO_M2M |
+ 			V4L2_CAP_VIDEO_OUTPUT | V4L2_CAP_VIDEO_CAPTURE;
+ 	cap->capabilities = cap->device_caps | V4L2_CAP_DEVICE_CAPS;
+@@ -1942,7 +1942,7 @@ static int sde_rotator_querycap(struct file *file,
+ static int sde_rotator_enum_fmt_vid_cap(struct file *file,
+ 	void *fh, struct v4l2_fmtdesc *f)
+ {
+-	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(fh);
++	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(file_to_v4l2_fh(file));
+ 	struct sde_rotator_device *rot_dev = ctx->rot_dev;
+ 	struct sde_mdp_format_params *fmt;
+ 	u32 i, index, pixfmt;
+@@ -1973,7 +1973,7 @@ static int sde_rotator_enum_fmt_vid_cap(struct file *file,
+ 		return -EINVAL;
+ 
+ 	f->pixelformat = pixfmt;
+-	strlcpy(f->description, fmt->description, sizeof(f->description));
++	strscpy(f->description, fmt->description, sizeof(f->description));
+ 
+ 	return 0;
+ }
+@@ -1987,7 +1987,7 @@ static int sde_rotator_enum_fmt_vid_cap(struct file *file,
+ static int sde_rotator_enum_fmt_vid_out(struct file *file,
+ 	void *fh, struct v4l2_fmtdesc *f)
+ {
+-	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(fh);
++	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(file_to_v4l2_fh(file));
+ 	struct sde_rotator_device *rot_dev = ctx->rot_dev;
+ 	struct sde_mdp_format_params *fmt;
+ 	u32 i, index, pixfmt;
+@@ -2018,7 +2018,7 @@ static int sde_rotator_enum_fmt_vid_out(struct file *file,
+ 		return -EINVAL;
+ 
+ 	f->pixelformat = pixfmt;
+-	strlcpy(f->description, fmt->description, sizeof(f->description));
++	strscpy(f->description, fmt->description, sizeof(f->description));
+ 
+ 	return 0;
+ }
+@@ -2032,7 +2032,7 @@ static int sde_rotator_enum_fmt_vid_out(struct file *file,
+ static int sde_rotator_g_fmt_cap(struct file *file, void *fh,
+ 	struct v4l2_format *f)
+ {
+-	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(fh);
++	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(file_to_v4l2_fh(file));
+ 
+ 	*f = ctx->format_cap;
+ 
+@@ -2048,7 +2048,7 @@ static int sde_rotator_g_fmt_cap(struct file *file, void *fh,
+ static int sde_rotator_g_fmt_out(struct file *file, void *fh,
+ 	struct v4l2_format *f)
+ {
+-	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(fh);
++	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(file_to_v4l2_fh(file));
+ 
+ 	*f = ctx->format_out;
+ 
+@@ -2064,7 +2064,7 @@ static int sde_rotator_g_fmt_out(struct file *file, void *fh,
+ static int sde_rotator_try_fmt_vid_cap(struct file *file,
+ 	void *fh, struct v4l2_format *f)
+ {
+-	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(fh);
++	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(file_to_v4l2_fh(file));
+ 	struct sde_rotator_device *rot_dev = ctx->rot_dev;
+ 	struct sde_rotation_config config;
+ 	int ret;
+@@ -2111,7 +2111,7 @@ static int sde_rotator_try_fmt_vid_cap(struct file *file,
+ static int sde_rotator_try_fmt_vid_out(struct file *file,
+ 	void *fh, struct v4l2_format *f)
+ {
+-	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(fh);
++	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(file_to_v4l2_fh(file));
+ 	struct sde_rotator_device *rot_dev = ctx->rot_dev;
+ 	struct sde_rotation_config config;
+ 	int ret;
+@@ -2158,7 +2158,7 @@ static int sde_rotator_try_fmt_vid_out(struct file *file,
+ static int sde_rotator_s_fmt_vid_cap(struct file *file,
+ 	void *fh, struct v4l2_format *f)
+ {
+-	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(fh);
++	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(file_to_v4l2_fh(file));
+ 	struct sde_rotator_device *rot_dev = ctx->rot_dev;
+ 	int ret;
+ 
+@@ -2193,7 +2193,7 @@ static int sde_rotator_s_fmt_vid_cap(struct file *file,
+ static int sde_rotator_s_fmt_vid_out(struct file *file,
+ 	void *fh, struct v4l2_format *f)
+ {
+-	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(fh);
++	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(file_to_v4l2_fh(file));
+ 	struct sde_rotator_device *rot_dev = ctx->rot_dev;
+ 	int ret;
+ 
+@@ -2228,7 +2228,7 @@ static int sde_rotator_s_fmt_vid_out(struct file *file,
+ static int sde_rotator_reqbufs(struct file *file,
+ 	void *fh, struct v4l2_requestbuffers *req)
+ {
+-	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(fh);
++	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(file_to_v4l2_fh(file));
+ 
+ 	return v4l2_m2m_reqbufs(file, ctx->fh.m2m_ctx, req);
+ }
+@@ -2242,7 +2242,7 @@ static int sde_rotator_reqbufs(struct file *file,
+ static int sde_rotator_qbuf(struct file *file, void *fh,
+ 	struct v4l2_buffer *buf)
+ {
+-	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(fh);
++	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(file_to_v4l2_fh(file));
+ 	int ret;
+ 
+ 	/* create fence for capture buffer */
+@@ -2288,7 +2288,7 @@ static int sde_rotator_qbuf(struct file *file, void *fh,
+ static int sde_rotator_dqbuf(struct file *file,
+ 	void *fh, struct v4l2_buffer *buf)
+ {
+-	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(fh);
++	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(file_to_v4l2_fh(file));
+ 	int ret;
+ 
+ 	ret = v4l2_m2m_dqbuf(file, ctx->fh.m2m_ctx, buf);
+@@ -2340,7 +2340,7 @@ static int sde_rotator_dqbuf(struct file *file,
+ static int sde_rotator_querybuf(struct file *file,
+ 	void *fh, struct v4l2_buffer *buf)
+ {
+-	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(fh);
++	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(file_to_v4l2_fh(file));
+ 
+ 	return v4l2_m2m_querybuf(file, ctx->fh.m2m_ctx, buf);
+ }
+@@ -2354,7 +2354,7 @@ static int sde_rotator_querybuf(struct file *file,
+ static int sde_rotator_streamon(struct file *file,
+ 	void *fh, enum v4l2_buf_type buf_type)
+ {
+-	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(fh);
++	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(file_to_v4l2_fh(file));
+ 	struct sde_rotator_device *rot_dev = ctx->rot_dev;
+ 	struct sde_rotation_config config;
+ 	struct vb2_queue *vq;
+@@ -2407,7 +2407,7 @@ static int sde_rotator_streamon(struct file *file,
+ static int sde_rotator_streamoff(struct file *file,
+ 	void *fh, enum v4l2_buf_type buf_type)
+ {
+-	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(fh);
++	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(file_to_v4l2_fh(file));
+ 	int ret;
+ 
+ 	SDEDEV_DBG(ctx->rot_dev->dev, "stream off s:%d t:%d\n",
+@@ -2430,7 +2430,7 @@ static int sde_rotator_streamoff(struct file *file,
+ static int sde_rotator_g_selection(struct file *file, void *fh,
+ 	struct v4l2_selection *selection)
+ {
+-	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(fh);
++	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(file_to_v4l2_fh(file));
+ 
+ 	switch (selection->type) {
+ 	case V4L2_BUF_TYPE_VIDEO_OUTPUT:
+@@ -2454,7 +2454,7 @@ static int sde_rotator_g_selection(struct file *file, void *fh,
+ static int sde_rotator_s_selection(struct file *file, void *fh,
+ 	struct v4l2_selection *selection)
+ {
+-	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(fh);
++	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(file_to_v4l2_fh(file));
+ 	struct sde_rotator_device *rot_dev = ctx->rot_dev;
+ 	struct sde_rotation_item item;
+ 	struct v4l2_rect rect;
+@@ -2540,7 +2540,7 @@ static int sde_rotator_s_selection(struct file *file, void *fh,
+ static int sde_rotator_g_parm(struct file *file, void *fh,
+ 	struct v4l2_streamparm *a)
+ {
+-	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(fh);
++	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(file_to_v4l2_fh(file));
+ 
+ 	/* Get param is supported only for input buffers */
+ 	if (a->type != V4L2_BUF_TYPE_VIDEO_OUTPUT)
+@@ -2564,7 +2564,7 @@ static int sde_rotator_g_parm(struct file *file, void *fh,
+ static int sde_rotator_s_parm(struct file *file, void *fh,
+ 	struct v4l2_streamparm *a)
+ {
+-	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(fh);
++	struct sde_rotator_ctx *ctx = sde_rotator_ctx_from_fh(file_to_v4l2_fh(file));
+ 
+ 	/* Set param is supported only for input buffers */
+ 	if (a->type != V4L2_BUF_TYPE_VIDEO_OUTPUT)
+@@ -3481,7 +3481,7 @@ static int sde_rotator_probe(struct platform_device *pdev)
+ 	vdev->device_caps = V4L2_CAP_STREAMING | V4L2_CAP_VIDEO_M2M |
+ 		V4L2_CAP_VIDEO_OUTPUT | V4L2_CAP_VIDEO_CAPTURE;
+ 
+-	strlcpy(vdev->name, SDE_ROTATOR_DRV_NAME, sizeof(vdev->name));
++	strscpy(vdev->name, SDE_ROTATOR_DRV_NAME, sizeof(vdev->name));
+ 
+ 	ret = video_register_device(vdev, VFL_TYPE_VIDEO,
+ 			SDE_ROTATOR_BASE_DEVICE_NUMBER);
+@@ -3538,7 +3538,7 @@ error_rotator_base_init:
+  * sde_rotator_remove - rotator device remove method.
+  * @pdev: Pointer rotator platform device.
+  */
+-static int sde_rotator_remove(struct platform_device *pdev)
++static void sde_rotator_remove(struct platform_device *pdev)
+ {
+ 	struct sde_rotator_device *rot_dev;
+ 	int i;
+@@ -3546,7 +3546,7 @@ static int sde_rotator_remove(struct platform_device *pdev)
+ 	rot_dev = platform_get_drvdata(pdev);
+ 	if (rot_dev == NULL) {
+ 		SDEDEV_ERR(&pdev->dev, "fail get rotator drvdata\n");
+-		return 0;
++		return;
+ 	}
+ 
+ 	for (i = MAX_ROT_OPEN_SESSION - 1; i >= 0; i--)
+@@ -3559,7 +3559,6 @@ static int sde_rotator_remove(struct platform_device *pdev)
+ 	sde_rotator_core_destroy(rot_dev->mgr);
+ 	sde_rotator_base_destroy(rot_dev->mdata);
+ 	kvfree(rot_dev);
+-	return 0;
+ }
+ 
+ static const struct dev_pm_ops sde_rotator_pm_ops = {
+@@ -3596,9 +3595,8 @@ static int sde_rotator_probe(struct platform_device *pdev)
+  * sde_rotator_remove - rotator device remove method.
+  * @pdev: Pointer rotator platform device.
+  */
+-static int sde_rotator_remove(struct platform_device *pdev)
++static void sde_rotator_remove(struct platform_device *pdev)
+ {
+-	return 0;
+ }
+ 
+ /* SDE Rotator platform driver definition */
+diff --git a/vendor/qcom/opensource/display-drivers/rotator/sde_rotator_r3.c b/vendor/qcom/opensource/display-drivers/rotator/sde_rotator_r3.c
+index 13ce78a..1a422e8 100644
+--- a/vendor/qcom/opensource/display-drivers/rotator/sde_rotator_r3.c
++++ b/vendor/qcom/opensource/display-drivers/rotator/sde_rotator_r3.c
+@@ -1401,7 +1401,8 @@ static void sde_hw_rotator_map_vaddr(struct sde_dbg_buf *dbgbuf,
+ static void sde_hw_rotator_unmap_vaddr(struct sde_dbg_buf *dbgbuf)
+ {
+ 	if (dbgbuf->vaddr) {
+-		dma_buf_vunmap(dbgbuf->dmabuf, dbgbuf->vaddr);
++		struct iosys_map map = IOSYS_MAP_INIT_VADDR(dbgbuf->vaddr);
++		dma_buf_vunmap(dbgbuf->dmabuf, &map);
+ 		dma_buf_end_cpu_access(dbgbuf->dmabuf, DMA_FROM_DEVICE);
+ 	}
+ 
+diff --git a/vendor/qcom/opensource/display-drivers/rotator/sde_rotator_smmu.c b/vendor/qcom/opensource/display-drivers/rotator/sde_rotator_smmu.c
+index fafa1f2..ce955e8 100644
+--- a/vendor/qcom/opensource/display-drivers/rotator/sde_rotator_smmu.c
++++ b/vendor/qcom/opensource/display-drivers/rotator/sde_rotator_smmu.c
+@@ -100,7 +100,7 @@ static int sde_smmu_util_parse_dt_clock(struct platform_device *pdev,
+ 	for (i = 0; i < mp->num_clk; i++) {
+ 		of_property_read_string_index(pdev->dev.of_node, "clock-names",
+ 							i, &clock_name);
+-		strlcpy(mp->clk_config[i].clk_name, clock_name,
++		strscpy(mp->clk_config[i].clk_name, clock_name,
+ 				sizeof(mp->clk_config[i].clk_name));
+ 
+ 		of_property_read_u32_index(pdev->dev.of_node, "clock-rate",
+@@ -521,7 +521,7 @@ int sde_smmu_probe(struct platform_device *pdev)
+ 		return -EPROBE_DEFER;
+ 	}
+ 
+-	match = of_match_device(sde_smmu_dt_match, &pdev->dev);
++	match = of_match_node(sde_smmu_dt_match, pdev->dev.of_node);
+ 	if (!match || !match->data) {
+ 		SDEROT_ERR("probe failed as match data is invalid\n");
+ 		return -EINVAL;
+@@ -560,7 +560,7 @@ int sde_smmu_probe(struct platform_device *pdev)
+ 		if (!mp->vreg_config)
+ 			return -ENOMEM;
+ 
+-		strlcpy(mp->vreg_config->vreg_name, "gdsc-mdss",
++		strscpy(mp->vreg_config->vreg_name, "gdsc-mdss",
+ 				sizeof(mp->vreg_config->vreg_name));
+ 		mp->num_vreg = 1;
+ 	}
+@@ -636,7 +636,7 @@ release_vreg:
+ 	return rc;
+ }
+ 
+-int sde_smmu_remove(struct platform_device *pdev)
++void sde_smmu_remove(struct platform_device *pdev)
+ {
+ 	int i;
+ 	struct sde_smmu_client *sde_smmu;
+@@ -658,7 +658,6 @@ int sde_smmu_remove(struct platform_device *pdev)
+ 		sde_smmu->mp.vreg_config = NULL;
+ 		sde_smmu->mp.num_vreg = 0;
+ 	}
+-	return 0;
+ }
+ 
+ static struct platform_driver sde_smmu_driver = {
+diff --git a/vendor/qcom/opensource/display-drivers/rotator/sde_rotator_sync.c b/vendor/qcom/opensource/display-drivers/rotator/sde_rotator_sync.c
+index 30f7b5b..4ef9b57 100644
+--- a/vendor/qcom/opensource/display-drivers/rotator/sde_rotator_sync.c
++++ b/vendor/qcom/opensource/display-drivers/rotator/sde_rotator_sync.c
+@@ -172,8 +172,6 @@ static struct dma_fence_ops sde_rot_fence_ops = {
+ 	.signaled = sde_rot_fence_signaled,
+ 	.wait = dma_fence_default_wait,
+ 	.release = sde_rot_fence_release,
+-	.fence_value_str = sde_rot_fence_value_str,
+-	.timeline_value_str = sde_rot_fence_timeline_value_str,
+ };
+ 
+ /*
+diff --git a/vendor/qcom/opensource/display-drivers/rotator/sde_rotator_trace.h b/vendor/qcom/opensource/display-drivers/rotator/sde_rotator_trace.h
+index 307cee8..7431369 100644
+--- a/vendor/qcom/opensource/display-drivers/rotator/sde_rotator_trace.h
++++ b/vendor/qcom/opensource/display-drivers/rotator/sde_rotator_trace.h
+@@ -226,7 +226,7 @@ TRACE_EVENT(rot_mark_write,
+ 	),
+ 	TP_fast_assign(
+ 			__entry->pid = pid;
+-			__assign_str(trace_name, name);
++			__assign_str(trace_name);
+ 			__entry->trace_begin = trace_begin;
+ 	),
+ 	TP_printk("%s|%d|%s", __entry->trace_begin ? "B" : "E",
+@@ -243,7 +243,7 @@ TRACE_EVENT(rot_trace_counter,
+ 	),
+ 	TP_fast_assign(
+ 			__entry->pid = current->tgid;
+-			__assign_str(counter_name, name);
++			__assign_str(counter_name);
+ 			__entry->value = value;
+ 	),
+ 	TP_printk("%d|%s|%lld", __entry->pid,
+@@ -276,7 +276,7 @@ TRACE_EVENT(sde_rot_evtlog,
+ 	),
+ 	TP_fast_assign(
+ 			__entry->pid = current->tgid;
+-			__assign_str(evtlog_tag, tag);
++			__assign_str(evtlog_tag);
+ 			__entry->tag_id = tag_id;
+ 			if (cnt > SDE_ROT_TRACE_EVTLOG_SIZE)
+ 				cnt = SDE_ROT_TRACE_EVTLOG_SIZE;

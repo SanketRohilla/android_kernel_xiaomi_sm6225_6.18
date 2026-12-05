@@ -1,0 +1,2032 @@
+diff --git a/vendor/qcom/opensource/audio-kernel/Kbuild b/vendor/qcom/opensource/audio-kernel/Kbuild
+index acd74a7..7c37285 100755
+--- a/vendor/qcom/opensource/audio-kernel/Kbuild
++++ b/vendor/qcom/opensource/audio-kernel/Kbuild
+@@ -2,6 +2,4 @@ obj-y := dsp/ ipc/ soc/ asoc/ asoc/codecs/ asoc/codecs/lpass-cdc/ asoc/codecs/wc
+ obj-y += asoc/codecs/besbev/
+ obj-y += asoc/codecs/cc/
+ 
+-#Add for oplus audio extends driver
+-obj-y += oplus/
+-#endif /* OPLUS_ARCH_EXTENDS */
++# oplus audio extends omitted for tapas
+diff --git a/vendor/qcom/opensource/audio-kernel/asoc/Kbuild b/vendor/qcom/opensource/audio-kernel/asoc/Kbuild
+index e99f052..93a352d 100755
+--- a/vendor/qcom/opensource/audio-kernel/asoc/Kbuild
++++ b/vendor/qcom/opensource/audio-kernel/asoc/Kbuild
+@@ -94,12 +94,7 @@ ifeq ($(KERNEL_BUILD), 0)
+ 		include $(AUDIO_ROOT)/config/bengalauto.conf
+ 		export
+ 		INCS    +=  -include $(AUDIO_ROOT)/config/bengalautoconf.h
+-#ifdef OPLUS_ARCH_EXTENDS
+-#Add for audio extend driver
+-		-include $(AUDIO_ROOT)/oplus/config/oplusbengalauto.conf
+-		export
+-		INCS    +=  -include $(AUDIO_ROOT)/oplus/config/oplusbengalautoconf.h
+-#endif /* OPLUS_ARCH_EXTENDS */
++# OPLUS_ARCH_EXTENDS omitted for tapas
+ 	endif
+ 	ifeq ($(CONFIG_ARCH_MONACO), y)
+ 		include $(AUDIO_ROOT)/config/monacoauto.conf
+diff --git a/vendor/qcom/opensource/audio-kernel/asoc/bengal.c b/vendor/qcom/opensource/audio-kernel/asoc/bengal.c
+index 6bd07ab..e4b373f 100755
+--- a/vendor/qcom/opensource/audio-kernel/asoc/bengal.c
++++ b/vendor/qcom/opensource/audio-kernel/asoc/bengal.c
+@@ -300,7 +300,7 @@ static int msm_wcn_init(struct snd_soc_pcm_runtime *rtd)
+ {
+ 	unsigned int rx_ch[WCN_CDC_SLIM_RX_CH_MAX] = {157, 158};
+ 	unsigned int tx_ch[WCN_CDC_SLIM_TX_CH_MAX]  = {159, 160, 161};
+-	struct snd_soc_dai *codec_dai = asoc_rtd_to_codec(rtd, 0);
++	struct snd_soc_dai *codec_dai = snd_soc_rtd_to_codec(rtd, 0);
+ 	int ret = 0;
+ 
+ 	ret = snd_soc_dai_set_channel_map(codec_dai, ARRAY_SIZE(tx_ch),
+diff --git a/vendor/qcom/opensource/audio-kernel/asoc/codecs/Kbuild b/vendor/qcom/opensource/audio-kernel/asoc/codecs/Kbuild
+index 3d9c6b1..90296aa 100644
+--- a/vendor/qcom/opensource/audio-kernel/asoc/codecs/Kbuild
++++ b/vendor/qcom/opensource/audio-kernel/asoc/codecs/Kbuild
+@@ -216,6 +216,15 @@ ifdef CONFIG_SND_SOC_SWR_DMIC
+        SWR_DMIC_OBJS += swr-dmic.o
+ endif
+ 
++ifdef CONFIG_SND_SOC_AW87XXX
++	AW87XXX_OBJS += aw87xxx/aw87xxx.o
++	AW87XXX_OBJS += aw87xxx/aw_device.o
++	AW87XXX_OBJS += aw87xxx/aw_monitor.o
++	AW87XXX_OBJS += aw87xxx/aw_bin_parse.o
++	AW87XXX_OBJS += aw87xxx/aw_dsp.o
++	AW87XXX_OBJS += aw87xxx/aw_acf_bin.o
++endif
++
+ ifdef CONFIG_SND_SOC_WSA881X_ANALOG
+ 	WSA881X_ANALOG_OBJS += wsa881x-analog.o
+ 	WSA881X_ANALOG_OBJS += wsa881x-tables-analog.o
+@@ -327,6 +336,9 @@ swr_dmic_dlkm-y := $(SWR_DMIC_OBJS)
+ obj-$(CONFIG_SND_SOC_WSA881X_ANALOG) += wsa881x_analog_dlkm.o
+ wsa881x_analog_dlkm-y := $(WSA881X_ANALOG_OBJS)
+ 
++obj-$(CONFIG_SND_SOC_AW87XXX) += aw87xxx_dlkm.o
++aw87xxx_dlkm-y := $(AW87XXX_OBJS)
++
+ obj-$(CONFIG_SND_SOC_MSM_STUB) += stub_dlkm.o
+ stub_dlkm-y := $(STUB_OBJS)
+ 
+diff --git a/vendor/qcom/opensource/audio-kernel/asoc/codecs/besbev/besbev.c b/vendor/qcom/opensource/audio-kernel/asoc/codecs/besbev/besbev.c
+index c88afac..838bfbd 100644
+--- a/vendor/qcom/opensource/audio-kernel/asoc/codecs/besbev/besbev.c
++++ b/vendor/qcom/opensource/audio-kernel/asoc/codecs/besbev/besbev.c
+@@ -1968,15 +1968,15 @@ static int besbev_soc_codec_probe(struct snd_soc_component *component)
+ 		snd_soc_dapm_ignore_suspend(dapm, "BESBEV_AIF Playback");
+ 
+ 		memset(w_name, 0, sizeof(w_name));
+-		strlcpy(w_name, "SPKR_IN", sizeof(w_name));
++		strscpy(w_name, "SPKR_IN", sizeof(w_name));
+ 		snd_soc_dapm_ignore_suspend(dapm, w_name);
+ 
+ 		memset(w_name, 0, sizeof(w_name));
+-		strlcpy(w_name, "SWR DAC_PORT", sizeof(w_name));
++		strscpy(w_name, "SWR DAC_PORT", sizeof(w_name));
+ 		snd_soc_dapm_ignore_suspend(dapm, w_name);
+ 
+ 		memset(w_name, 0, sizeof(w_name));
+-		strlcpy(w_name, "SPKR", sizeof(w_name));
++		strscpy(w_name, "SPKR", sizeof(w_name));
+ 		snd_soc_dapm_ignore_suspend(dapm, w_name);
+ 
+ 		/* Register event notifier */
+diff --git a/vendor/qcom/opensource/audio-kernel/asoc/codecs/bolero/bolero-cdc.c b/vendor/qcom/opensource/audio-kernel/asoc/codecs/bolero/bolero-cdc.c
+index 37ea2e9..d8af81c 100755
+--- a/vendor/qcom/opensource/audio-kernel/asoc/codecs/bolero/bolero-cdc.c
++++ b/vendor/qcom/opensource/audio-kernel/asoc/codecs/bolero/bolero-cdc.c
+@@ -1346,7 +1346,7 @@ static void bolero_add_child_devices(struct work_struct *work)
+ 				__func__);
+ 		}
+ 
+-		strlcpy(plat_dev_name, node->name,
++		strscpy(plat_dev_name, node->name,
+ 				(BOLERO_CDC_STRING_LEN - 1));
+ 
+ 		pdev = platform_device_alloc(plat_dev_name, -1);
+diff --git a/vendor/qcom/opensource/audio-kernel/asoc/codecs/bolero/rx-macro.c b/vendor/qcom/opensource/audio-kernel/asoc/codecs/bolero/rx-macro.c
+index a2a29dc..25a1266 100644
+--- a/vendor/qcom/opensource/audio-kernel/asoc/codecs/bolero/rx-macro.c
++++ b/vendor/qcom/opensource/audio-kernel/asoc/codecs/bolero/rx-macro.c
+@@ -356,7 +356,7 @@ static int rx_macro_core_vote(void *handle, bool enable);
+ static int rx_macro_hw_params(struct snd_pcm_substream *substream,
+ 			       struct snd_pcm_hw_params *params,
+ 			       struct snd_soc_dai *dai);
+-static int rx_macro_get_channel_map(struct snd_soc_dai *dai,
++static int rx_macro_get_channel_map(const struct snd_soc_dai *dai,
+ 				unsigned int *tx_num, unsigned int *tx_slot,
+ 				unsigned int *rx_num, unsigned int *rx_slot);
+ static int rx_macro_mute_stream(struct snd_soc_dai *dai, int mute, int stream);
+@@ -1127,7 +1127,7 @@ static int rx_macro_hw_params(struct snd_pcm_substream *substream,
+ 	return 0;
+ }
+ 
+-static int rx_macro_get_channel_map(struct snd_soc_dai *dai,
++static int rx_macro_get_channel_map(const struct snd_soc_dai *dai,
+ 				unsigned int *tx_num, unsigned int *tx_slot,
+ 				unsigned int *rx_num, unsigned int *rx_slot)
+ {
+@@ -4045,10 +4045,10 @@ static void rx_macro_add_child_devices(struct work_struct *work)
+ 			rx_swr_master_node = true;
+ 
+ 		if(rx_swr_master_node)
+-			strlcpy(plat_dev_name, "rx_swr_ctrl",
++			strscpy(plat_dev_name, "rx_swr_ctrl",
+ 				(RX_SWR_STRING_LEN - 1));
+ 		else
+-			strlcpy(plat_dev_name, node->name,
++			strscpy(plat_dev_name, node->name,
+ 				(RX_SWR_STRING_LEN - 1));
+ 
+ 		pdev = platform_device_alloc(plat_dev_name, -1);
+diff --git a/vendor/qcom/opensource/audio-kernel/asoc/codecs/bolero/tx-macro.c b/vendor/qcom/opensource/audio-kernel/asoc/codecs/bolero/tx-macro.c
+index 8e105ca..a167cd2 100755
+--- a/vendor/qcom/opensource/audio-kernel/asoc/codecs/bolero/tx-macro.c
++++ b/vendor/qcom/opensource/audio-kernel/asoc/codecs/bolero/tx-macro.c
+@@ -75,7 +75,7 @@ static const DECLARE_TLV_DB_SCALE(digital_gain, 0, 1, 0);
+ static int tx_macro_hw_params(struct snd_pcm_substream *substream,
+ 			       struct snd_pcm_hw_params *params,
+ 			       struct snd_soc_dai *dai);
+-static int tx_macro_get_channel_map(struct snd_soc_dai *dai,
++static int tx_macro_get_channel_map(const struct snd_soc_dai *dai,
+ 				unsigned int *tx_num, unsigned int *tx_slot,
+ 				unsigned int *rx_num, unsigned int *rx_slot);
+ 
+@@ -807,8 +807,8 @@ static int tx_macro_tx_mixer_get(struct snd_kcontrol *kcontrol,
+ 		snd_soc_dapm_kcontrol_widget(kcontrol);
+ 	struct snd_soc_component *component =
+ 				snd_soc_dapm_to_component(widget->dapm);
+-	struct soc_multi_mixer_control *mixer =
+-		((struct soc_multi_mixer_control *)kcontrol->private_value);
++	struct soc_mixer_control *mixer =
++		((struct soc_mixer_control *)kcontrol->private_value);
+ 	u32 dai_id = widget->shift;
+ 	u32 dec_id = mixer->shift;
+ 	struct device *tx_dev = NULL;
+@@ -832,8 +832,8 @@ static int tx_macro_tx_mixer_put(struct snd_kcontrol *kcontrol,
+ 	struct snd_soc_component *component =
+ 				snd_soc_dapm_to_component(widget->dapm);
+ 	struct snd_soc_dapm_update *update = NULL;
+-	struct soc_multi_mixer_control *mixer =
+-		((struct soc_multi_mixer_control *)kcontrol->private_value);
++	struct soc_mixer_control *mixer =
++		((struct soc_mixer_control *)kcontrol->private_value);
+ 	u32 dai_id = widget->shift;
+ 	u32 dec_id = mixer->shift;
+ 	u32 enable = ucontrol->value.integer.value[0];
+@@ -1471,7 +1471,7 @@ static int tx_macro_hw_params(struct snd_pcm_substream *substream,
+ 	return 0;
+ }
+ 
+-static int tx_macro_get_channel_map(struct snd_soc_dai *dai,
++static int tx_macro_get_channel_map(const struct snd_soc_dai *dai,
+ 				unsigned int *tx_num, unsigned int *tx_slot,
+ 				unsigned int *rx_num, unsigned int *rx_slot)
+ {
+@@ -3562,10 +3562,10 @@ static void tx_macro_add_child_devices(struct work_struct *work)
+ 			tx_swr_master_node = true;
+ 
+ 		if (tx_swr_master_node)
+-			strlcpy(plat_dev_name, "tx_swr_ctrl",
++			strscpy(plat_dev_name, "tx_swr_ctrl",
+ 				(TX_MACRO_SWR_STRING_LEN - 1));
+ 		else
+-			strlcpy(plat_dev_name, node->name,
++			strscpy(plat_dev_name, node->name,
+ 				(TX_MACRO_SWR_STRING_LEN - 1));
+ 
+ 		pdev = platform_device_alloc(plat_dev_name, -1);
+diff --git a/vendor/qcom/opensource/audio-kernel/asoc/codecs/bolero/va-macro.c b/vendor/qcom/opensource/audio-kernel/asoc/codecs/bolero/va-macro.c
+index 99f2762..98f8f16 100755
+--- a/vendor/qcom/opensource/audio-kernel/asoc/codecs/bolero/va-macro.c
++++ b/vendor/qcom/opensource/audio-kernel/asoc/codecs/bolero/va-macro.c
+@@ -1107,8 +1107,8 @@ static int va_macro_tx_mixer_get(struct snd_kcontrol *kcontrol,
+ 		snd_soc_dapm_kcontrol_widget(kcontrol);
+ 	struct snd_soc_component *component =
+ 				snd_soc_dapm_to_component(widget->dapm);
+-	struct soc_multi_mixer_control *mixer =
+-		((struct soc_multi_mixer_control *)kcontrol->private_value);
++	struct soc_mixer_control *mixer =
++		((struct soc_mixer_control *)kcontrol->private_value);
+ 	u32 dai_id = widget->shift;
+ 	u32 dec_id = mixer->shift;
+ 	struct device *va_dev = NULL;
+@@ -1132,8 +1132,8 @@ static int va_macro_tx_mixer_put(struct snd_kcontrol *kcontrol,
+ 	struct snd_soc_component *component =
+ 				snd_soc_dapm_to_component(widget->dapm);
+ 	struct snd_soc_dapm_update *update = NULL;
+-	struct soc_multi_mixer_control *mixer =
+-		((struct soc_multi_mixer_control *)kcontrol->private_value);
++	struct soc_mixer_control *mixer =
++		((struct soc_mixer_control *)kcontrol->private_value);
+ 	u32 dai_id = widget->shift;
+ 	u32 dec_id = mixer->shift;
+ 	u32 enable = ucontrol->value.integer.value[0];
+@@ -1656,7 +1656,7 @@ static int va_macro_hw_params(struct snd_pcm_substream *substream,
+ 	return 0;
+ }
+ 
+-static int va_macro_get_channel_map(struct snd_soc_dai *dai,
++static int va_macro_get_channel_map(const struct snd_soc_dai *dai,
+ 				unsigned int *tx_num, unsigned int *tx_slot,
+ 				unsigned int *rx_num, unsigned int *rx_slot)
+ {
+@@ -3001,10 +3001,10 @@ static void va_macro_add_child_devices(struct work_struct *work)
+ 			va_swr_master_node = true;
+ 
+ 		if (va_swr_master_node)
+-			strlcpy(plat_dev_name, "va_swr_ctrl",
++			strscpy(plat_dev_name, "va_swr_ctrl",
+ 				(VA_MACRO_SWR_STRING_LEN - 1));
+ 		else
+-			strlcpy(plat_dev_name, node->name,
++			strscpy(plat_dev_name, node->name,
+ 				(VA_MACRO_SWR_STRING_LEN - 1));
+ 
+ 		pdev = platform_device_alloc(plat_dev_name, -1);
+diff --git a/vendor/qcom/opensource/audio-kernel/asoc/codecs/bolero/wsa-macro.c b/vendor/qcom/opensource/audio-kernel/asoc/codecs/bolero/wsa-macro.c
+index a01a64a..39ad6ba 100644
+--- a/vendor/qcom/opensource/audio-kernel/asoc/codecs/bolero/wsa-macro.c
++++ b/vendor/qcom/opensource/audio-kernel/asoc/codecs/bolero/wsa-macro.c
+@@ -3107,11 +3107,11 @@ static void wsa_macro_add_child_devices(struct work_struct *work)
+ 	for_each_available_child_of_node(wsa_priv->dev->of_node, node) {
+ 		if (strnstr(node->name, "wsa_swr_master",
+ 				strlen("wsa_swr_master")) != NULL)
+-			strlcpy(plat_dev_name, "wsa_swr_ctrl",
++			strscpy(plat_dev_name, "wsa_swr_ctrl",
+ 				(WSA_MACRO_SWR_STRING_LEN - 1));
+ 		else if (strnstr(node->name, "msm_cdc_pinctrl",
+ 				 strlen("msm_cdc_pinctrl")) != NULL)
+-			strlcpy(plat_dev_name, node->name,
++			strscpy(plat_dev_name, node->name,
+ 				(WSA_MACRO_SWR_STRING_LEN - 1));
+ 		else
+ 			continue;
+diff --git a/vendor/qcom/opensource/audio-kernel/asoc/codecs/cc/cc_codec.c b/vendor/qcom/opensource/audio-kernel/asoc/codecs/cc/cc_codec.c
+index 4e8d44f..aadbc07 100644
+--- a/vendor/qcom/opensource/audio-kernel/asoc/codecs/cc/cc_codec.c
++++ b/vendor/qcom/opensource/audio-kernel/asoc/codecs/cc/cc_codec.c
+@@ -749,7 +749,7 @@ static int cc_enable_reg_debugging(struct cc_codec_priv *cc_priv,
+ 	}
+ 	num_dev = cc_priv->num_reg_region;
+ 
+-	cc_priv->class = class_create(THIS_MODULE, CC_CODEC_STR);
++	cc_priv->class = class_create(CC_CODEC_STR);
+ 	if (IS_ERR_OR_NULL(cc_priv->class)) {
+ 		ret = PTR_ERR(cc_priv->class);
+ 		dev_err(dev, "%s: class_create failed: ret %d\n", __func__,
+@@ -1422,7 +1422,7 @@ static int cc_add_input_element(struct cc_element *elem, int index)
+ 	if (!elem)
+ 		return -EINVAL;
+ 
+-	strlcpy(elem->s_name, elem->elem_id->name, CC_MAX_STREAM_STRLEN);
++	strscpy(elem->s_name, elem->elem_id->name, CC_MAX_STREAM_STRLEN);
+ 	strlcat(elem->elem_id->name, "_S", CC_MAX_STRLEN);
+ 	rc = cc_add_switch_element(elem, index);
+ 	if (rc)
+@@ -1440,7 +1440,7 @@ static int cc_add_output_element(struct cc_element *elem, int index)
+ 	if (!elem)
+ 		return -EINVAL;
+ 
+-	strlcpy(elem->s_name, elem->elem_id->name, CC_MAX_STREAM_STRLEN);
++	strscpy(elem->s_name, elem->elem_id->name, CC_MAX_STREAM_STRLEN);
+ 	strlcat(elem->elem_id->name, "_S", CC_MAX_STRLEN);
+ 	rc = cc_add_switch_element(elem, index);
+ 	if (rc)
+@@ -1456,7 +1456,7 @@ static int cc_add_stream_element(struct cc_element *elem, int index)
+ 	if (!elem)
+ 		return -EINVAL;
+ 
+-	strlcpy(elem->s_name, elem->elem_id->name,
++	strscpy(elem->s_name, elem->elem_id->name,
+ 		CC_MAX_STREAM_STRLEN);
+ 	if (elem->elem_type == ELEM_TYPE_STREAM_IN) {
+ 		cc_widget_populate(elem, snd_soc_dapm_aif_out, 0, index);
+diff --git a/vendor/qcom/opensource/audio-kernel/asoc/codecs/csra66x0/csra66x0.c b/vendor/qcom/opensource/audio-kernel/asoc/codecs/csra66x0/csra66x0.c
+index 9cdbbda..c68f4a6 100644
+--- a/vendor/qcom/opensource/audio-kernel/asoc/codecs/csra66x0/csra66x0.c
++++ b/vendor/qcom/opensource/audio-kernel/asoc/codecs/csra66x0/csra66x0.c
+@@ -916,11 +916,11 @@ static int csra66x0_soc_probe(struct snd_soc_component *component)
+ 		/* master slave config */
+ 		csra66x0_msconfig(csra66x0);
+ 		if (dapm->component) {
+-			strlcpy(name, dapm->component->name_prefix,
++			strscpy(name, dapm->component->name_prefix,
+ 					sizeof(name));
+ 			strlcat(name, " IN", sizeof(name));
+ 			snd_soc_dapm_ignore_suspend(dapm, name);
+-			strlcpy(name, dapm->component->name_prefix,
++			strscpy(name, dapm->component->name_prefix,
+ 					sizeof(name));
+ 			strlcat(name, " SPKR", sizeof(name));
+ 			snd_soc_dapm_ignore_suspend(dapm, name);
+@@ -1044,7 +1044,7 @@ static ssize_t csra66x0_sysfs_write2reg_addr_value(struct device *dev,
+ 	if (count > sizeof(lbuf) - 1)
+ 		return -EINVAL;
+ 
+-	ret = strlcpy(lbuf, buf, count);
++	ret = strscpy(lbuf, buf, count);
+ 	if (ret != count) {
+ 		dev_err(component->dev, "%s: copy input from user space failed. ret=%d\n",
+ 			__func__, ret);
+@@ -1100,7 +1100,7 @@ static ssize_t csra66x0_sysfs_read2reg_addr_set(struct device *dev,
+ 	if (count > sizeof(lbuf) - 1)
+ 		return -EINVAL;
+ 
+-	ret = strlcpy(lbuf, buf, count);
++	ret = strscpy(lbuf, buf, count);
+ 	if (ret != count) {
+ 		dev_err(dev, "%s: copy input from user space failed. ret=%d\n",
+ 			__func__, ret);
+diff --git a/vendor/qcom/opensource/audio-kernel/asoc/codecs/ep92/ep92.c b/vendor/qcom/opensource/audio-kernel/asoc/codecs/ep92/ep92.c
+index 1c46258..3b99537 100644
+--- a/vendor/qcom/opensource/audio-kernel/asoc/codecs/ep92/ep92.c
++++ b/vendor/qcom/opensource/audio-kernel/asoc/codecs/ep92/ep92.c
+@@ -897,7 +897,7 @@ static irqreturn_t ep92_irq(int irq, void *data)
+ 
+ void ep92_poll_status(struct timer_list *t)
+ {
+-	struct ep92_pdata *ep92 = from_timer(ep92, t, timer);
++	struct ep92_pdata *ep92 = timer_container_of(ep92, t, timer);
+ 	struct snd_soc_component *component = ep92->component;
+ 
+ 	if (ep92->force_inactive)
+@@ -1939,7 +1939,7 @@ static int ep92_i2c_probe(struct i2c_client *client,
+ err_sysfs:
+ 	snd_soc_unregister_component(&client->dev);
+ err_reg:
+-	del_timer(&ep92->timer);
++	timer_delete(&ep92->timer);
+ 
+ 	return ret;
+ }
+@@ -1950,7 +1950,7 @@ static int ep92_i2c_remove(struct i2c_client *client)
+ 
+ 	ep92 = i2c_get_clientdata(client);
+ 	if (ep92) {
+-		del_timer(&ep92->timer);
++		timer_delete(&ep92->timer);
+ 
+ #if IS_ENABLED(CONFIG_DEBUG_FS)
+ 		debugfs_remove_recursive(ep92->debugfs_dir);
+diff --git a/vendor/qcom/opensource/audio-kernel/asoc/codecs/lpass-cdc/lpass-cdc-rx-macro.c b/vendor/qcom/opensource/audio-kernel/asoc/codecs/lpass-cdc/lpass-cdc-rx-macro.c
+index e667140..914a7ec 100644
+--- a/vendor/qcom/opensource/audio-kernel/asoc/codecs/lpass-cdc/lpass-cdc-rx-macro.c
++++ b/vendor/qcom/opensource/audio-kernel/asoc/codecs/lpass-cdc/lpass-cdc-rx-macro.c
+@@ -4578,10 +4578,10 @@ static void lpass_cdc_rx_macro_add_child_devices(struct work_struct *work)
+ 			rx_swr_master_node = true;
+ 
+ 		if(rx_swr_master_node)
+-			strlcpy(plat_dev_name, "rx_swr_ctrl",
++			strscpy(plat_dev_name, "rx_swr_ctrl",
+ 				(RX_SWR_STRING_LEN - 1));
+ 		else
+-			strlcpy(plat_dev_name, node->name,
++			strscpy(plat_dev_name, node->name,
+ 				(RX_SWR_STRING_LEN - 1));
+ 
+ 		pdev = platform_device_alloc(plat_dev_name, -1);
+diff --git a/vendor/qcom/opensource/audio-kernel/asoc/codecs/lpass-cdc/lpass-cdc-va-macro.c b/vendor/qcom/opensource/audio-kernel/asoc/codecs/lpass-cdc/lpass-cdc-va-macro.c
+index 9825fef..0e364c5 100755
+--- a/vendor/qcom/opensource/audio-kernel/asoc/codecs/lpass-cdc/lpass-cdc-va-macro.c
++++ b/vendor/qcom/opensource/audio-kernel/asoc/codecs/lpass-cdc/lpass-cdc-va-macro.c
+@@ -2337,10 +2337,10 @@ static void lpass_cdc_va_macro_add_child_devices(struct work_struct *work)
+ 			va_swr_master_node = true;
+ 
+ 		if (va_swr_master_node)
+-			strlcpy(plat_dev_name, "va_swr_ctrl",
++			strscpy(plat_dev_name, "va_swr_ctrl",
+ 				(LPASS_CDC_VA_MACRO_SWR_STRING_LEN - 1));
+ 		else
+-			strlcpy(plat_dev_name, node->name,
++			strscpy(plat_dev_name, node->name,
+ 				(LPASS_CDC_VA_MACRO_SWR_STRING_LEN - 1));
+ 
+ 		pdev = platform_device_alloc(plat_dev_name, -1);
+diff --git a/vendor/qcom/opensource/audio-kernel/asoc/codecs/lpass-cdc/lpass-cdc-wsa-macro.c b/vendor/qcom/opensource/audio-kernel/asoc/codecs/lpass-cdc/lpass-cdc-wsa-macro.c
+index 1ee8c9a..bdd51d8 100644
+--- a/vendor/qcom/opensource/audio-kernel/asoc/codecs/lpass-cdc/lpass-cdc-wsa-macro.c
++++ b/vendor/qcom/opensource/audio-kernel/asoc/codecs/lpass-cdc/lpass-cdc-wsa-macro.c
+@@ -3652,11 +3652,11 @@ static void lpass_cdc_wsa_macro_add_child_devices(struct work_struct *work)
+ 	for_each_available_child_of_node(wsa_priv->dev->of_node, node) {
+ 		if (strnstr(node->name, "wsa_swr_master",
+ 				strlen("wsa_swr_master")) != NULL)
+-			strlcpy(plat_dev_name, "wsa_swr_ctrl",
++			strscpy(plat_dev_name, "wsa_swr_ctrl",
+ 				(LPASS_CDC_WSA_MACRO_SWR_STRING_LEN - 1));
+ 		else if (strnstr(node->name, "msm_cdc_pinctrl",
+ 				 strlen("msm_cdc_pinctrl")) != NULL)
+-			strlcpy(plat_dev_name, node->name,
++			strscpy(plat_dev_name, node->name,
+ 				(LPASS_CDC_WSA_MACRO_SWR_STRING_LEN - 1));
+ 		else
+ 			continue;
+diff --git a/vendor/qcom/opensource/audio-kernel/asoc/codecs/lpass-cdc/lpass-cdc-wsa2-macro.c b/vendor/qcom/opensource/audio-kernel/asoc/codecs/lpass-cdc/lpass-cdc-wsa2-macro.c
+index 022a009..6ef08da 100644
+--- a/vendor/qcom/opensource/audio-kernel/asoc/codecs/lpass-cdc/lpass-cdc-wsa2-macro.c
++++ b/vendor/qcom/opensource/audio-kernel/asoc/codecs/lpass-cdc/lpass-cdc-wsa2-macro.c
+@@ -3657,11 +3657,11 @@ static void lpass_cdc_wsa2_macro_add_child_devices(struct work_struct *work)
+ 	for_each_available_child_of_node(wsa2_priv->dev->of_node, node) {
+ 		if (strnstr(node->name, "wsa2_swr_master",
+ 				strlen("wsa2_swr_master")) != NULL)
+-			strlcpy(plat_dev_name, "wsa2_swr_ctrl",
++			strscpy(plat_dev_name, "wsa2_swr_ctrl",
+ 				(LPASS_CDC_WSA2_MACRO_SWR_STRING_LEN - 1));
+ 		else if (strnstr(node->name, "msm_cdc_pinctrl",
+ 				 strlen("msm_cdc_pinctrl")) != NULL)
+-			strlcpy(plat_dev_name, node->name,
++			strscpy(plat_dev_name, node->name,
+ 				(LPASS_CDC_WSA2_MACRO_SWR_STRING_LEN - 1));
+ 		else
+ 			continue;
+diff --git a/vendor/qcom/opensource/audio-kernel/asoc/codecs/lpass-cdc/lpass-cdc.c b/vendor/qcom/opensource/audio-kernel/asoc/codecs/lpass-cdc/lpass-cdc.c
+index cc0789d..9e6ce16 100644
+--- a/vendor/qcom/opensource/audio-kernel/asoc/codecs/lpass-cdc/lpass-cdc.c
++++ b/vendor/qcom/opensource/audio-kernel/asoc/codecs/lpass-cdc/lpass-cdc.c
+@@ -1222,7 +1222,7 @@ static void lpass_cdc_add_child_devices(struct work_struct *work)
+ 				__func__);
+ 		}
+ 
+-		strlcpy(plat_dev_name, node->name,
++		strscpy(plat_dev_name, node->name,
+ 				(LPASS_CDC_STRING_LEN - 1));
+ 
+ 		pdev = platform_device_alloc(plat_dev_name, -1);
+diff --git a/vendor/qcom/opensource/audio-kernel/asoc/codecs/rouleur/rouleur.c b/vendor/qcom/opensource/audio-kernel/asoc/codecs/rouleur/rouleur.c
+index 388cc84..781fd1a 100755
+--- a/vendor/qcom/opensource/audio-kernel/asoc/codecs/rouleur/rouleur.c
++++ b/vendor/qcom/opensource/audio-kernel/asoc/codecs/rouleur/rouleur.c
+@@ -92,7 +92,7 @@ static struct regmap_irq_chip rouleur_regmap_irq_chip = {
+ 	.mask_base = ROULEUR_DIG_SWR_INTR_MASK_0,
+ 	.ack_base = ROULEUR_DIG_SWR_INTR_CLEAR_0,
+ 	.use_ack = 1,
+-	.type_base = ROULEUR_DIG_SWR_INTR_LEVEL_0,
++	/* k618: type_base not in 6.18 regmap */
+ 	.runtime_pm = false,
+ 	.handle_post_irq = rouleur_handle_post_irq,
+ 	.irq_drv_data = NULL,
+diff --git a/vendor/qcom/opensource/audio-kernel/asoc/codecs/swr-dmic.c b/vendor/qcom/opensource/audio-kernel/asoc/codecs/swr-dmic.c
+index 03a110e..d412e11 100644
+--- a/vendor/qcom/opensource/audio-kernel/asoc/codecs/swr-dmic.c
++++ b/vendor/qcom/opensource/audio-kernel/asoc/codecs/swr-dmic.c
+@@ -446,39 +446,39 @@ static int swr_dmic_codec_probe(struct snd_soc_component *component)
+ 	}
+ 
+ 	memset(w_name, 0, sizeof(w_name));
+-	strlcpy(w_name, component->name_prefix, sizeof(w_name));
++	strscpy(w_name, component->name_prefix, sizeof(w_name));
+ 	strlcat(w_name, " ", sizeof(w_name));
+ 	strlcat(w_name, swr_dmic->dai_driver->capture.stream_name,
+ 				sizeof(w_name));
+ 	snd_soc_dapm_ignore_suspend(dapm, w_name);
+ 
+ 	memset(w_name, 0, sizeof(w_name));
+-	strlcpy(w_name, component->name_prefix, sizeof(w_name));
++	strscpy(w_name, component->name_prefix, sizeof(w_name));
+ 	strlcat(w_name, " SWR_DMIC", sizeof(w_name));
+ 	snd_soc_dapm_ignore_suspend(dapm, w_name);
+ 
+ 	memset(w_name, 0, sizeof(w_name));
+-	strlcpy(w_name, component->name_prefix, sizeof(w_name));
++	strscpy(w_name, component->name_prefix, sizeof(w_name));
+ 	strlcat(w_name, " SMIC_PORT_EN", sizeof(w_name));
+ 	snd_soc_dapm_ignore_suspend(dapm, w_name);
+ 
+ 	memset(w_name, 0, sizeof(w_name));
+-	strlcpy(w_name, component->name_prefix, sizeof(w_name));
++	strscpy(w_name, component->name_prefix, sizeof(w_name));
+ 	strlcat(w_name, " SWR_DMIC_OUTPUT", sizeof(w_name));
+ 	snd_soc_dapm_ignore_suspend(dapm, w_name);
+ 
+ 	memset(w_name, 0, sizeof(w_name));
+-	strlcpy(w_name, component->name_prefix, sizeof(w_name));
++	strscpy(w_name, component->name_prefix, sizeof(w_name));
+ 	strlcat(w_name, " VA_SWR_DMIC", sizeof(w_name));
+ 	snd_soc_dapm_ignore_suspend(dapm, w_name);
+ 
+ 	memset(w_name, 0, sizeof(w_name));
+-	strlcpy(w_name, component->name_prefix, sizeof(w_name));
++	strscpy(w_name, component->name_prefix, sizeof(w_name));
+ 	strlcat(w_name, " SMIC_VA_PORT_EN", sizeof(w_name));
+ 	snd_soc_dapm_ignore_suspend(dapm, w_name);
+ 
+ 	memset(w_name, 0, sizeof(w_name));
+-	strlcpy(w_name, component->name_prefix, sizeof(w_name));
++	strscpy(w_name, component->name_prefix, sizeof(w_name));
+ 	strlcat(w_name, " SWR_DMIC_VA_OUTPUT", sizeof(w_name));
+ 	snd_soc_dapm_ignore_suspend(dapm, w_name);
+ 
+diff --git a/vendor/qcom/opensource/audio-kernel/asoc/codecs/wcd-mbhc-v2.c b/vendor/qcom/opensource/audio-kernel/asoc/codecs/wcd-mbhc-v2.c
+index 9f75b7a..0b3b873 100755
+--- a/vendor/qcom/opensource/audio-kernel/asoc/codecs/wcd-mbhc-v2.c
++++ b/vendor/qcom/opensource/audio-kernel/asoc/codecs/wcd-mbhc-v2.c
+@@ -2941,7 +2941,7 @@ int wcd_mbhc_init(struct wcd_mbhc *mbhc, struct snd_soc_component *component,
+ 	if (mbhc->headset_jack.jack == NULL) {
+ 		ret = snd_soc_card_jack_new(component->card,
+ 					    "Headset Jack", WCD_MBHC_JACK_MASK,
+-					    &mbhc->headset_jack, NULL, 0);
++					    &mbhc->headset_jack);
+ 		if (ret) {
+ 			pr_err("%s: Failed to create new jack\n", __func__);
+ 			return ret;
+@@ -2950,7 +2950,7 @@ int wcd_mbhc_init(struct wcd_mbhc *mbhc, struct snd_soc_component *component,
+ 		ret = snd_soc_card_jack_new(component->card,
+ 					    "Button Jack",
+ 					    WCD_MBHC_JACK_BUTTON_MASK,
+-					    &mbhc->button_jack, NULL, 0);
++					    &mbhc->button_jack);
+ 		if (ret) {
+ 			pr_err("Failed to create new jack\n");
+ 			return ret;
+diff --git a/vendor/qcom/opensource/audio-kernel/asoc/codecs/wcd9335.c b/vendor/qcom/opensource/audio-kernel/asoc/codecs/wcd9335.c
+index d8e61a5..14ef139 100644
+--- a/vendor/qcom/opensource/audio-kernel/asoc/codecs/wcd9335.c
++++ b/vendor/qcom/opensource/audio-kernel/asoc/codecs/wcd9335.c
+@@ -14496,11 +14496,11 @@ static void tasha_add_child_devices(struct work_struct *work)
+ 
+ 	for_each_child_of_node(wcd9xxx->dev->of_node, node) {
+ 		if (!strcmp(node->name, "swr_master"))
+-			strlcpy(plat_dev_name, "tasha_swr_ctrl",
++			strscpy(plat_dev_name, "tasha_swr_ctrl",
+ 				(WCD9335_STRING_LEN - 1));
+ 		else if (strnstr(node->name, "msm_cdc_pinctrl",
+ 				 strlen("msm_cdc_pinctrl")) != NULL)
+-			strlcpy(plat_dev_name, node->name,
++			strscpy(plat_dev_name, node->name,
+ 				(WCD9335_STRING_LEN - 1));
+ 		else
+ 			continue;
+diff --git a/vendor/qcom/opensource/audio-kernel/asoc/codecs/wcd934x/wcd934x.c b/vendor/qcom/opensource/audio-kernel/asoc/codecs/wcd934x/wcd934x.c
+index 0f6b885..9515663 100644
+--- a/vendor/qcom/opensource/audio-kernel/asoc/codecs/wcd934x/wcd934x.c
++++ b/vendor/qcom/opensource/audio-kernel/asoc/codecs/wcd934x/wcd934x.c
+@@ -11099,7 +11099,7 @@ static void tavil_codec_add_spi_device(struct tavil_priv *tavil,
+ 	}
+ 
+ 	/* Initialize device properties */
+-	if (of_modalias_node(node, spi->modalias,
++	if (of_modalias(node, spi->modalias,
+ 			     sizeof(spi->modalias)) < 0) {
+ 		dev_err(tavil->dev, "%s: cannot find modalias for %s\n",
+ 			__func__, node->full_name);
+@@ -11191,11 +11191,11 @@ static void tavil_add_child_devices(struct work_struct *work)
+ 
+ 		/* Parse other child device nodes and add platform device */
+ 		if (!strcmp(node->name, "swr_master"))
+-			strlcpy(plat_dev_name, "tavil_swr_ctrl",
++			strscpy(plat_dev_name, "tavil_swr_ctrl",
+ 				(WCD934X_STRING_LEN - 1));
+ 		else if (strnstr(node->name, "msm_cdc_pinctrl",
+ 				 strlen("msm_cdc_pinctrl")) != NULL)
+-			strlcpy(plat_dev_name, node->name,
++			strscpy(plat_dev_name, node->name,
+ 				(WCD934X_STRING_LEN - 1));
+ 		else
+ 			continue;
+diff --git a/vendor/qcom/opensource/audio-kernel/asoc/codecs/wcd937x/wcd937x.c b/vendor/qcom/opensource/audio-kernel/asoc/codecs/wcd937x/wcd937x.c
+index a5732cf..b288d61 100755
+--- a/vendor/qcom/opensource/audio-kernel/asoc/codecs/wcd937x/wcd937x.c
++++ b/vendor/qcom/opensource/audio-kernel/asoc/codecs/wcd937x/wcd937x.c
+@@ -115,8 +115,7 @@ static struct regmap_irq_chip wcd937x_regmap_irq_chip = {
+ //#if IS_ENABLED(CONFIG_AUDIO_QGKI)
+ 	.clear_ack = 1,
+ //#endif
+-	.mask_writeonly = 1,
+-	.type_base = WCD937X_DIGITAL_INTR_LEVEL_0,
++	/* k618: mask_writeonly / type_base not in 6.18 regmap */
+ 	.runtime_pm = false,
+ 	.handle_post_irq = wcd937x_handle_post_irq,
+ 	.irq_drv_data = NULL,
+@@ -2049,6 +2048,92 @@ static int wcd937x_tx_ch_pwr_level_put(struct snd_kcontrol *kcontrol,
+ 	return 0;
+ }
+ 
++#ifdef CONFIG_SND_SOC_AW87XXX
++extern int aw87xxx_show_current_profile_index(int dev_index);
++extern int aw87xxx_set_profile(int dev_index, char *profile);
++
++static unsigned int g_wcd937x_aw87xxx_dev0_mode;
++static unsigned int g_wcd937x_aw87xxx_dev1_mode;
++static bool g_wcd937x_aw87xxx_active[2];
++
++static char * const aw_profile[] = {
++	"Music", "Voice", "Voip", "Ringtone", "Ringtone_hs",
++	"Lowpower", "Bypass", "Mmi", "Fm", "Notification",
++	"Receiver", "Off",
++};
++
++#define AW_PROFILE_OFF 11
++
++static const char * const wcd937x_aw87xxx_mode_function[] = {
++	"Music", "Voice", "Voip", "Ringtone", "Ringtone_hs",
++	"Lowpower", "Bypass", "Mmi", "Fm", "Notification",
++	"Receiver", "Off",
++};
++
++static SOC_ENUM_SINGLE_EXT_DECL(wcd937x_aw87xxx_mode, wcd937x_aw87xxx_mode_function);
++
++static int aw87xxx_apply_pa(int dev_index, bool enable, unsigned int mode)
++{
++	unsigned int target = enable ? mode : AW_PROFILE_OFF;
++	int ret;
++
++	if (target >= ARRAY_SIZE(aw_profile))
++		return -EINVAL;
++	ret = aw87xxx_set_profile(dev_index, aw_profile[target]);
++	if (ret < 0)
++		pr_err("%s: dev%d mode:%u failed (%d)\n", __func__, dev_index, target, ret);
++	return ret < 0 ? -EPERM : 0;
++}
++
++static int wcd937x_aw87xxx_dev0_mode_get(struct snd_kcontrol *kcontrol,
++					 struct snd_ctl_elem_value *ucontrol)
++{
++	int current_mode = aw87xxx_show_current_profile_index(0);
++
++	if (current_mode < 0 || current_mode >= ARRAY_SIZE(aw_profile))
++		current_mode = AW_PROFILE_OFF;
++	ucontrol->value.enumerated.item[0] = current_mode;
++	return 0;
++}
++
++static int wcd937x_aw87xxx_dev0_mode_set(struct snd_kcontrol *kcontrol,
++					 struct snd_ctl_elem_value *ucontrol)
++{
++	unsigned int set_mode = ucontrol->value.enumerated.item[0];
++
++	if (set_mode >= ARRAY_SIZE(aw_profile))
++		return -EINVAL;
++	g_wcd937x_aw87xxx_dev0_mode = set_mode;
++	if (g_wcd937x_aw87xxx_active[0])
++		aw87xxx_apply_pa(0, true, g_wcd937x_aw87xxx_dev0_mode);
++	return 0;
++}
++
++static int wcd937x_aw87xxx_dev1_mode_get(struct snd_kcontrol *kcontrol,
++					 struct snd_ctl_elem_value *ucontrol)
++{
++	int current_mode = aw87xxx_show_current_profile_index(1);
++
++	if (current_mode < 0 || current_mode >= ARRAY_SIZE(aw_profile))
++		current_mode = AW_PROFILE_OFF;
++	ucontrol->value.enumerated.item[0] = current_mode;
++	return 0;
++}
++
++static int wcd937x_aw87xxx_dev1_mode_set(struct snd_kcontrol *kcontrol,
++					 struct snd_ctl_elem_value *ucontrol)
++{
++	unsigned int set_mode = ucontrol->value.enumerated.item[0];
++
++	if (set_mode >= ARRAY_SIZE(aw_profile))
++		return -EINVAL;
++	g_wcd937x_aw87xxx_dev1_mode = set_mode;
++	if (g_wcd937x_aw87xxx_active[1])
++		aw87xxx_apply_pa(1, true, g_wcd937x_aw87xxx_dev1_mode);
++	return 0;
++}
++#endif /* CONFIG_SND_SOC_AW87XXX */
++
+ static int wcd937x_ear_pa_gain_get(struct snd_kcontrol *kcontrol,
+ 				struct snd_ctl_elem_value *ucontrol)
+ {
+@@ -2101,7 +2186,7 @@ static int wcd937x_get_compander(struct snd_kcontrol *kcontrol,
+ 	bool hphr;
+ 	struct soc_multi_mixer_control *mc;
+ 
+-	mc = (struct soc_multi_mixer_control *)(kcontrol->private_value);
++	mc = (struct soc_mixer_control *)(kcontrol->private_value);
+ 	hphr = mc->shift;
+ 
+ 	ucontrol->value.integer.value[0] = hphr ? wcd937x->comp2_enable :
+@@ -2119,7 +2204,7 @@ static int wcd937x_set_compander(struct snd_kcontrol *kcontrol,
+ 	bool hphr;
+ 	struct soc_multi_mixer_control *mc;
+ 
+-	mc = (struct soc_multi_mixer_control *)(kcontrol->private_value);
++	mc = (struct soc_mixer_control *)(kcontrol->private_value);
+ 	hphr = mc->shift;
+ 	if (hphr)
+ 		wcd937x->comp2_enable = value;
+@@ -2383,6 +2468,12 @@ static const struct snd_kcontrol_new wcd937x_snd_controls[] = {
+ 		wcd937x_tx_ch_pwr_level_get, wcd937x_tx_ch_pwr_level_put),
+ 	SOC_ENUM_EXT("TX CH3 PWR", wcd937x_tx_ch_pwr_level_enum,
+ 		wcd937x_tx_ch_pwr_level_get, wcd937x_tx_ch_pwr_level_put),
++#ifdef CONFIG_SND_SOC_AW87XXX
++	SOC_ENUM_EXT("wcd937x_aw87xxx_dev0_mode", wcd937x_aw87xxx_mode,
++		wcd937x_aw87xxx_dev0_mode_get, wcd937x_aw87xxx_dev0_mode_set),
++	SOC_ENUM_EXT("wcd937x_aw87xxx_dev1_mode", wcd937x_aw87xxx_mode,
++		wcd937x_aw87xxx_dev1_mode_get, wcd937x_aw87xxx_dev1_mode_set),
++#endif /* CONFIG_SND_SOC_AW87XXX */
+ };
+ 
+ #ifdef OPLUS_ARCH_EXTENDS
+@@ -2640,6 +2731,46 @@ static const struct snd_kcontrol_new tx_adc2_mux =
+ static const struct snd_kcontrol_new rx_rdac3_mux =
+ 	SOC_DAPM_ENUM("RDAC3_MUX Mux", rdac3_enum);
+ 
++#ifdef CONFIG_SND_SOC_AW87XXX
++static int aw87xxx_pa_dev_0_event(struct snd_soc_dapm_widget *w,
++				  struct snd_kcontrol *kcontrol, int event)
++{
++	switch (event) {
++	case SND_SOC_DAPM_POST_PMU:
++		g_wcd937x_aw87xxx_active[0] = true;
++		aw87xxx_apply_pa(0, true, g_wcd937x_aw87xxx_dev0_mode);
++		break;
++	case SND_SOC_DAPM_PRE_PMD:
++		g_wcd937x_aw87xxx_active[0] = false;
++		aw87xxx_apply_pa(0, false, g_wcd937x_aw87xxx_dev0_mode);
++		break;
++	default:
++		pr_err("%s: invalid DAPM event %d\n", __func__, event);
++		return -EINVAL;
++	}
++	return 0;
++}
++
++static int aw87xxx_pa_dev_1_event(struct snd_soc_dapm_widget *w,
++				  struct snd_kcontrol *kcontrol, int event)
++{
++	switch (event) {
++	case SND_SOC_DAPM_POST_PMU:
++		g_wcd937x_aw87xxx_active[1] = true;
++		aw87xxx_apply_pa(1, true, g_wcd937x_aw87xxx_dev1_mode);
++		break;
++	case SND_SOC_DAPM_PRE_PMD:
++		g_wcd937x_aw87xxx_active[1] = false;
++		aw87xxx_apply_pa(1, false, g_wcd937x_aw87xxx_dev1_mode);
++		break;
++	default:
++		pr_err("%s: invalid DAPM event %d\n", __func__, event);
++		return -EINVAL;
++	}
++	return 0;
++}
++#endif /* CONFIG_SND_SOC_AW87XXX */
++
+ static const struct snd_soc_dapm_widget wcd937x_dapm_widgets[] = {
+ 
+ 	/*input widgets*/
+@@ -2792,6 +2923,14 @@ static const struct snd_soc_dapm_widget wcd937x_dapm_widgets[] = {
+ 				wcd937x_codec_enable_micbias_pullup,
+ 				SND_SOC_DAPM_PRE_PMU | SND_SOC_DAPM_POST_PMU |
+ 				SND_SOC_DAPM_POST_PMD),
++#ifdef CONFIG_SND_SOC_AW87XXX
++	SND_SOC_DAPM_OUT_DRV_E("AW87XXX_DEV_0", SND_SOC_NOPM, 0, 0, NULL, 0,
++				aw87xxx_pa_dev_0_event, SND_SOC_DAPM_POST_PMU |
++				SND_SOC_DAPM_PRE_PMD),
++	SND_SOC_DAPM_OUT_DRV_E("AW87XXX_DEV_1", SND_SOC_NOPM, 0, 0, NULL, 0,
++				aw87xxx_pa_dev_1_event, SND_SOC_DAPM_POST_PMU |
++				SND_SOC_DAPM_PRE_PMD),
++#endif /* CONFIG_SND_SOC_AW87XXX */
+ 
+ };
+ 
+@@ -2907,7 +3046,13 @@ static const struct snd_soc_dapm_route wcd937x_audio_map[] = {
+ 	{"RDAC4", NULL, "RX3"},
+ 	{"AUX_RDAC", "Switch", "RDAC4"},
+ 	{"AUX PGA", NULL, "AUX_RDAC"},
++#ifdef CONFIG_SND_SOC_AW87XXX
++	/* tapas speaker PA aw87xxx@59 has dev_index = 0 and mixer control dev0_mode */
++	{"AW87XXX_DEV_0", NULL, "AUX PGA"},
++	{"AUX", NULL, "AW87XXX_DEV_0"},
++#else
+ 	{"AUX", NULL, "AUX PGA"},
++#endif /* CONFIG_SND_SOC_AW87XXX */
+ 
+ 	{"RDAC3_MUX", "RX3", "RX3"},
+ 	{"RDAC3_MUX", "RX1", "RX1"},
+@@ -3812,12 +3957,10 @@ static int wcd937x_probe(struct platform_device *pdev)
+ 					&wcd937x_comp_ops, match);
+ }
+ 
+-static int wcd937x_remove(struct platform_device *pdev)
++static void wcd937x_remove(struct platform_device *pdev)
+ {
+ 	component_master_del(&pdev->dev, &wcd937x_comp_ops);
+ 	dev_set_drvdata(&pdev->dev, NULL);
+-
+-	return 0;
+ }
+ 
+ #ifdef CONFIG_PM_SLEEP
+diff --git a/vendor/qcom/opensource/audio-kernel/asoc/codecs/wcd9xxx-core.c b/vendor/qcom/opensource/audio-kernel/asoc/codecs/wcd9xxx-core.c
+index fd16fb7..6e258ed 100644
+--- a/vendor/qcom/opensource/audio-kernel/asoc/codecs/wcd9xxx-core.c
++++ b/vendor/qcom/opensource/audio-kernel/asoc/codecs/wcd9xxx-core.c
+@@ -1151,7 +1151,7 @@ static int wcd9xxx_i2c_probe(struct i2c_client *client,
+ 		}
+ 		wcd9xxx->type = WCD9XXX;
+ 		if (client->dev.of_node) {
+-			of_id = of_match_device(wcd9xxx_of_match, &client->dev);
++			of_id = of_match_node(wcd9xxx_of_match, (client)->dev.of_node);
+ 			if (of_id) {
+ 				wcd9xxx->type = *((int *)of_id->data);
+ 				dev_info(&client->dev, "%s: codec type is %d\n",
+diff --git a/vendor/qcom/opensource/audio-kernel/asoc/codecs/wcd_cpe_core.c b/vendor/qcom/opensource/audio-kernel/asoc/codecs/wcd_cpe_core.c
+index fa6d0f0..7273ed4 100644
+--- a/vendor/qcom/opensource/audio-kernel/asoc/codecs/wcd_cpe_core.c
++++ b/vendor/qcom/opensource/audio-kernel/asoc/codecs/wcd_cpe_core.c
+@@ -789,9 +789,9 @@ static int wcd_cpe_check_new_image(struct wcd_cpe_core *core)
+ 	 * Different firmware name requested,
+ 	 * Re-load the instruction section
+ 	 */
+-	strlcpy(temp_img_name, core->fname,
++	strscpy(temp_img_name, core->fname,
+ 		WCD_CPE_IMAGE_FNAME_MAX);
+-	strlcpy(core->fname, core->dyn_fname,
++	strscpy(core->fname, core->dyn_fname,
+ 		WCD_CPE_IMAGE_FNAME_MAX);
+ 
+ 	rc = wcd_cpe_load_fw(core, ELF_FLAG_EXECUTE);
+@@ -800,7 +800,7 @@ static int wcd_cpe_check_new_image(struct wcd_cpe_core *core)
+ 			"%s: Failed to dload new image %s, err = %d\n",
+ 			__func__, core->fname, rc);
+ 		/* If new image download failed, revert back to old image */
+-		strlcpy(core->fname, temp_img_name,
++		strscpy(core->fname, temp_img_name,
+ 			WCD_CPE_IMAGE_FNAME_MAX);
+ 		rc = wcd_cpe_load_fw(core, ELF_FLAG_EXECUTE);
+ 		if (rc)
+@@ -1733,7 +1733,7 @@ static ssize_t fw_name_store(struct wcd_cpe_core *core,
+ 		return -EINVAL;
+ 	}
+ 
+-	strlcpy(core->dyn_fname, buf, copy_count + 1);
++	strscpy(core->dyn_fname, buf, copy_count + 1);
+ 
+ 	return count;
+ }
+@@ -1912,7 +1912,7 @@ struct wcd_cpe_core *wcd_cpe_init(const char *img_fname,
+ 		return NULL;
+ 
+ 	snprintf(core->fname, sizeof(core->fname), "%s", img_fname);
+-	strlcpy(core->dyn_fname, core->fname, WCD_CPE_IMAGE_FNAME_MAX);
++	strscpy(core->dyn_fname, core->fname, WCD_CPE_IMAGE_FNAME_MAX);
+ 
+ 	wcd_get_cpe_core = params->get_cpe_core;
+ 
+diff --git a/vendor/qcom/opensource/audio-kernel/asoc/codecs/wsa881x-temp-sensor.c b/vendor/qcom/opensource/audio-kernel/asoc/codecs/wsa881x-temp-sensor.c
+index eb7832a..7391f25 100644
+--- a/vendor/qcom/opensource/audio-kernel/asoc/codecs/wsa881x-temp-sensor.c
++++ b/vendor/qcom/opensource/audio-kernel/asoc/codecs/wsa881x-temp-sensor.c
+@@ -42,18 +42,16 @@ int wsa881x_get_temp(struct thermal_zone_device *thermal,
+ 	if (!thermal)
+ 		return -EINVAL;
+ 
+-	if (thermal->devdata) {
+-		pdata = thermal->devdata;
+-		if (pdata->component) {
+-			component = pdata->component;
+-		} else {
+-			pr_err("%s: codec is NULL\n", __func__);
+-			return -EINVAL;
+-		}
+-	} else {
++	pdata = thermal_zone_device_priv(thermal);
++	if (!pdata) {
+ 		pr_err("%s: pdata is NULL\n", __func__);
+ 		return -EINVAL;
+ 	}
++	if (!pdata->component) {
++		pr_err("%s: codec is NULL\n", __func__);
++		return -EINVAL;
++	}
++	component = pdata->component;
+ 	if (atomic_cmpxchg(&pdata->is_suspend_spk, 1, 0)) {
+ 		/*
+ 		 * get_temp query happens as part of POST_PM_SUSPEND
+@@ -156,9 +154,8 @@ int wsa881x_init_thermal(struct wsa881x_tz_priv *tz_pdata)
+ 		return -EINVAL;
+ 	}
+ 	/* Register with the thermal zone */
+-	tz_dev = thermal_zone_device_register(tz_pdata->name,
+-				0, 0, tz_pdata,
+-				&wsa881x_thermal_ops, NULL, 0, 0);
++	tz_dev = thermal_tripless_zone_device_register(tz_pdata->name,
++				tz_pdata, &wsa881x_thermal_ops, NULL);
+ 	if (IS_ERR(tz_dev)) {
+ 		pr_err("%s: thermal device register failed.\n", __func__);
+ 		return -EINVAL;
+@@ -176,12 +173,11 @@ void wsa881x_deinit_thermal(struct thermal_zone_device *tz_dev)
+ {
+ 	struct wsa881x_tz_priv *pdata;
+ 
+-	if (tz_dev && tz_dev->devdata) {
+-		pdata = tz_dev->devdata;
++	if (tz_dev) {
++		pdata = thermal_zone_device_priv(tz_dev);
+ 		if (pdata)
+ 			unregister_pm_notifier(&pdata->pm_nb);
+-	}
+-	if (tz_dev)
+ 		thermal_zone_device_unregister(tz_dev);
++	}
+ }
+ EXPORT_SYMBOL(wsa881x_deinit_thermal);
+diff --git a/vendor/qcom/opensource/audio-kernel/asoc/codecs/wsa883x/wsa883x.c b/vendor/qcom/opensource/audio-kernel/asoc/codecs/wsa883x/wsa883x.c
+index 517ce18..f459f2c 100644
+--- a/vendor/qcom/opensource/audio-kernel/asoc/codecs/wsa883x/wsa883x.c
++++ b/vendor/qcom/opensource/audio-kernel/asoc/codecs/wsa883x/wsa883x.c
+@@ -1455,20 +1455,20 @@ static int wsa883x_codec_probe(struct snd_soc_component *component)
+ 	wsa883x->global_pa_cnt = 0;
+ 
+ 	memset(w_name, 0, sizeof(w_name));
+-	strlcpy(w_name, wsa883x->dai_driver->playback.stream_name,
++	strscpy(w_name, wsa883x->dai_driver->playback.stream_name,
+ 				sizeof(w_name));
+ 	snd_soc_dapm_ignore_suspend(dapm, w_name);
+ 
+ 	memset(w_name, 0, sizeof(w_name));
+-	strlcpy(w_name, "IN", sizeof(w_name));
++	strscpy(w_name, "IN", sizeof(w_name));
+ 	snd_soc_dapm_ignore_suspend(dapm, w_name);
+ 
+ 	memset(w_name, 0, sizeof(w_name));
+-	strlcpy(w_name, "SWR DAC_Port", sizeof(w_name));
++	strscpy(w_name, "SWR DAC_Port", sizeof(w_name));
+ 	snd_soc_dapm_ignore_suspend(dapm, w_name);
+ 
+ 	memset(w_name, 0, sizeof(w_name));
+-	strlcpy(w_name, "SPKR", sizeof(w_name));
++	strscpy(w_name, "SPKR", sizeof(w_name));
+ 	snd_soc_dapm_ignore_suspend(dapm, w_name);
+ 
+ 	snd_soc_dapm_sync(dapm);
+diff --git a/vendor/qcom/opensource/audio-kernel/asoc/codecs/wsa884x/wsa884x.c b/vendor/qcom/opensource/audio-kernel/asoc/codecs/wsa884x/wsa884x.c
+index e026e6d..26021bf 100644
+--- a/vendor/qcom/opensource/audio-kernel/asoc/codecs/wsa884x/wsa884x.c
++++ b/vendor/qcom/opensource/audio-kernel/asoc/codecs/wsa884x/wsa884x.c
+@@ -1661,20 +1661,20 @@ static int wsa884x_codec_probe(struct snd_soc_component *component)
+ 	wsa884x->global_pa_cnt = 0;
+ 
+ 	memset(w_name, 0, sizeof(w_name));
+-	strlcpy(w_name, wsa884x->dai_driver->playback.stream_name,
++	strscpy(w_name, wsa884x->dai_driver->playback.stream_name,
+ 				sizeof(w_name));
+ 	snd_soc_dapm_ignore_suspend(dapm, w_name);
+ 
+ 	memset(w_name, 0, sizeof(w_name));
+-	strlcpy(w_name, "IN", sizeof(w_name));
++	strscpy(w_name, "IN", sizeof(w_name));
+ 	snd_soc_dapm_ignore_suspend(dapm, w_name);
+ 
+ 	memset(w_name, 0, sizeof(w_name));
+-	strlcpy(w_name, "SWR DAC_Port", sizeof(w_name));
++	strscpy(w_name, "SWR DAC_Port", sizeof(w_name));
+ 	snd_soc_dapm_ignore_suspend(dapm, w_name);
+ 
+ 	memset(w_name, 0, sizeof(w_name));
+-	strlcpy(w_name, "SPKR", sizeof(w_name));
++	strscpy(w_name, "SPKR", sizeof(w_name));
+ 	snd_soc_dapm_ignore_suspend(dapm, w_name);
+ 
+ 	snd_soc_dapm_sync(dapm);
+diff --git a/vendor/qcom/opensource/audio-kernel/asoc/kalama.c b/vendor/qcom/opensource/audio-kernel/asoc/kalama.c
+index ca30267..b332c74 100644
+--- a/vendor/qcom/opensource/audio-kernel/asoc/kalama.c
++++ b/vendor/qcom/opensource/audio-kernel/asoc/kalama.c
+@@ -278,6 +278,132 @@ static struct snd_soc_ops msm_common_be_ops = {
+ 	.shutdown = msm_common_snd_shutdown,
+ };
+ 
++/*
++ * k618: the speakers. No WSA here (qcom,wsa-max-devs = <0>): two Cirrus Logic CS35L41 on I2C
++ * bus 2, cs35l41@40 "B" and cs35l41@42 "T" (cs35l41_dlkm.ko, upstream driver). Xiaomi's 5.15
++ * machine driver puts both on this back end (its sec_tdm_rx_0 codecs: cs35l41.2-0040 and
++ * cs35l41.2-0042) and leaves TDM-LPAIF-TX-SECONDARY on the stub; it names the I2C devices,
++ * this takes the devicetree nodes. k618_spk_amps=0 keeps the stub codec, as before.
++ */
++static bool k618_spk_amps = true;
++module_param(k618_spk_amps, bool, 0444);
++MODULE_PARM_DESC(k618_spk_amps, "k618: CS35L41 speaker amps on TDM-LPAIF-RX-SECONDARY");
++
++#define K618_TDM_SLOT_WIDTH	32	/* TDM_SLOT_WIDTH_BITS in msm_common.c */
++#define K618_CS35L41_CLKID_SCLK	0	/* CS35L41_CLKID_SCLK, include/sound/cs35l41.h */
++
++/*
++ * The codec side the stock codec driver did by itself: DSP_A, codec as clock consumer, normal
++ * polarity (its set_dai_fmt(0x4004) at every startup), PLL reference = the TDM bit clock
++ * msm_common_snd_hw_params() programs, rate x 32 x qcom,tdm-max-slots (6.144 MHz at 48 kHz),
++ * and 32-bit slots for the S24_LE samples. Which slot each amp takes stays with its
++ * "ASPRX1/ASPTX1 Slot Position" controls (the HAL: T 0, B 1) and the devicetree default.
++ */
++static int k618_spk_amp_hw_params(struct snd_pcm_substream *substream,
++				  struct snd_pcm_hw_params *params)
++{
++	struct snd_soc_pcm_runtime *rtd = substream->private_data;
++	struct msm_common_pdata *common = msm_common_get_pdata(rtd->card);
++	struct snd_soc_dai *codec_dai;
++	unsigned int slots, sclk;
++	int i, ret;
++
++	ret = msm_common_snd_hw_params(substream, params);
++	if (ret)
++		return ret;
++
++	slots = (common && common->tdm_max_slots) ? common->tdm_max_slots : 4;
++	sclk = params_rate(params) * K618_TDM_SLOT_WIDTH * slots;
++
++	for_each_rtd_codec_dais(rtd, i, codec_dai) {
++		ret = snd_soc_dai_set_fmt(codec_dai, SND_SOC_DAIFMT_DSP_A |
++					  SND_SOC_DAIFMT_CBC_CFC | SND_SOC_DAIFMT_NB_NF);
++		if (ret)
++			goto err;
++		/* the slot width only (both masks = the stereo pair, as the back end has) */
++		ret = snd_soc_dai_set_tdm_slot(codec_dai, 0x3, 0x3, slots, K618_TDM_SLOT_WIDTH);
++		if (ret && ret != -ENOTSUPP)
++			goto err;
++		ret = snd_soc_component_set_sysclk(codec_dai->component, K618_CS35L41_CLKID_SCLK,
++						   0, sclk, SND_SOC_CLOCK_IN);
++		if (ret)
++			goto err;
++		/* frame-sync monitor values: the codec has them up to 6.144 MHz and for 12.288 */
++		if (snd_soc_dai_set_sysclk(codec_dai, K618_CS35L41_CLKID_SCLK, sclk,
++					   SND_SOC_CLOCK_IN))
++			dev_dbg(rtd->card->dev, "k618: %s: no FS monitor values for %u Hz\n",
++				codec_dai->name, sclk);
++	}
++
++	return 0;
++err:
++	dev_err(rtd->card->dev, "k618: %s: amp setup failed (SCLK %u Hz): %d\n",
++		codec_dai->name, sclk, ret);
++	return ret;
++}
++
++static const struct snd_soc_ops k618_spk_amp_be_ops = {
++	.hw_params = k618_spk_amp_hw_params,
++	.startup = msm_common_snd_startup,
++	.shutdown = msm_common_snd_shutdown,
++};
++
++/*
++ * Every enabled "cirrus,cs35l41" node becomes a codec of the secondary TDM playback link, in
++ * devicetree order (B @40, T @42 -- the stock order), DAI "cs35l41-pcm" (upstream's name;
++ * the stock matched the legacy one, which equals the I2C device name). Like the stock, the
++ * card then waits for both amps by deferring its probe until cs35l41_dlkm has bound them.
++ */
++/* Device compatibility. */
++static bool k618_amp_ready(struct device_node *np)
++{
++	struct snd_soc_dai_link_component dlc = {
++		.of_node = np,
++		.dai_name = "cs35l41-pcm",
++	};
++
++	return of_device_is_available(np) && snd_soc_find_dai_with_mutex(&dlc);
++}
++
++static void k618_link_spk_amps(struct device *dev, struct snd_soc_card *card)
++{
++	struct snd_soc_dai_link *link = NULL;
++	struct snd_soc_dai_link_component *codecs;
++	struct device_node *np;
++	int i, n = 0;
++
++	if (!k618_spk_amps)
++		return;
++	for (i = 0; i < card->num_links; i++)
++		if (card->dai_link[i].name &&
++		    !strcmp(card->dai_link[i].name, LPASS_BE_SEC_TDM_RX_0))
++			link = &card->dai_link[i];
++	if (!link)
++		return;
++	for_each_compatible_node(np, NULL, "cirrus,cs35l41")
++		if (k618_amp_ready(np))
++			n++;
++	if (!n) {
++		dev_warn(dev, "k618: no CS35L41 bound, %s stays on the stub\n", link->name);
++		return;
++	}
++	codecs = devm_kcalloc(dev, n, sizeof(*codecs), GFP_KERNEL);
++	if (!codecs)
++		return;
++	i = 0;
++	for_each_compatible_node(np, NULL, "cirrus,cs35l41") {
++		if (!k618_amp_ready(np) || i == n)
++			continue;
++		codecs[i].of_node = of_node_get(np);
++		codecs[i].dai_name = "cs35l41-pcm";
++		i++;
++	}
++	link->codecs = codecs;
++	link->num_codecs = i;
++	link->ops = &k618_spk_amp_be_ops;
++	dev_info(dev, "k618: %d CS35L41 speaker amp(s) on %s\n", i, link->name);
++}
++
+ static int msm_dmic_event(struct snd_soc_dapm_widget *w,
+ 			  struct snd_kcontrol *kcontrol, int event)
+ {
+@@ -504,8 +630,8 @@ static struct snd_soc_dai_link msm_swr_haptics_be_dai_links[] = {
+ static struct snd_soc_dai_link ext_disp_be_dai_link[] = {
+ 	/* DISP PORT BACK END DAI Link */
+ 	{
+-		.name = LPASS_BE_DISPLAY_PORT_RX,
+-		.stream_name = LPASS_BE_DISPLAY_PORT_RX,
++		.name = LPASS_BE_DISPLAY_PORT_RX_0,
++		.stream_name = LPASS_BE_DISPLAY_PORT_RX_0,
+ 		.playback_only = 1,
+ 		.trigger = {SND_SOC_DPCM_TRIGGER_POST,
+ 			SND_SOC_DPCM_TRIGGER_POST},
+@@ -1673,7 +1799,7 @@ static int msm_wcn_init(struct snd_soc_pcm_runtime *rtd)
+ {
+ 	unsigned int rx_ch[WCN_CDC_SLIM_RX_CH_MAX] = {157, 158};
+ 	unsigned int tx_ch[WCN_CDC_SLIM_TX_CH_MAX]  = {159, 160};
+-	struct snd_soc_dai *codec_dai = asoc_rtd_to_codec(rtd, 0);
++	struct snd_soc_dai *codec_dai = snd_soc_rtd_to_codec(rtd, 0);
+     int ret = 0;
+ 
+ 	ret = snd_soc_dai_set_channel_map(codec_dai, ARRAY_SIZE(tx_ch),
+@@ -1981,6 +2107,7 @@ static int msm_asoc_machine_probe(struct platform_device *pdev)
+ 		ret = -EINVAL;
+ 		goto err;
+ 	}
++	k618_link_spk_amps(&pdev->dev, card);
+ 
+ 	match = of_match_node(kalama_asoc_machine_of_match, pdev->dev.of_node);
+ 	if (!match) {
+@@ -2093,7 +2220,11 @@ err:
+ 	return ret;
+ }
+ 
++#if (KERNEL_VERSION(6, 10, 0) <= LINUX_VERSION_CODE)
++static void msm_asoc_machine_remove(struct platform_device *pdev)
++#else
+ static int msm_asoc_machine_remove(struct platform_device *pdev)
++#endif
+ {
+ 	struct snd_soc_card *card = platform_get_drvdata(pdev);
+ 	struct msm_asoc_mach_data *pdata = NULL;
+@@ -2109,7 +2240,9 @@ static int msm_asoc_machine_remove(struct platform_device *pdev)
+ 	snd_event_master_deregister(&pdev->dev);
+ 	snd_soc_unregister_card(card);
+ 
++#if (KERNEL_VERSION(6, 10, 0) > LINUX_VERSION_CODE)
+ 	return 0;
++#endif
+ }
+ 
+ static struct platform_driver kalama_asoc_machine_driver = {
+diff --git a/vendor/qcom/opensource/audio-kernel/asoc/msm-pcm-pcie.c b/vendor/qcom/opensource/audio-kernel/asoc/msm-pcm-pcie.c
+index 526a78d..e49e43b 100755
+--- a/vendor/qcom/opensource/audio-kernel/asoc/msm-pcm-pcie.c
++++ b/vendor/qcom/opensource/audio-kernel/asoc/msm-pcm-pcie.c
+@@ -1283,7 +1283,7 @@ static int msm_pcm_pcie_probe(struct platform_device *pdev)
+ 		goto err_chrdev_region_alloc;
+ 	}
+ 
+-	pcie_pkt->audio_pkt_class = class_create(THIS_MODULE, DRV_NAME);
++	pcie_pkt->audio_pkt_class = class_create(DRV_NAME);
+ 
+ 	if (IS_ERR(pcie_pkt->audio_pkt_class)) {
+ 		ret = PTR_ERR(pcie_pkt->audio_pkt_class);
+@@ -1300,8 +1300,8 @@ static int msm_pcm_pcie_probe(struct platform_device *pdev)
+ 		goto err_device_create;
+ 	}
+ 
+-	strlcpy(pcie_pkt->dev_name, DRV_NAME, 20);
+-	strlcpy(pcie_pkt->ch_name, CHANNEL_NAME, 20);
++	strscpy(pcie_pkt->dev_name, DRV_NAME, 20);
++	strscpy(pcie_pkt->ch_name, CHANNEL_NAME, 20);
+ 	dev_set_name(pcie_pkt->dev, pcie_pkt->dev_name);
+ 
+ 	cdev_init(&pcie_pkt->cdev, &msm_pcie_fops);
+@@ -1315,16 +1315,13 @@ static int msm_pcm_pcie_probe(struct platform_device *pdev)
+ 		goto err_cdev_add;
+ 	}
+ 
+-	hrtimer_init(&(ul_dl_hrt.playback_hrt), CLOCK_BOOTTIME,
+-		     HRTIMER_MODE_REL);
++	hrtimer_setup(&(ul_dl_hrt.playback_hrt), NULL, CLOCK_BOOTTIME, HRTIMER_MODE_REL);
+ 	ul_dl_hrt.playback_hrt.function = msm_pcm_pcie_playback;
+ 
+-	hrtimer_init(&(ul_dl_hrt.capture_hrt), CLOCK_BOOTTIME,
+-		     HRTIMER_MODE_REL);
++	hrtimer_setup(&(ul_dl_hrt.capture_hrt), NULL, CLOCK_BOOTTIME, HRTIMER_MODE_REL);
+ 	ul_dl_hrt.capture_hrt.function = msm_pcm_pcie_capture;
+ 
+-	hrtimer_init(&(ul_dl_hrt.capture_done_hrt), CLOCK_BOOTTIME,
+-		     HRTIMER_MODE_REL);
++	hrtimer_setup(&(ul_dl_hrt.capture_done_hrt), NULL, CLOCK_BOOTTIME, HRTIMER_MODE_REL);
+ 	ul_dl_hrt.capture_done_hrt.function = msm_pcm_pcie_capture_done;
+ 
+ 	return ret;
+diff --git a/vendor/qcom/opensource/audio-kernel/asoc/msm_common.c b/vendor/qcom/opensource/audio-kernel/asoc/msm_common.c
+index 4340c60..be85b2d 100755
+--- a/vendor/qcom/opensource/audio-kernel/asoc/msm_common.c
++++ b/vendor/qcom/opensource/audio-kernel/asoc/msm_common.c
+@@ -6,8 +6,10 @@
+ 
+ #include <linux/gpio.h>
+ #include <linux/of_gpio.h>
++#include <linux/cpu.h>
+ #include <linux/platform_device.h>
+ #include <linux/slab.h>
++#include <linux/cpu.h>
+ #include <linux/of_device.h>
+ #include <sound/control.h>
+ #include <sound/core.h>
+@@ -229,9 +231,9 @@ static void check_userspace_service_state(struct snd_soc_pcm_runtime *rtd,
+ 						struct msm_common_pdata *pdata)
+ {
+ 	dev_info(rtd->card->dev,"%s: pcm_id %d state %d\n", __func__,
+-				rtd->num, pdata->aud_dev_state[rtd->num]);
++				rtd->id, pdata->aud_dev_state[rtd->id]);
+ 
+-	if (pdata->aud_dev_state[rtd->num] == DEVICE_ENABLE) {
++	if (pdata->aud_dev_state[rtd->id] == DEVICE_ENABLE) {
+ 		dev_info(rtd->card->dev, "%s userspace service crashed\n",
+ 					__func__);
+ 		if (pdata->dsp_sessions_closed == 0) {
+@@ -246,7 +248,7 @@ static void check_userspace_service_state(struct snd_soc_pcm_runtime *rtd,
+ 			pdata->dsp_sessions_closed = 1;
+ 		}
+ 		/*Reset the state as sysfs node wont be triggred*/
+-		pdata->aud_dev_state[rtd->num] = 0;
++		pdata->aud_dev_state[rtd->id] = 0;
+ 	}
+ }
+ 
+@@ -949,7 +951,7 @@ void msm_common_get_backend_name(const char *stream_name, char **backend_name)
+ 	if (!(*backend_name))
+ 		return;
+ 
+-	strlcpy(*backend_name, arg, ARRAY_SZ);
++	strscpy(*backend_name, arg, ARRAY_SZ);
+ }
+ 
+ static void msm_audio_update_qos_request(u32 latency)
+@@ -1097,7 +1099,7 @@ static int msm_register_pm_qos_latency_controls(struct snd_soc_pcm_runtime *rtd)
+ 
+ int msm_common_dai_link_init(struct snd_soc_pcm_runtime *rtd)
+ {
+-	struct snd_soc_dai *codec_dai = asoc_rtd_to_codec(rtd, 0);
++	struct snd_soc_dai *codec_dai = snd_soc_rtd_to_codec(rtd, 0);
+ 	struct snd_soc_component *component = NULL;
+ 	struct snd_soc_dai_link *dai_link = rtd->dai_link;
+ 	struct device *dev = rtd->card->dev;
+@@ -1166,8 +1168,8 @@ int msm_common_dai_link_init(struct snd_soc_pcm_runtime *rtd)
+ 			pdata->id = SLIM;
+ 		} else {
+ 			pdata->id = CODEC_DMA;
+-			if (rtd->num_codecs <= MAX_CODEC_DAI) {
+-				pdata->num_codec_dai = rtd->num_codecs;
++			if (rtd->dai_link->num_codecs <= MAX_CODEC_DAI) {
++				pdata->num_codec_dai = rtd->dai_link->num_codecs;
+ 				for_each_rtd_codec_dais(rtd, index, codec_dai) {
+ 					pdata->dai[index] = codec_dai;
+ 				}
+diff --git a/vendor/qcom/opensource/audio-kernel/config/bengalauto.conf b/vendor/qcom/opensource/audio-kernel/config/bengalauto.conf
+index 221bb4b..c7270b1 100644
+--- a/vendor/qcom/opensource/audio-kernel/config/bengalauto.conf
++++ b/vendor/qcom/opensource/audio-kernel/config/bengalauto.conf
+@@ -3,6 +3,7 @@ CONFIG_AUDIO_EXT_CLK=m
+ CONFIG_SND_SOC_WCD9XXX_V2=m
+ CONFIG_SND_SOC_WCD_MBHC=m
+ CONFIG_SND_SOC_WSA881X_ANALOG=m
++CONFIG_SND_SOC_AW87XXX=m
+ CONFIG_WCD9XXX_CODEC_CORE_V2=m
+ CONFIG_MSM_CDC_PINCTRL=m
+ CONFIG_MSM_QDSP6V2_CODECS=m
+diff --git a/vendor/qcom/opensource/audio-kernel/config/bengalautoconf.h b/vendor/qcom/opensource/audio-kernel/config/bengalautoconf.h
+index 0857368..c5b8ba1 100755
+--- a/vendor/qcom/opensource/audio-kernel/config/bengalautoconf.h
++++ b/vendor/qcom/opensource/audio-kernel/config/bengalautoconf.h
+@@ -8,6 +8,7 @@
+ #define CONFIG_SND_SOC_WCD9XXX_V2 1
+ #define CONFIG_SND_SOC_WCD_MBHC 1
+ #define CONFIG_SND_SOC_WSA881X_ANALOG 1
++#define CONFIG_SND_SOC_AW87XXX 1
+ #define CONFIG_WCD9XXX_CODEC_CORE_V2 1
+ #define CONFIG_MSM_CDC_PINCTRL 1
+ #define CONFIG_MSM_QDSP6V2_CODECS 1
+@@ -50,8 +51,6 @@
+ #define CONFIG_AUXPCM_DISABLE 1
+ #define CONFIG_DIGITAL_CDC_RSC_MGR 1
+ #define CONFIG_MI2S_BOLERO_V2_1 1
+-#define OPLUS_ARCH_EXTENDS 1
+-/* add for HS_G */
+-#define CONFIG_OPLUS_HS_G_DET 1
++/* OPLUS_ARCH_EXTENDS disabled for tapas */
+ /* add for FSA4480 */
+ #define CONFIG_QCOM_FSA4480_I2C 1
+diff --git a/vendor/qcom/opensource/audio-kernel/dsp/adsp-loader.c b/vendor/qcom/opensource/audio-kernel/dsp/adsp-loader.c
+index be46ea3..3732334 100755
+--- a/vendor/qcom/opensource/audio-kernel/dsp/adsp-loader.c
++++ b/vendor/qcom/opensource/audio-kernel/dsp/adsp-loader.c
+@@ -415,14 +415,14 @@ error_return:
+ 	return ret;
+ }
+ 
+-static int adsp_loader_remove(struct platform_device *pdev)
++static void adsp_loader_remove(struct platform_device *pdev)
+ {
+ 	struct adsp_loader_private *priv = NULL;
+ 
+ 	priv = platform_get_drvdata(pdev);
+ 
+ 	if (!priv)
+-		return 0;
++		return;
+ 
+ 	if (priv->pil_h) {
+ 		rproc_shutdown(priv->pil_h);
+@@ -434,8 +434,6 @@ static int adsp_loader_remove(struct platform_device *pdev)
+ 		kobject_del(priv->boot_adsp_obj);
+ 		priv->boot_adsp_obj = NULL;
+ 	}
+-
+-	return 0;
+ }
+ 
+ #ifdef OPLUS_ARCH_EXTENDS
+@@ -553,7 +551,7 @@ static int adsp_loader_probe(struct platform_device *pdev)
+ 						GFP_KERNEL);
+ 			if (!priv->adsp_fw_name)
+ 				goto wqueue;
+-			strlcpy(priv->adsp_fw_name, adsp_fw_name,
++			strscpy(priv->adsp_fw_name, adsp_fw_name,
+ 				fw_name_size);
+ 		}
+ 		goto wqueue;
+@@ -622,7 +620,7 @@ static int adsp_loader_probe(struct platform_device *pdev)
+ 						GFP_KERNEL);
+ 			if (!priv->adsp_fw_name)
+ 				goto wqueue;
+-			strlcpy(priv->adsp_fw_name, adsp_fw_name_array[i],
++			strscpy(priv->adsp_fw_name, adsp_fw_name_array[i],
+ 				fw_name_size);
+ 			break;
+ 		}
+diff --git a/vendor/qcom/opensource/audio-kernel/dsp/audio_notifier.c b/vendor/qcom/opensource/audio-kernel/dsp/audio_notifier.c
+index 8b7664d..31cd33b 100644
+--- a/vendor/qcom/opensource/audio-kernel/dsp/audio_notifier.c
++++ b/vendor/qcom/opensource/audio-kernel/dsp/audio_notifier.c
+@@ -598,7 +598,7 @@ int audio_notifier_register(char *client_name, int domain,
+ 	}
+ 	INIT_LIST_HEAD(&client_data->list);
+ 	client_data->nb = nb;
+-	strlcpy(client_data->client_name, client_name,
++	strscpy(client_data->client_name, client_name,
+ 		sizeof(client_data->client_name));
+ 	client_data->service = NO_SERVICE;
+ 	client_data->domain = domain;
+@@ -719,9 +719,8 @@ static int audio_notify_probe(struct platform_device *pdev)
+ 	return 0;
+ }
+ 
+-static int audio_notify_remove(struct platform_device *pdev)
++static void audio_notify_remove(struct platform_device *pdev)
+ {
+-	return 0;
+ }
+ 
+ static const struct of_device_id adsp_notify_dt_match[] = {
+diff --git a/vendor/qcom/opensource/audio-kernel/dsp/audio_pdr.c b/vendor/qcom/opensource/audio-kernel/dsp/audio_pdr.c
+index 6d5ef27..895123c 100644
+--- a/vendor/qcom/opensource/audio-kernel/dsp/audio_pdr.c
++++ b/vendor/qcom/opensource/audio-kernel/dsp/audio_pdr.c
+@@ -36,12 +36,7 @@ void *audio_pdr_service_register(int domain_id, void (*cb)(int, char *, void *))
+ 
+ 	audio_pdr_services[domain_id].pdr_handle = pdr_handle_alloc(cb, NULL);
+ 
+-	if (domain_id == AUDIO_PDR_DOMAIN_ADSP)
+-		return pdr_add_service_lookup(audio_pdr_services[domain_id].pdr_handle,
+-			      audio_pdr_services[domain_id].service_name,
+-			      audio_pdr_services[domain_id].service_path);
+-	else
+-		return pdr_add_lookup(audio_pdr_services[domain_id].pdr_handle,
++	return pdr_add_lookup(audio_pdr_services[domain_id].pdr_handle,
+ 			      audio_pdr_services[domain_id].service_name,
+ 			      audio_pdr_services[domain_id].service_path);
+ }
+diff --git a/vendor/qcom/opensource/audio-kernel/dsp/msm_audio_ion.c b/vendor/qcom/opensource/audio-kernel/dsp/msm_audio_ion.c
+index 92459ec..623943e 100755
+--- a/vendor/qcom/opensource/audio-kernel/dsp/msm_audio_ion.c
++++ b/vendor/qcom/opensource/audio-kernel/dsp/msm_audio_ion.c
+@@ -15,7 +15,7 @@
+ #include <linux/dma-mapping.h>
+ #include <linux/of_reserved_mem.h>
+ #include <linux/dma-buf.h>
+-#include <linux/dma-buf-map.h>
++#include <linux/iosys-map.h>
+ #include <linux/platform_device.h>
+ #include <linux/of_device.h>
+ #include <linux/export.h>
+@@ -90,6 +90,37 @@ struct msm_audio_fd_data {
+ 	bool hyp_assign;
+ };
+ 
++#include <linux/firmware/qcom/qcom_scm.h>
++
++#ifndef VMID_ADSP_Q6
++#define VMID_ADSP_Q6 0x6
++#endif
++#ifndef VMID_SSC_Q6
++#define VMID_SSC_Q6 0x5
++#endif
++
++static inline int k618_hyp_assign_phys(phys_addr_t addr, u64 size, u32 *source_vm_list,
++		int source_nelems, int *dest_vmids, int *dest_perms, int dest_nelems)
++{
++	struct qcom_scm_vmperm dst[8];
++	u64 src = 0;
++	int i;
++
++	if (dest_nelems > (int)ARRAY_SIZE(dst))
++		return -EINVAL;
++	for (i = 0; i < source_nelems; i++)
++		src |= BIT_ULL(source_vm_list[i]);
++	for (i = 0; i < dest_nelems; i++) {
++		dst[i].vmid = dest_vmids[i];
++		dst[i].perm = dest_perms[i];
++	}
++	return qcom_scm_assign_mem(addr, size, &src, dst, dest_nelems);
++}
++#ifndef hyp_assign_phys
++#define hyp_assign_phys(a, s, svl, sn, dv, dp, dn) \
++	k618_hyp_assign_phys((a), (s), (svl), (sn), (dv), (dp), (dn))
++#endif
++
+ static enum vmid msm_audio_map_mdf_domain(int domain) {
+ 	switch (domain) {
+ 		case GPR_DOMAIN_ADSP:
+@@ -1110,8 +1141,7 @@ static int msm_audio_ion_reg_chrdev(struct msm_audio_ion_private *ion_data)
+ 		return ret;
+ 	}
+ 	pr_debug("%s major number %d", __func__, MAJOR(ion_data->ion_major));
+-	ion_data->ion_class = class_create(THIS_MODULE,
+-					ion_data->driver_name);
++	ion_data->ion_class = class_create(ion_data->driver_name);
+ 	if (IS_ERR(ion_data->ion_class)) {
+ 		ret = PTR_ERR(ion_data->ion_class);
+ 		pr_err("%s class create failed. ret : %d", __func__, ret);
+@@ -1334,3 +1364,4 @@ module_init(msm_audio_ion_init);
+ module_exit(msm_audio_ion_exit);
+ MODULE_DESCRIPTION("MSM Audio ION module");
+ MODULE_LICENSE("GPL v2");
++MODULE_IMPORT_NS("DMA_BUF");
+diff --git a/vendor/qcom/opensource/audio-kernel/dsp/msm_audio_ion_vm.c b/vendor/qcom/opensource/audio-kernel/dsp/msm_audio_ion_vm.c
+index d4fdcd2..ab7f342 100644
+--- a/vendor/qcom/opensource/audio-kernel/dsp/msm_audio_ion_vm.c
++++ b/vendor/qcom/opensource/audio-kernel/dsp/msm_audio_ion_vm.c
+@@ -14,7 +14,7 @@
+ #include <linux/list.h>
+ #include <linux/dma-mapping.h>
+ #include <linux/dma-buf.h>
+-#include <linux/dma-buf-map.h>
++#include <linux/iosys-map.h>
+ #include <linux/iommu.h>
+ #include <linux/platform_device.h>
+ #include <linux/of_device.h>
+diff --git a/vendor/qcom/opensource/audio-kernel/dsp/sp_params.c b/vendor/qcom/opensource/audio-kernel/dsp/sp_params.c
+index f46ae5a..a64f98b 100644
+--- a/vendor/qcom/opensource/audio-kernel/dsp/sp_params.c
++++ b/vendor/qcom/opensource/audio-kernel/dsp/sp_params.c
+@@ -405,7 +405,7 @@ int __init spk_params_init(void)
+ 	this_afe_spk.xt_logging.count_exceeded_excursion[SP_V2_SPKR_1] = 0;
+ 	this_afe_spk.xt_logging.count_exceeded_excursion[SP_V2_SPKR_2] = 0;
+ 
+-	this_afe_spk.p_class = class_create(THIS_MODULE, SPK_PARAMS);
++	this_afe_spk.p_class = class_create(SPK_PARAMS);
+ 	if (this_afe_spk.p_class) {
+ 		this_afe_spk.p_dev = device_create(this_afe_spk.p_class, NULL,
+ 						   1, NULL, CLASS_NAME);
+diff --git a/vendor/qcom/opensource/audio-kernel/dsp/spf-core.c b/vendor/qcom/opensource/audio-kernel/dsp/spf-core.c
+index 504ea47..be2cf1b 100644
+--- a/vendor/qcom/opensource/audio-kernel/dsp/spf-core.c
++++ b/vendor/qcom/opensource/audio-kernel/dsp/spf-core.c
+@@ -19,6 +19,7 @@
+ #include <linux/sched.h>
+ #include <linux/of.h>
+ #include <linux/of_platform.h>
++#include <linux/platform_device.h>
+ #include <linux/jiffies.h>
+ #include <ipc/gpr-lite.h>
+ #include <dsp/spf-core.h>
+@@ -398,13 +399,12 @@ static int spf_core_platform_driver_probe(struct platform_device *pdev)
+ 	return ret;
+ }
+ 
+-static int spf_core_platform_driver_remove(struct platform_device *pdev)
++static void spf_core_platform_driver_remove(struct platform_device *pdev)
+ {
+ 	//snd_event_client_deregister(&pdev->dev);
+         gpr_driver_unregister(&qcom_spf_core_driver);
+ 	spf_core_priv = NULL;
+     digital_cdc_rsc_mgr_exit();
+-	return 0;
+ }
+ 
+ static const struct of_device_id spf_core_of_match[]  = {
+diff --git a/vendor/qcom/opensource/audio-kernel/include/asoc/wcd-mbhc-v2.h b/vendor/qcom/opensource/audio-kernel/include/asoc/wcd-mbhc-v2.h
+index 8dc86be..6d0273d 100755
+--- a/vendor/qcom/opensource/audio-kernel/include/asoc/wcd-mbhc-v2.h
++++ b/vendor/qcom/opensource/audio-kernel/include/asoc/wcd-mbhc-v2.h
+@@ -5,10 +5,7 @@
+ #ifndef __WCD_MBHC_V2_H__
+ #define __WCD_MBHC_V2_H__
+ 
+-#ifndef OPLUS_ARCH_EXTENDS
+-/* Add for OPLUS MACRO */
+-#define OPLUS_ARCH_EXTENDS
+-#endif /* OPLUS_ARCH_EXTENDS */
++/* OPLUS_ARCH_EXTENDS disabled for tapas */
+ 
+ #include <linux/wait.h>
+ #include <linux/stringify.h>
+diff --git a/vendor/qcom/opensource/audio-kernel/include/ipc/gpr-lite.h b/vendor/qcom/opensource/audio-kernel/include/ipc/gpr-lite.h
+index 040aaed..419e8f0 100644
+--- a/vendor/qcom/opensource/audio-kernel/include/ipc/gpr-lite.h
++++ b/vendor/qcom/opensource/audio-kernel/include/ipc/gpr-lite.h
+@@ -228,7 +228,7 @@ struct gpr_hdr {
+ 
+ struct gpr_pkt {
+        struct gpr_hdr hdr;
+-       uint8_t payload[0];
++       uint8_t payload[];
+ };
+ 
+ #define GPR_IBASIC_RSP_RESULT 0x02001005
+diff --git a/vendor/qcom/opensource/audio-kernel/include/soc/internal.h b/vendor/qcom/opensource/audio-kernel/include/soc/internal.h
+index 0097696..6f31240 100644
+--- a/vendor/qcom/opensource/audio-kernel/include/soc/internal.h
++++ b/vendor/qcom/opensource/audio-kernel/include/soc/internal.h
+@@ -32,6 +32,7 @@ struct regmap_format {
+ 	size_t reg_bytes;
+ 	size_t pad_bytes;
+ 	size_t val_bytes;
++	s8 reg_shift;
+ 	void (*format_write)(struct regmap *map,
+ 			     unsigned int reg, unsigned int val);
+ 	void (*format_reg)(void *buf, unsigned int reg, unsigned int shift);
+@@ -53,11 +54,17 @@ struct regmap {
+ 			spinlock_t spinlock;
+ 			unsigned long spinlock_flags;
+ 		};
++		struct {
++			raw_spinlock_t raw_spinlock;
++			unsigned long raw_spinlock_flags;
++		};
+ 	};
++	struct lock_class_key *lock_key;
+ 	regmap_lock lock;
+ 	regmap_unlock unlock;
+ 	void *lock_arg; /* This is passed to lock/unlock functions */
+ 	gfp_t alloc_flags;
++	unsigned int reg_base;
+ 
+ 	struct device *dev; /* Device we do I/O on */
+ 	void *work_buf;     /* Scratch buffer used to format I/O */
+@@ -66,12 +73,12 @@ struct regmap {
+ 	void *bus_context;
+ 	const char *name;
+ 
+-	bool async;
+ 	spinlock_t async_lock;
+ 	wait_queue_head_t async_waitq;
+ 	struct list_head async_list;
+ 	struct list_head async_free;
+ 	int async_ret;
++	bool async;
+ 
+ #ifdef CONFIG_DEBUG_FS
+ 	bool debugfs_disable;
+@@ -87,6 +94,7 @@ struct regmap {
+ #endif
+ 
+ 	unsigned int max_register;
++	bool max_register_is_set;
+ 	bool (*writeable_reg)(struct device *dev, unsigned int reg);
+ 	bool (*readable_reg)(struct device *dev, unsigned int reg);
+ 	bool (*volatile_reg)(struct device *dev, unsigned int reg);
+@@ -104,8 +112,10 @@ struct regmap {
+ 	int (*reg_write)(void *context, unsigned int reg, unsigned int val);
+ 	int (*reg_update_bits)(void *context, unsigned int reg,
+ 			       unsigned int mask, unsigned int val);
+-
+-	bool defer_caching;
++	/* Bulk read/write */
++	int (*read)(void *context, const void *reg_buf, size_t reg_size,
++		    void *val_buf, size_t val_size);
++	int (*write)(void *context, const void *data, size_t count);
+ 
+ 	unsigned long read_flag_mask;
+ 	unsigned long write_flag_mask;
+@@ -115,6 +125,11 @@ struct regmap {
+ 	int reg_stride;
+ 	int reg_stride_order;
+ 
++	bool defer_caching;
++
++	/* If set, will always write field to HW. */
++	bool force_write_field;
++
+ 	/* regcache specific members */
+ 	const struct regcache_ops *cache_ops;
+ 	enum regcache_type cache_type;
+@@ -146,6 +161,9 @@ struct regmap {
+ 	struct reg_sequence *patch;
+ 	int patch_regs;
+ 
++	/* if set, the regmap core can sleep */
++	bool can_sleep;
++
+ 	/* if set, converts bulk read to single read */
+ 	bool use_single_read;
+ 	/* if set, converts bulk write to single write */
+@@ -161,9 +179,6 @@ struct regmap {
+ 	void *selector_work_buf;	/* Scratch buffer used for selector */
+ 
+ 	struct hwspinlock *hwlock;
+-
+-	/* if set, the regmap core can sleep */
+-	bool can_sleep;
+ };
+ 
+ struct regcache_ops {
+@@ -247,6 +262,8 @@ int regcache_sync_block(struct regmap *map, void *block,
+ 			unsigned long *cache_present,
+ 			unsigned int block_base, unsigned int start,
+ 			unsigned int end);
++bool regcache_reg_needs_sync(struct regmap *map, unsigned int reg,
++			     unsigned int val);
+ 
+ static inline const void *regcache_get_val_addr(struct regmap *map,
+ 						const void *base,
+@@ -257,9 +274,10 @@ static inline const void *regcache_get_val_addr(struct regmap *map,
+ 
+ unsigned int regcache_get_val(struct regmap *map, const void *base,
+ 			      unsigned int idx);
+-bool regcache_set_val(struct regmap *map, void *base, unsigned int idx,
++void regcache_set_val(struct regmap *map, void *base, unsigned int idx,
+ 		      unsigned int val);
+ int regcache_lookup_reg(struct regmap *map, unsigned int reg);
++int regcache_sync_val(struct regmap *map, unsigned int reg, unsigned int val);
+ 
+ int _regmap_raw_write(struct regmap *map, unsigned int reg,
+ 		      const void *val, size_t val_len, bool noinc);
+@@ -271,7 +289,7 @@ enum regmap_endian regmap_get_val_endian(struct device *dev,
+ 					 const struct regmap_config *config);
+ 
+ extern struct regcache_ops regcache_rbtree_ops;
+-extern struct regcache_ops regcache_lzo_ops;
++extern struct regcache_ops regcache_maple_ops;
+ extern struct regcache_ops regcache_flat_ops;
+ 
+ static inline const char *regmap_name(const struct regmap *map)
+@@ -297,4 +315,34 @@ static inline unsigned int regcache_get_index_by_order(const struct regmap *map,
+ 	return reg >> map->reg_stride_order;
+ }
+ 
++struct regmap_ram_data {
++	unsigned int *vals;  /* Allocatd by caller */
++	bool *read;
++	bool *written;
++	enum regmap_endian reg_endian;
++	bool (*noinc_reg)(struct regmap_ram_data *data, unsigned int reg);
++};
++
++/*
++ * Create a test register map with data stored in RAM, not intended
++ * for practical use.
++ */
++struct regmap *__regmap_init_ram(struct device *dev,
++				 const struct regmap_config *config,
++				 struct regmap_ram_data *data,
++				 struct lock_class_key *lock_key,
++				 const char *lock_name);
++
++#define regmap_init_ram(dev, config, data)					\
++	__regmap_lockdep_wrapper(__regmap_init_ram, #dev, dev, config, data)
++
++struct regmap *__regmap_init_raw_ram(struct device *dev,
++				     const struct regmap_config *config,
++				     struct regmap_ram_data *data,
++				     struct lock_class_key *lock_key,
++				     const char *lock_name);
++
++#define regmap_init_raw_ram(dev, config, data)				\
++	__regmap_lockdep_wrapper(__regmap_init_raw_ram, #dev, dev, config, data)
++
+ #endif
+diff --git a/vendor/qcom/opensource/audio-kernel/ipc/audio-cc-ipc.c b/vendor/qcom/opensource/audio-kernel/ipc/audio-cc-ipc.c
+index 7a32812..727ce7c 100644
+--- a/vendor/qcom/opensource/audio-kernel/ipc/audio-cc-ipc.c
++++ b/vendor/qcom/opensource/audio-kernel/ipc/audio-cc-ipc.c
+@@ -544,7 +544,7 @@ static int cc_ipc_create_char_device(struct cc_ipc_priv *ipriv)
+ 		goto done;
+ 	}
+ 
+-	cdev->cls = class_create(THIS_MODULE, cdev_name);
++	cdev->cls = class_create(cdev_name);
+ 	if (IS_ERR(cdev->cls)) {
+ 		ret = PTR_ERR(cdev->cls);
+ 		dev_err(dev, "%s: Failed to create class, dev %s, ch %s, err %d\n",
+@@ -690,7 +690,7 @@ static int cc_ipc_plat_init(struct cc_ipc_plat_private *iplat_priv)
+ 			goto err_of_node;
+ 		}
+ 		dev_dbg(dev, "%s: itr=%d, ch %s\n", __func__, itr, of_data);
+-		strlcpy(ipriv->ch_name, of_data, CC_IPC_NAME_MAX_LEN);
++		strscpy(ipriv->ch_name, of_data, CC_IPC_NAME_MAX_LEN);
+ 
+ 		ret = of_property_read_string(node, "cdev_name", &of_data);
+ 		if (ret) {
+@@ -701,7 +701,7 @@ static int cc_ipc_plat_init(struct cc_ipc_plat_private *iplat_priv)
+ 		}
+ 		dev_dbg(dev, "%s: itr=%d, cdev_name %s\n", __func__, itr,
+ 			of_data);
+-		strlcpy(ipriv->cdev_name, of_data, CC_IPC_NAME_MAX_LEN);
++		strscpy(ipriv->cdev_name, of_data, CC_IPC_NAME_MAX_LEN);
+ 
+ 		mutex_init(&ipriv->mlock);
+ 		spin_lock_init(&ipriv->slock_rsp);
+diff --git a/vendor/qcom/opensource/audio-kernel/ipc/audio-pcie-pkt.c b/vendor/qcom/opensource/audio-kernel/ipc/audio-pcie-pkt.c
+index fc62a2f..dc5e7f5 100755
+--- a/vendor/qcom/opensource/audio-kernel/ipc/audio-pcie-pkt.c
++++ b/vendor/qcom/opensource/audio-kernel/ipc/audio-pcie-pkt.c
+@@ -834,8 +834,7 @@ static int audio_pkt_platform_driver_probe(struct platform_device *pdev)
+ 		goto err_chrdev;
+ 	}
+ 
+-	audpkt_dev->audio_pkt_class = class_create(THIS_MODULE,
+-						   AUDPKT_DRIVER_NAME);
++	audpkt_dev->audio_pkt_class = class_create(AUDPKT_DRIVER_NAME);
+ 	if (IS_ERR(audpkt_dev->audio_pkt_class)) {
+ 		ret = PTR_ERR(audpkt_dev->audio_pkt_class);
+ 		AUDIO_PKT_ERR("class_create failed ret:%ld\n",
+@@ -852,8 +851,8 @@ static int audio_pkt_platform_driver_probe(struct platform_device *pdev)
+ 			      PTR_ERR(audpkt_dev->dev));
+ 		goto err_device;
+ 	}
+-	strlcpy(audpkt_dev->dev_name, AUDPKT_DRIVER_NAME, 20);
+-	strlcpy(audpkt_dev->ch_name, CHANNEL_NAME, 20);
++	strscpy(audpkt_dev->dev_name, AUDPKT_DRIVER_NAME, 20);
++	strscpy(audpkt_dev->ch_name, CHANNEL_NAME, 20);
+ 	dev_set_name(audpkt_dev->dev, audpkt_dev->dev_name);
+ 
+ 	mutex_init(&audpkt_dev->lock);
+diff --git a/vendor/qcom/opensource/audio-kernel/ipc/audio-pkt.c b/vendor/qcom/opensource/audio-kernel/ipc/audio-pkt.c
+index b303454..a412585 100755
+--- a/vendor/qcom/opensource/audio-kernel/ipc/audio-pkt.c
++++ b/vendor/qcom/opensource/audio-kernel/ipc/audio-pkt.c
+@@ -756,7 +756,6 @@ static int audio_pkt_srvc_callback(struct gpr_device *adev,
+ 		dev_err(&adev->dev, "%s: alloc_skb failed, pkt_size = 0x%x\n",
+ 			__func__, pkt_size);
+ 		return -ENOMEM;
+-	}
+ #else /* OPLUS_ARCH_EXTENDS */
+ 		dev_info(&adev->dev, "%s: alloc_skb failed pkt_size %d\n", __func__, pkt_size);
+ 		skb = audio_pkt_get_backup();
+@@ -920,7 +919,7 @@ static int audio_pkt_platform_driver_probe(struct platform_device *pdev)
+ 			AUDIO_PKT_ERR("alloc_chrdev_region failed ret:%d\n", ret);
+ 			goto err_chrdev;
+ 	}
+-	audpkt_dev[0].audio_pkt_class = class_create(THIS_MODULE, aud_drv_name);
++	audpkt_dev[0].audio_pkt_class = class_create(aud_drv_name);
+ 	if (IS_ERR(audpkt_dev[0].audio_pkt_class)) {
+ 		ret = PTR_ERR(audpkt_dev[0].audio_pkt_class);
+ 		AUDIO_PKT_ERR("class_create failed ret:%ld\n",
+@@ -947,8 +946,8 @@ static int audio_pkt_platform_driver_probe(struct platform_device *pdev)
+ 					PTR_ERR(audpkt_dev[i].dev));
+ 			goto err_device;
+ 		}
+-		strlcpy(audpkt_dev[i].dev_name, audpkt_drv_name[i], strlen(audpkt_drv_name[i])+1);
+-		strlcpy(audpkt_dev[i].ch_name, channel_name[i], strlen(channel_name[i])+1);
++		strscpy(audpkt_dev[i].dev_name, audpkt_drv_name[i], strlen(audpkt_drv_name[i])+1);
++		strscpy(audpkt_dev[i].ch_name, channel_name[i], strlen(channel_name[i])+1);
+ 		dev_set_name(audpkt_dev[i].dev, audpkt_dev[i].dev_name);
+ 
+ 		mutex_init(&audpkt_dev[i].lock);
+diff --git a/vendor/qcom/opensource/audio-kernel/ipc/gpr-lite.c b/vendor/qcom/opensource/audio-kernel/ipc/gpr-lite.c
+index 75ce6d3..f74b673 100755
+--- a/vendor/qcom/opensource/audio-kernel/ipc/gpr-lite.c
++++ b/vendor/qcom/opensource/audio-kernel/ipc/gpr-lite.c
+@@ -414,7 +414,7 @@ static int gpr_callback(struct rpmsg_device *rpdev, void *buf,
+ 	return 0;
+ }
+ 
+-static int gpr_device_match(struct device *dev, struct device_driver *drv)
++static int gpr_device_match(struct device *dev, const struct device_driver *drv)
+ {
+ 	struct gpr_device *adev = to_gpr_device(dev);
+ 	struct gpr_driver *adrv = to_gpr_driver(drv);
+@@ -463,9 +463,9 @@ static void gpr_device_remove(struct device *dev)
+ 	return;
+ }
+ 
+-static int gpr_uevent(struct device *dev, struct kobj_uevent_env *env)
++static int gpr_uevent(const struct device *dev, struct kobj_uevent_env *env)
+ {
+-	struct gpr_device *adev = to_gpr_device(dev);
++	const struct gpr_device *adev = to_gpr_device(dev);
+ 	int ret;
+ 
+ 	ret = of_device_uevent_modalias(dev, env);
+diff --git a/vendor/qcom/opensource/audio-kernel/soc/pinctrl-lpi.c b/vendor/qcom/opensource/audio-kernel/soc/pinctrl-lpi.c
+index 844074d..5d46485 100644
+--- a/vendor/qcom/opensource/audio-kernel/soc/pinctrl-lpi.c
++++ b/vendor/qcom/opensource/audio-kernel/soc/pinctrl-lpi.c
+@@ -325,7 +325,7 @@ static int lpi_config_get(struct pinctrl_dev *pctldev,
+ 		arg = pad->pullup == LPI_GPIO_PULL_UP;
+ 		break;
+ 	case PIN_CONFIG_INPUT_ENABLE:
+-	case PIN_CONFIG_OUTPUT:
++	case PIN_CONFIG_LEVEL:
+ 		arg = pad->output_enabled;
+ 		break;
+ 	default:
+@@ -375,7 +375,7 @@ static int lpi_config_set(struct pinctrl_dev *pctldev, unsigned int pin,
+ 		case PIN_CONFIG_INPUT_ENABLE:
+ 			pad->output_enabled = false;
+ 			break;
+-		case PIN_CONFIG_OUTPUT:
++		case PIN_CONFIG_LEVEL:
+ 			pad->output_enabled = true;
+ 			pad->value = arg;
+ 			break;
+@@ -465,7 +465,7 @@ static int lpi_gpio_direction_output(struct gpio_chip *chip,
+ 	struct lpi_gpio_state *state = gpiochip_get_data(chip);
+ 	unsigned long config;
+ 
+-	config = pinconf_to_config_packed(PIN_CONFIG_OUTPUT, val);
++	config = pinconf_to_config_packed(PIN_CONFIG_LEVEL, val);
+ 
+ 	return lpi_config_set(state->ctrl, pin, &config, 1);
+ }
+@@ -482,14 +482,16 @@ static int lpi_gpio_get(struct gpio_chip *chip, unsigned int pin)
+ 	return value;
+ }
+ 
+-static void lpi_gpio_set(struct gpio_chip *chip, unsigned int pin, int value)
++static int lpi_gpio_set(struct gpio_chip *chip, unsigned int pin, int value)
+ {
+ 	struct lpi_gpio_state *state = gpiochip_get_data(chip);
+ 	unsigned long config;
+ 
+-	config = pinconf_to_config_packed(PIN_CONFIG_OUTPUT, value);
++	config = pinconf_to_config_packed(PIN_CONFIG_LEVEL, value);
+ 
+ 	lpi_config_set(state->ctrl, pin, &config, 1);
++
++	return 0;
+ }
+ 
+ static int lpi_notifier_service_cb(struct notifier_block *this,
+@@ -895,7 +897,7 @@ err_io:
+ 	return ret;
+ }
+ 
+-static int lpi_pinctrl_remove(struct platform_device *pdev)
++static void lpi_pinctrl_remove(struct platform_device *pdev)
+ {
+ 	struct lpi_gpio_state *state = platform_get_drvdata(pdev);
+ 
+@@ -907,8 +909,6 @@ static int lpi_pinctrl_remove(struct platform_device *pdev)
+ 	gpiochip_remove(&state->chip);
+ 	mutex_destroy(&state->core_hw_vote_lock);
+ 	mutex_destroy(&state->slew_access_lock);
+-
+-	return 0;
+ }
+ 
+ static const struct of_device_id lpi_pinctrl_of_match[] = {
+diff --git a/vendor/qcom/opensource/audio-kernel/soc/pinctrl-wcd.c b/vendor/qcom/opensource/audio-kernel/soc/pinctrl-wcd.c
+index 4b6fb1c..bc83237 100644
+--- a/vendor/qcom/opensource/audio-kernel/soc/pinctrl-wcd.c
++++ b/vendor/qcom/opensource/audio-kernel/soc/pinctrl-wcd.c
+@@ -132,7 +132,7 @@ static int wcd_config_get(struct pinctrl_dev *pctldev,
+ 	case PIN_CONFIG_INPUT_ENABLE:
+ 		arg = pad->output_enabled;
+ 		break;
+-	case PIN_CONFIG_OUTPUT:
++	case PIN_CONFIG_LEVEL:
+ 		arg = pad->value;
+ 		break;
+ 	default:
+@@ -176,7 +176,7 @@ static int wcd_config_set(struct pinctrl_dev *pctldev, unsigned int pin,
+ 		case PIN_CONFIG_INPUT_ENABLE:
+ 			pad->output_enabled = false;
+ 			break;
+-		case PIN_CONFIG_OUTPUT:
++		case PIN_CONFIG_LEVEL:
+ 			pad->output_enabled = true;
+ 			pad->value = arg;
+ 			break;
+@@ -225,7 +225,7 @@ static int wcd_gpio_direction_output(struct gpio_chip *chip,
+ 	struct wcd_gpio_priv *priv_data = gpiochip_get_data(chip);
+ 	unsigned long config;
+ 
+-	config = pinconf_to_config_packed(PIN_CONFIG_OUTPUT, val);
++	config = pinconf_to_config_packed(PIN_CONFIG_LEVEL, val);
+ 
+ 	return wcd_config_set(priv_data->ctrl, pin, &config, 1);
+ }
+@@ -245,14 +245,16 @@ static int wcd_gpio_get(struct gpio_chip *chip, unsigned int pin)
+ 	return value;
+ }
+ 
+-static void wcd_gpio_set(struct gpio_chip *chip, unsigned int pin, int value)
++static int wcd_gpio_set(struct gpio_chip *chip, unsigned int pin, int value)
+ {
+ 	struct wcd_gpio_priv *priv_data = gpiochip_get_data(chip);
+ 	unsigned long config;
+ 
+-	config = pinconf_to_config_packed(PIN_CONFIG_OUTPUT, value);
++	config = pinconf_to_config_packed(PIN_CONFIG_LEVEL, value);
+ 
+ 	wcd_config_set(priv_data->ctrl, pin, &config, 1);
++
++	return 0;
+ }
+ 
+ static const struct gpio_chip wcd_gpio_chip = {
+diff --git a/vendor/qcom/opensource/audio-kernel/soc/soundwire.c b/vendor/qcom/opensource/audio-kernel/soc/soundwire.c
+index 32455f4..4de8f39 100644
+--- a/vendor/qcom/opensource/audio-kernel/soc/soundwire.c
++++ b/vendor/qcom/opensource/audio-kernel/soc/soundwire.c
+@@ -117,7 +117,7 @@ struct swr_device *swr_new_device(struct swr_master *master,
+ 	}
+ 	swr->master = master;
+ 	swr->addr = info->addr;
+-	strlcpy(swr->name, info->name, sizeof(swr->name));
++	strscpy(swr->name, info->name, sizeof(swr->name));
+ 	swr->dev.type = &swr_dev_type;
+ 	swr->dev.parent = &master->dev;
+ 	swr->dev.bus = &soundwire_type;
+@@ -166,11 +166,19 @@ int of_register_swr_devices(struct swr_master *master)
+ 
+ 	for_each_available_child_of_node(master->dev.of_node, node) {
+ 		struct swr_boardinfo info = {};
++		const char *compat = NULL;
++		const char *p;
+ 		u64 addr;
+ 
+ 		dev_dbg(&master->dev, "of_swr:register %s\n", node->full_name);
+ 
+-		if (of_modalias_node(node, info.name, sizeof(info.name)) < 0) {
++		/* Match legacy of_modalias_node(): strip vendor prefix after ',' */
++		if (!of_property_read_string(node, "compatible", &compat) &&
++		    compat && compat[0]) {
++			p = strchr(compat, ',');
++			strscpy(info.name, p ? p + 1 : compat,
++				sizeof(info.name));
++		} else if (of_modalias(node, info.name, sizeof(info.name)) < 0) {
+ 			dev_err_ratelimited(&master->dev, "of_swr:modalias failure %s\n",
+ 				node->full_name);
+ 			continue;
+@@ -970,11 +978,7 @@ int swr_register_master(struct swr_master *master)
+ 		return id;
+ 
+ 	master->bus_num = id;
+-	/* Can't register until driver model init */
+-	if (WARN_ON(!soundwire_type.p)) {
+-		status = -EAGAIN;
+-		goto done;
+-	}
++	/* k618: bus_type.p is internal in 6.18 */
+ 
+ 	dev_set_name(&master->dev, "swr%u", master->bus_num);
+ 	master->dev.bus = &soundwire_type;
+@@ -1014,10 +1018,10 @@ static const struct swr_device_id *swr_match(const struct swr_device_id *id,
+ 	return NULL;
+ }
+ 
+-static int swr_device_match(struct device *dev, struct device_driver *driver)
++static int swr_device_match(struct device *dev, const struct device_driver *driver)
+ {
+ 	struct swr_device *swr_dev;
+-	struct swr_driver *drv = to_swr_driver(driver);
++	struct swr_driver *drv = to_swr_driver((struct device_driver *)driver);
+ 
+ 	if (!drv)
+ 		return -EINVAL;
+@@ -1030,6 +1034,9 @@ static int swr_device_match(struct device *dev, struct device_driver *driver)
+ 		return 0;
+ 	}
+ 
++	if (of_driver_match_device(dev, driver))
++		return 1;
++
+ 	if (drv->id_table)
+ 		return swr_match(drv->id_table, swr_dev) != NULL;
+ 
+diff --git a/vendor/qcom/opensource/audio-kernel/soc/wcd-spi-ac.c b/vendor/qcom/opensource/audio-kernel/soc/wcd-spi-ac.c
+index f70cab7..491e9e6 100644
+--- a/vendor/qcom/opensource/audio-kernel/soc/wcd-spi-ac.c
++++ b/vendor/qcom/opensource/audio-kernel/soc/wcd-spi-ac.c
+@@ -679,7 +679,7 @@ static int wcd_spi_ac_reg_chardev(struct wcd_spi_ac_priv *ac)
+ 		return ret;
+ 	}
+ 
+-	ac->cls = class_create(THIS_MODULE, WCD_SPI_AC_CLIENT_CDEV_NAME);
++	ac->cls = class_create(WCD_SPI_AC_CLIENT_CDEV_NAME);
+ 	if (IS_ERR(ac->cls)) {
+ 		ret = PTR_ERR(ac->cls);
+ 		dev_err(ac->dev, "%s: class_create failed %d\n",

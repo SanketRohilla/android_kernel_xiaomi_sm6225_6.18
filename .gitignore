@@ -1,0 +1,38 @@
+# Python / tooling caches
+__pycache__/
+*.py[cod]
+.ruff_cache/
+
+# Build workspaces, logs, and outputs
+logs/
+dist/
+out/
+out-gki/
+work/
+workspace/
+extracted/
+stock/
+stock_backup/
+backup/
+*.part
+
+# Kernel / module build artifacts
+*.o
+*.ko
+*.cmd
+*.mod
+*.mod.c
+*.mod.o
+*.a
+*.symvers
+modules.order
+modules.builtin*
+.*.cmd
+
+# Firmware / boot / release images & packages
+*.img
+*.dtb
+*.dtbo
+*.deb
+*.tar.zst
+*.zip
