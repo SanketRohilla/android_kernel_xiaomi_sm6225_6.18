@@ -61,48 +61,36 @@
 int sha3_256_hmac(unsigned char *key, int key_len, unsigned char *message, int msg_len, unsigned char *mac)
 {
 	int i;
+	const int blocksize = 136;
+	const int hashsize = 32;
+	/* Reuse single scratch buffers to stay well under the 2048-byte LTO stack frame limit. */
 	unsigned char thash[256];
-	unsigned char tmac[256];
-	unsigned char cat_input_thash[1024];
-	unsigned char cat_input_final[1024];
+	unsigned char cat_input[136 + 512];
+	unsigned char pad[136];
 
-	int blocksize = 136;
-	int hashsize = 32;
-	unsigned char opad[136];
-	unsigned char ipad[136];
-
-	memset(opad, 0x5C, blocksize);
-	memset(ipad, 0x36, blocksize);
-
-	//  Check to see if key is larger then blocksize
-	if (key_len > blocksize)
+	if (key_len < 0 || key_len > blocksize)
 		return 0;  // Not supported
 
-	// check for blocks too big
-	if (msg_len > 512)
+	if (msg_len < 0 || msg_len > 512)
 		return 0;
 
-	// Loop through bytes of ipad/opad and XOR with key
-	for (i = 0; i < key_len; i++) {
-		// XOR ipad with key
-		ipad[i] ^= key[i];
-		// XOR opad with key
-		opad[i] ^= key[i];
-	}
+	/* thash = hash((key ^ ipad) || message) */
+	memset(pad, 0x36, blocksize);
+	for (i = 0; i < key_len; i++)
+		pad[i] ^= key[i];
+	memcpy(cat_input, pad, blocksize);
+	memcpy(&cat_input[blocksize], message, msg_len);
+	ucl_sha3_256(thash, cat_input, blocksize + msg_len);
 
-	// thash = hash(ipad || message)
-	memcpy(cat_input_thash, ipad, blocksize);
-	memcpy(&cat_input_thash[blocksize], message, msg_len);
+	/* final = hash((key ^ opad) || thash) */
+	memset(pad, 0x5C, blocksize);
+	for (i = 0; i < key_len; i++)
+		pad[i] ^= key[i];
+	memcpy(cat_input, pad, blocksize);
+	memcpy(&cat_input[blocksize], thash, hashsize);
+	ucl_sha3_256(thash, cat_input, blocksize + hashsize);
 
-	ucl_sha3_256(thash, cat_input_thash, blocksize + msg_len);
-
-	// return hash(opad || thash)
-	memcpy(cat_input_final, opad, blocksize);
-	memcpy(&cat_input_final[blocksize], thash, hashsize);
-
-	ucl_sha3_256(tmac, cat_input_final, blocksize + hashsize);
-
-	memcpy(mac, tmac, hashsize);
+	memcpy(mac, thash, hashsize);
 
 	return 1;
 }
