@@ -1,0 +1,323 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Expected environment inputs (overridable):
+#   WS_ROOT          Root containing common/, soc/, qcom-modules/, vendor/, BakaSU/, ci/
+#   CI_ROOT          Path to ci/ (scripts/, assets/, ak3_template/, docs/)
+#   VARIANT          "bakasu" (default) or "noksu"
+#   LTO_MODE         "full" (default), "thin", or "none"
+#   LOCALVERSION     e.g. "-tapas-v1.0"
+#   CLANG_BIN        Path to clang-r584948c/bin
+#   KBUILD_TOOLS_BIN Path to linux_musl-x86/bin (pahole v1.27, mkfs.erofs 1.8.3, fsck.erofs, avbtool)
+#   MAKE43_BIN       Path to GNU Make 4.3 bin dir
+
+WS_ROOT="${WS_ROOT:-$PWD}"
+CI_ROOT="${CI_ROOT:-$WS_ROOT/ci}"
+COMMON="${COMMON:-$WS_ROOT/common}"
+OUT="${OUT:-$WS_ROOT/out-gki}"
+SOC="${SOC:-$WS_ROOT/soc}"
+TP="${TP:-$WS_ROOT/qcom-modules/vendor/qcom/opensource}"
+VENDOR="${VENDOR:-$WS_ROOT/vendor}"
+BAKASU="${BAKASU:-$WS_ROOT/BakaSU}"
+ASSETS="${ASSETS:-$CI_ROOT/assets}"
+SCRIPTS="${SCRIPTS:-$CI_ROOT/scripts}"
+AK3_TPL="${AK3_TPL:-$CI_ROOT/ak3_template}"
+OUT_DIR="${OUT_DIR:-$WS_ROOT/out-release}"
+
+VARIANT="${VARIANT:-bakasu}"
+LTO_MODE="${LTO_MODE:-full}"
+LOCALVERSION="${LOCALVERSION:--android17-8-gauto}"
+if [ "$LOCALVERSION" = "-android17-8-gauto" ] || [ "$LOCALVERSION" = "-android17-8" ]; then
+  GSHA="$(git -C "$WS_ROOT" rev-parse --short=12 HEAD 2>/dev/null || echo '000000000000')"
+  LOCALVERSION="-android17-8-g${GSHA}"
+fi
+JOBS="${JOBS:-$(nproc)}"
+# Leave 1 CPU core & runner CPU/IO priority for GitHub Runner.Worker during Full LTO & swap
+BUILD_JOBS="${BUILD_JOBS:-$(( JOBS > 2 ? JOBS - 1 : JOBS ))}"
+
+run_nice() {
+  if command -v ionice >/dev/null 2>&1; then
+    nice -n 10 ionice -c 2 -n 7 "$@"
+  else
+    nice -n 10 "$@"
+  fi
+}
+
+# Auto-detect fetched prebuilts when invoked standalone if env vars are unset
+for _base in "$WS_ROOT/.." "$PWD"; do
+  if [ -z "${CLANG_BIN:-}" ] && [ -x "$_base/prebuilts/clang-repo/clang-r584948c/bin/clang" ]; then
+    CLANG_BIN="$(cd "$_base/prebuilts/clang-repo/clang-r584948c/bin" && pwd)"
+  fi
+  if [ -z "${KBUILD_TOOLS_BIN:-}" ] && [ -x "$_base/prebuilts/kbt/linux_musl-x86/bin/pahole" ]; then
+    KBUILD_TOOLS_BIN="$(cd "$_base/prebuilts/kbt/linux_musl-x86/bin" && pwd)"
+  fi
+  if [ -z "${MAKE43_BIN:-}" ] && [ -x "$_base/prebuilts/make43/bin/make" ]; then
+    MAKE43_BIN="$(cd "$_base/prebuilts/make43/bin" && pwd)"
+  fi
+done
+
+export PATH="${MAKE43_BIN:+$MAKE43_BIN:}${CLANG_BIN:+$CLANG_BIN:}${KBUILD_TOOLS_BIN:+$KBUILD_TOOLS_BIN:}$PATH"
+echo "=== Toolchain Check ==="
+which clang ld.lld make pahole mkfs.erofs
+make --version | head -n 2
+CLANG_VER_STR="$(clang --version | head -n 2)"
+echo "$CLANG_VER_STR"
+if echo "$CLANG_VER_STR" | grep -qi "Ubuntu clang" || ! echo "$CLANG_VER_STR" | grep -q "Android"; then
+  echo "ERROR: Expected AOSP Android clang (r584948c), got: $CLANG_VER_STR" >&2
+  exit 1
+fi
+command -v ld.lld >/dev/null 2>&1 || { echo "ERROR: ld.lld not found in PATH=$PATH" >&2; exit 1; }
+REAL_LD_LLD="$(command -v ld.lld)"
+WRAP_BIN="/tmp/ci_wrap_bin"
+mkdir -p "$WRAP_BIN"
+cat > "$WRAP_BIN/ld.lld" <<EOF
+#!/usr/bin/env bash
+exec "$REAL_LD_LLD" --threads="\${LLD_THREADS:-2}" "\$@"
+EOF
+chmod +x "$WRAP_BIN/ld.lld"
+export PATH="$WRAP_BIN:$PATH"
+echo "Wrapped ld.lld: $(command -v ld.lld) -> $REAL_LD_LLD (--threads=\${LLD_THREADS:-2})"
+ld.lld --version | head -n 1
+pahole --version
+
+print_stats() {
+  echo "--- Telemetry ($1) ---"
+  free -h
+  df -h / /mnt 2>/dev/null || df -h /
+}
+
+# Wire BakaSU Kconfig/source symlink (required by drivers/Kconfig even when CONFIG_KSU=n)
+if [ -d "$BAKASU/kernel" ]; then
+  ln -sfn "$(realpath --relative-to="$COMMON/drivers" "$BAKASU/kernel")" "$COMMON/drivers/kernelsu"
+fi
+
+# Clean workspace staging dirs
+mkdir -p "$OUT" "$OUT_DIR"
+PAYLOAD="$WS_ROOT/payload_mods"
+TPMODS="$WS_ROOT/tpmods"
+LOGDIR="$WS_ROOT/logs"
+rm -rf "$PAYLOAD" "$TPMODS" "$LOGDIR"
+mkdir -p "$PAYLOAD" "$TPMODS" "$LOGDIR"
+
+echo "=== Phase 1: Configure GKI 6.18.67 (VARIANT=$VARIANT, LTO=$LTO_MODE, LOCALVERSION=$LOCALVERSION) ==="
+cp -f "$ASSETS/gki_618.config" "$OUT/.config"
+"$COMMON/scripts/config" --file "$OUT/.config" \
+  --set-str LOCALVERSION "$LOCALVERSION" \
+  --disable LOCALVERSION_AUTO \
+  --enable CC_OPTIMIZE_FOR_PERFORMANCE \
+  --disable CC_OPTIMIZE_FOR_SIZE \
+  --enable BBG \
+  --disable BBG_BLOCK_BOOT \
+  --disable BBG_BLOCK_RECOVERY \
+  --set-str LSM "landlock,lockdown,yama,loadpin,safesetid,selinux,smack,tomoyo,apparmor,ipe,bpf,baseband_guard" \
+  --enable TCP_CONG_BBR \
+  --enable DEFAULT_BBR \
+  --set-str DEFAULT_TCP_CONG "bbr" \
+  --enable NET_SCH_CAKE \
+  --enable LRU_GEN \
+  --enable LRU_GEN_ENABLED
+
+case "$VARIANT" in
+  bakasu)
+    "$COMMON/scripts/config" --file "$OUT/.config" \
+      --enable KSU \
+      --enable KSU_TRACEPOINT_HOOK \
+      --enable KSU_MULTI_MANAGER_SUPPORT
+    VAR_LABEL="BakaSU"
+    ;;
+  noksu)
+    "$COMMON/scripts/config" --file "$OUT/.config" \
+      --disable KSU \
+      --disable KSU_TRACEPOINT_HOOK \
+      --disable KSU_MULTI_MANAGER_SUPPORT \
+      --disable KSU_MANUAL_HOOK \
+      --disable KSU_DEBUG
+    VAR_LABEL="NoKSU"
+    ;;
+  *)
+    echo "ERROR: Invalid VARIANT=$VARIANT (expected bakasu|noksu)" >&2
+    exit 1
+    ;;
+esac
+
+case "$LTO_MODE" in
+  full)
+    "$COMMON/scripts/config" --file "$OUT/.config" \
+      --disable LTO_NONE --disable LTO_CLANG_THIN --enable LTO_CLANG_FULL
+    LTO_SUFFIX="FullLTO"
+    ;;
+  thin)
+    "$COMMON/scripts/config" --file "$OUT/.config" \
+      --disable LTO_NONE --disable LTO_CLANG_FULL --enable LTO_CLANG_THIN
+    LTO_SUFFIX="ThinLTO"
+    ;;
+  none)
+    "$COMMON/scripts/config" --file "$OUT/.config" \
+      --enable LTO_NONE --disable LTO_CLANG_THIN --disable LTO_CLANG_FULL
+    LTO_SUFFIX="NoLTO"
+    ;;
+  *)
+    echo "ERROR: Invalid LTO_MODE=$LTO_MODE (expected full|thin|none)" >&2
+    exit 1
+    ;;
+esac
+
+make -C "$COMMON" O="$OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1 LOCALVERSION= olddefconfig
+
+echo "=== Phase 2: Build GKI Image & in-tree modules ($VAR_LABEL / $LTO_SUFFIX) ==="
+print_stats "Phase 2 start"
+run_nice make -C "$COMMON" O="$OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1 LOCALVERSION= \
+  KBUILD_BUILD_USER=root KBUILD_BUILD_HOST=sanketrohilla -j"$BUILD_JOBS" \
+  all || true
+run_nice make -C "$COMMON" O="$OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1 LOCALVERSION= \
+  KBUILD_BUILD_USER=root KBUILD_BUILD_HOST=sanketrohilla -j1 \
+  Image modules
+print_stats "Phase 2 end"
+
+KREL=$(cat "$OUT/include/config/kernel.release")
+echo "kernel.release=$KREL"
+EXPECTED_KREL="6.18.67${LOCALVERSION}"
+[ "$KREL" = "$EXPECTED_KREL" ] || { echo "MISMATCH: $KREL != $EXPECTED_KREL"; exit 1; }
+
+echo "=== Phase 3: Build soc, tapas-extra (incl. stm_nfc_i2c.ko, ashmem.ko), adsprpc-515 ==="
+print_stats "Phase 3 start"
+run_nice make -C "$COMMON" O="$OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1 -j"$BUILD_JOBS" M="$SOC" \
+  KBUILD_BUILD_USER=root KBUILD_BUILD_HOST=sanketrohilla \
+  NOSTDINC_FLAGS="-nostdinc -I$SOC/include -I$SOC/include/uapi -I$SOC/arch/arm64/include" \
+  KCFLAGS="-Wno-error -Werror=incompatible-function-pointer-types -include $SOC/gen/autoconf_vendor.h -I$COMMON -Wno-missing-prototypes -Wno-missing-declarations" \
+  modules 2>&1 | tee "$LOGDIR/soc.log"
+find "$SOC" -name '*.ko' -exec cp -f {} "$PAYLOAD/" \;
+find "$SOC" -type f \( -name '*.o' -o -name '*.a' -o -name '.*.cmd' -o -name '*.mod' -o -name '*.mod.c' \) -delete
+
+run_nice make -C "$COMMON" O="$OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1 -j"$BUILD_JOBS" M="$VENDOR/tapas-extra" \
+  SOC="$SOC" KBUILD_BUILD_USER=root KBUILD_BUILD_HOST=sanketrohilla \
+  KBUILD_EXTRA_SYMBOLS="$SOC/Module.symvers" \
+  KCFLAGS="-Werror=incompatible-function-pointer-types" modules 2>&1 | tee "$LOGDIR/tapas_extra.log"
+find "$VENDOR/tapas-extra" -name '*.ko' -exec cp -f {} "$PAYLOAD/" \;
+find "$VENDOR/tapas-extra" -type f \( -name '*.o' -o -name '*.a' -o -name '.*.cmd' -o -name '*.mod' -o -name '*.mod.c' \) -delete
+
+run_nice make -C "$COMMON" O="$OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1 -j"$BUILD_JOBS" M="$VENDOR/xiaomi/adsprpc-515" \
+  SOC="$SOC" KBUILD_BUILD_USER=root KBUILD_BUILD_HOST=sanketrohilla \
+  KBUILD_EXTRA_SYMBOLS="$SOC/Module.symvers" \
+  KCFLAGS="-Werror=incompatible-function-pointer-types -include $ASSETS/tp-autoconf.h" modules 2>&1 | tee "$LOGDIR/adsprpc.log"
+find "$VENDOR/xiaomi/adsprpc-515" -name '*.ko' -exec cp -f {} "$PAYLOAD/" \;
+find "$VENDOR/xiaomi/adsprpc-515" -type f \( -name '*.o' -o -name '*.a' -o -name '.*.cmd' -o -name '*.mod' -o -name '*.mod.c' \) -delete
+print_stats "Phase 3 end"
+
+echo "=== Phase 4: Build all 13 techpacks ==="
+TPCONF="$ASSETS/tp-autoconf.h"
+MMINC="$TP/synx-kernel/msm/synx $TP/synx-kernel/include $TP/synx-kernel/include/uapi $TP/synx-kernel/include/uapi/synx/media $TP/mm-drivers/hw_fence/include $TP/mm-drivers/hfi_core/inc $TP/mm-drivers/msm_ext_display/include $TP/mm-drivers/sync_fence/include $TP/securemsm-kernel/hdcp $TP/securemsm-kernel/include $TP/securemsm-kernel/include/linux $TP/dsp-kernel/include"
+RMINC="%D/include %D/include/uapi/linux $TP/datarmnet/core $TP/datarmnet-ext/mem $TP/datarmnet-ext/mem/include $TP/datarmnet-ext/mem/include/uapi/linux $TP/dataipa/drivers/platform/msm/include $TP/dataipa/drivers/platform/msm/include/uapi"
+TP_UFLAGS="-UCONFIG_QCOM_DCVS -UCONFIG_QCOM_DCVS_MODULE -UCONFIG_QCOM_CX_IPEAK -UCONFIG_QCOM_CX_IPEAK_MODULE -UCONFIG_QSEECOM_PROXY -UCONFIG_QSEECOM_PROXY_MODULE -UCONFIG_QCOM_VA_MINIDUMP -UCONFIG_QCOM_VA_MINIDUMP_MODULE -UCONFIG_QCOM_LLCC -UCONFIG_QCOM_LLCC_MODULE -UCONFIG_QCOM_COMMAND_DB -UCONFIG_QCOM_COMMAND_DB_MODULE -UCONFIG_MSM_PERFORMANCE -UCONFIG_MSM_PERFORMANCE_MODULE -UCONFIG_QCOM_PANEL_EVENT_NOTIFIER -UOPLUS_FEATURE_DISPLAY -UCONFIG_OPLUS_FEATURE_DISPLAY -UOPLUS_ARCH_EXTENDS -UCONFIG_OPLUS_ARCH_EXTENDS -UOPLUS_FEATURE_CAMERA_COMMON -UCONFIG_OPLUS_FEATURE_CAMERA_COMMON -UCONFIG_SPECTRA_OPLUS -Werror=incompatible-function-pointer-types"
+
+SYMS="$SOC/Module.symvers"
+addsym() { case " $SYMS " in *" $1 "*) ;; *) SYMS="$SYMS $1";; esac; }
+
+REPOS=(
+  "touch|touch-drivers|TOUCH_ROOT=%D CONFIG_ARCH_KHAJE=y CONFIG_MSM_TOUCH=m|$TP/touch-drivers/include|-DCONFIG_ARCH_KHAJE=1 -DCONFIG_MSM_TOUCH=1"
+  "securemsm|securemsm-kernel|SSG_MODULE_ROOT=%D CONFIG_DISABLE_TEST_MODULES=y CONFIG_ARCH_KHAJE=y|$TP/securemsm-kernel/include $TP/securemsm-kernel/include/linux|-DCONFIG_ARCH_KHAJE=1"
+  "rmnet_core|datarmnet/core|RMNET_CORE_ROOT=%D CONFIG_ARCH_KHAJE=y|$RMINC|-DCONFIG_ARCH_KHAJE=1"
+  "rmnet_wlan|datarmnet-ext/wlan|RMNET_CORE_INC_DIR=$TP/datarmnet/core CONFIG_ARCH_KHAJE=y|$RMINC|-DCONFIG_ARCH_KHAJE=1"
+  "mmrm|mmrm-driver|MMRM_ROOT=%D CONFIG_MSM_MMRM=m CONFIG_ARCH_KHAJE=y|$MMINC|-DCONFIG_ARCH_KHAJE=1"
+  "display|display-drivers|DISPLAY_ROOT=%D CONFIG_DRM_MSM=m CONFIG_ARCH_KHAJE=y CONFIG_DRM_OPLUS=n CONFIG_DRM_OPLUS_NOTIFY=n|$TP/securemsm-kernel/include $TP/securemsm-kernel/include/linux $TP/mm-drivers/msm_ext_display/include|-DCONFIG_ARCH_KHAJE=1 -DCONFIG_DRM_MSM=1"
+  "graphics|graphics-kernel|KGSL_PATH=%D CONFIG_ARCH_KHAJE=y CONFIG_QCOM_KGSL=m CONFIG_ARM_SMMU=m|$MMINC|-DCONFIG_ARCH_KHAJE=1 -DCONFIG_QCOM_KGSL=1 -DCONFIG_ARM_SMMU=1"
+  "camera|camera-kernel|CAMERA_KERNEL_ROOT=%D KERNEL_ROOT=$COMMON MODNAME=camera CONFIG_ARCH_KHAJE=y CONFIG_ARCH_BENGAL=y|$TP/securemsm-kernel/include $TP/securemsm-kernel/include/linux|-DCONFIG_ARCH_KHAJE=1 -DCONFIG_ARCH_BENGAL=1"
+  "video|video-driver|VIDEO_ROOT=%D CONFIG_ARCH_KHAJE=y|$TP/securemsm-kernel/include $TP/securemsm-kernel/include/linux|-DCONFIG_ARCH_KHAJE=1"
+  "audio|audio-kernel|AUDIO_ROOT=%D MODNAME=audio_dlkm CONFIG_ARCH_KHAJE=y|$MMINC|-DCONFIG_ARCH_KHAJE=1"
+  "wlan_platform|wlan/platform|WLAN_PLATFORM_ROOT=%D CONFIG_ARCH_KHAJE=y CONFIG_CNSS_UTILS=m CONFIG_CNSS_GENL=m CONFIG_WCNSS_MEM_PRE_ALLOC=m CONFIG_CNSS_QMI_SVC=m CONFIG_CNSS_OUT_OF_TREE=y CONFIG_ICNSS2=m CONFIG_ICNSS2_QMI=y|$RMINC|-DCONFIG_ARCH_KHAJE=1"
+  "bt|bt-kernel|BT_ROOT=%D CONFIG_ARCH_KHAJE=y CONFIG_MSM_BT_POWER=m CONFIG_BTFM_SLIM=m CONFIG_I2C_RTC6226_QCA=m|$MMINC|-DCONFIG_ARCH_KHAJE=1"
+  "wlan|wlan/qcacld-3.0|WLAN_ROOT=%D WLAN_COMMON_ROOT=../qca-wifi-host-cmn MODNAME=wlan DEVNAME=wlan WLAN_CTRL_NAME=wlan WLAN_PROFILE=wlan CONFIG_ARCH_KHAJE=y CONFIG_CNSS_OUT_OF_TREE=y CONFIG_ICNSS2=m CONFIG_QCA_CLD_WLAN=m|$RMINC|-DCONFIG_ARCH_KHAJE=1"
+)
+
+for entry in "${REPOS[@]}"; do
+  IFS='|' read -r name dir vars incs defs <<<"$entry"
+  D="$TP/$dir"
+  P=$(dirname "$D")
+  vars=${vars//%D/$D}; vars=${vars//%P/$P}
+  incs=${incs//%D/$D}; incs=${incs//%P/$P}
+  EI=""; for i in $incs; do EI="$EI -I$i"; done
+  TP_JOBS="$BUILD_JOBS"
+  TP_LLD_THREADS=2
+  if [ "$name" = "wlan" ]; then
+    TP_JOBS=1
+    TP_LLD_THREADS=1
+  fi
+  print_stats "Phase 4:$name start (j=$TP_JOBS, lld_threads=$TP_LLD_THREADS)"
+  if ! LLD_THREADS="$TP_LLD_THREADS" run_nice make -C "$COMMON" O="$OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1 M="$D" -j"$TP_JOBS" modules \
+    KERNEL_SRC="$COMMON" KERNEL_ROOT="$COMMON" \
+    KBUILD_BUILD_USER=root KBUILD_BUILD_HOST=sanketrohilla \
+    CONFIG_ARCH_KHAJE=y KBUILD_EXTRA_SYMBOLS="$SYMS" \
+    NOSTDINC_FLAGS="-nostdinc -I$SOC/include -I$SOC/include/uapi$EI" \
+    KCFLAGS="-Wno-error -include $TPCONF $TP_UFLAGS $defs" $vars > "$LOGDIR/$name.log" 2>&1; then
+    echo "ERROR: techpack '$name' build failed; tail of $LOGDIR/$name.log:" >&2
+    tail -n 120 "$LOGDIR/$name.log" >&2 || true
+    exit 1
+  fi
+  [ -f "$D/Module.symvers" ] && cp "$D/Module.symvers" "$LOGDIR/$name.symvers" && addsym "$LOGDIR/$name.symvers"
+  find "$D" -name '*.ko' -exec cp -f {} "$TPMODS/" \;
+  if [ "$name" = "wlan" ] && [ -f "$TPMODS/wlan.ko" ]; then
+    mv -f "$TPMODS/wlan.ko" "$TPMODS/qca_cld3_wlan.ko"
+  fi
+  echo "  built $name: $(find "$D" -name '*.ko' | wc -l) .ko"
+  find "$D" -type f \( -name '*.o' -o -name '*.a' -o -name '.*.cmd' -o -name '*.mod' -o -name '*.mod.c' \) -delete
+  print_stats "Phase 4:$name end"
+done
+
+echo "=== Phase 5: Gate 2 (0 brk #0x55, 0 pointer warnings, exact vermagic) ==="
+grep -rnE "incompatible-function-pointer-types|ERROR: modpost" "$LOGDIR"/*.log && exit 1 || true
+for k in "$PAYLOAD"/*.ko "$TPMODS"/*.ko; do
+  if llvm-objdump -d "$k" 2>/dev/null | grep -qE "brk\s+#0x55"; then
+    echo "FAIL brk #0x55 in $k" >&2; exit 1
+  fi
+  vm=$(modinfo -F vermagic "$k")
+  case "$vm" in
+    "$KREL"\ *) ;;
+    *) echo "FAIL vermagic in $k: $vm" >&2; exit 1 ;;
+  esac
+done
+
+echo "=== Phase 6: Stage 1 + Stage 2 + AnyKernel3 Packaging ($VAR_LABEL / $LTO_SUFFIX) ==="
+STAGE1_TAR="$WS_ROOT/stage1_modules.tar.gz"
+VDLKM_IMG="$WS_ROOT/vdlkm_tapas.img"
+STRIP_BIN="$(command -v llvm-strip)"
+MKFS_EROFS="$(command -v mkfs.erofs)"
+FSCK_EROFS="$(command -v fsck.erofs)"
+
+python3 "$SCRIPTS/build_stage1_ci.py" \
+  --kout "$OUT" --soc "$SOC" --payload "$PAYLOAD" --tpmods "$TPMODS" \
+  --qcom-mods "$WS_ROOT/qcom-modules" --vendor-dir "$VENDOR" \
+  --assets "$ASSETS" --strip "$STRIP_BIN" --check-modules "$SCRIPTS/check_modules.py" \
+  --out-tar "$STAGE1_TAR"
+
+python3 "$SCRIPTS/build_vendor_dlkm_ci.py" \
+  --kout "$OUT" --soc "$SOC" --payload "$PAYLOAD" --tpmods "$TPMODS" \
+  --qcom-mods "$WS_ROOT/qcom-modules" --vendor-dir "$VENDOR" \
+  --assets "$ASSETS" --strip "$STRIP_BIN" --check-modules "$SCRIPTS/check_modules.py" \
+  --mkfs-erofs "$MKFS_EROFS" --fsck-erofs "$FSCK_EROFS" \
+  --out-img "$VDLKM_IMG"
+
+AK3_WORK="$WS_ROOT/ak3_work"
+rm -rf "$AK3_WORK"
+cp -a "$AK3_TPL" "$AK3_WORK"
+rm -rf "$AK3_WORK/boot-files"
+cp -f "$OUT/arch/arm64/boot/Image" "$AK3_WORK/Image"
+cp -f "$STAGE1_TAR" "$AK3_WORK/stage1_modules.tar.gz"
+cp -f "$VDLKM_IMG" "$AK3_WORK/vdlkm_tapas.img"
+
+VER_TAG=""
+ZIP_NAME="AnyKernel3-6.18.67-tapas-topaz-${VAR_LABEL}-${LTO_SUFFIX}.zip"
+
+sed -i "s/^kernel\.string=.*/kernel.string=${KREL} (${VAR_LABEL}\/${LTO_SUFFIX}) by sanketrohilla/" "$AK3_WORK/anykernel.sh"
+cat > "$AK3_WORK/banner" <<EOF
+========================================
+  ${KREL} Universal AK3
+  Variant : ${VAR_LABEL} (${LTO_SUFFIX})
+  Devices : tapas / topaz (SM6225)
+  Android : 13 - 18+ (Stage1 + DLKM)
+  Guard   : Baseband-Guard + BBR + MGLRU
+========================================
+EOF
+
+(cd "$AK3_WORK" && zip -r9 "$OUT_DIR/$ZIP_NAME" . -x '*.git*')
+(cd "$OUT_DIR" && sha256sum "$ZIP_NAME" > SHA256SUMS && cat SHA256SUMS)
+echo "=== DONE: $OUT_DIR/$ZIP_NAME ==="

@@ -1,0 +1,170 @@
+# Manual Full Clang LTO dual-variant build workflow (tapas/topaz 6.18.67 LTS)
+name: Build 6.18.67 tapas/topaz Kernel (Full Clang LTO)
+
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: "Kernel root variant to build (both runs BakaSU + NoKSU in parallel)"
+        required: true
+        default: "both"
+        type: choice
+        options:
+          - both
+          - bakasu
+          - noksu
+      lto_mode:
+        description: "Clang LTO mode (full = CONFIG_LTO_CLANG_FULL, thin = CONFIG_LTO_CLANG_THIN)"
+        required: true
+        default: "full"
+        type: choice
+        options:
+          - full
+          - thin
+      localversion:
+        description: "Kernel LOCALVERSION suffix (-android17-8-gauto resolves -android17-8-g<12hex>)"
+        required: true
+        default: "-android17-8-gauto"
+        type: string
+
+jobs:
+  prepare-matrix:
+    runs-on: ubuntu-24.04
+    outputs:
+      variants: ${{ steps.set-matrix.outputs.variants }}
+    steps:
+      - name: Select build variant matrix
+        id: set-matrix
+        run: |
+          if [ "${{ inputs.variant }}" = "both" ]; then
+            echo 'variants=["bakasu","noksu"]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'variants=["${{ inputs.variant }}"]' >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: prepare-matrix
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJson(needs.prepare-matrix.outputs.variants) }}
+
+    steps:
+      - name: Free runner disk space (~30 GB), add 16 GB swap & OOM-protect runner agent
+        run: |
+          df -h / /mnt || df -h
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/share/swift || true
+          sudo swapoff -a || true
+          sudo fallocate -l 16G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+          sudo sysctl -w vm.swappiness=60
+          for pid in $(pgrep -f "Runner\.(Listener|Worker)" || true); do
+            echo -1000 | sudo tee "/proc/$pid/oom_score_adj" >/dev/null || true
+            echo "OOM-protected runner PID $pid: oom_score_adj=$(cat "/proc/$pid/oom_score_adj" 2>/dev/null || echo '?')"
+          done
+          free -h
+          df -h / /mnt || df -h
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential bc bison flex libelf-dev libssl-dev cpio lz4 zstd \
+            erofs-utils python3 git zip unzip curl rsync kmod ca-certificates xz-utils
+
+      - name: Checkout SanketRohilla/android_kernel_xiaomi_sm6225_6.18
+        uses: actions/checkout@v4
+        with:
+          path: ws
+
+      - name: Restore AOSP Clang r584948c & kernel-build-tools cache
+        id: restore-prebuilts
+        uses: actions/cache/restore@v4
+        with:
+          path: prebuilts
+          key: tapas-618-prebuilts-r584948c-kbt2026-${{ runner.os }}-v1
+
+      - name: Fetch AOSP Clang r584948c, GNU Make 4.3, and kernel-build-tools (pahole v1.27 / mkfs.erofs 1.8.3)
+        run: |
+          mkdir -p prebuilts
+
+          # 1. AOSP Clang r584948c (Clang 22.0.1 + LLD 22.0.1) on branch main-kernel-2026
+          if [ ! -x "$PWD/prebuilts/clang-repo/clang-r584948c/bin/clang" ] || [ ! -x "$PWD/prebuilts/clang-repo/clang-r584948c/bin/ld.lld" ]; then
+            rm -rf "$PWD/prebuilts/clang-repo"
+            git clone --depth=1 --branch main-kernel-2026 --filter=blob:none --sparse \
+              https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86 \
+              "$PWD/prebuilts/clang-repo"
+            git -C "$PWD/prebuilts/clang-repo" sparse-checkout set --cone clang-r584948c
+          fi
+
+          # 2. AOSP kernel-build-tools (pahole v1.27, mkfs.erofs 1.8.3, fsck.erofs, avbtool)
+          if [ ! -x "$PWD/prebuilts/kbt/linux_musl-x86/bin/pahole" ] || [ ! -x "$PWD/prebuilts/kbt/linux_musl-x86/bin/mkfs.erofs" ]; then
+            rm -rf "$PWD/prebuilts/kbt"
+            git clone --depth=1 --branch main-kernel-2026 --filter=blob:none --sparse \
+              https://android.googlesource.com/kernel/prebuilts/build-tools \
+              "$PWD/prebuilts/kbt"
+            git -C "$PWD/prebuilts/kbt" sparse-checkout set --cone linux_musl-x86
+          fi
+
+          # 3. Verify GNU Make 4.3 (ubuntu-24.04 ships 4.3; build fallback if needed)
+          mkdir -p "$PWD/prebuilts/make43/bin"
+          if [ ! -x "$PWD/prebuilts/make43/bin/make" ]; then
+            if make --version | head -n1 | grep -q "GNU Make 4.3"; then
+              ln -sf "$(command -v make)" "$PWD/prebuilts/make43/bin/make"
+            else
+              (
+                cd "$PWD/prebuilts"
+                curl -sSL https://ftp.gnu.org/gnu/make/make-4.3.tar.gz | tar -xz
+                cd make-4.3 && ./configure --prefix="$PWD/../make43" && make -j"$(nproc)" && make install
+              )
+            fi
+          fi
+
+          # 4. Export toolchain bin/ paths to GITHUB_PATH and verify binaries
+          MAKE43_BIN="$PWD/prebuilts/make43/bin"
+          CLANG_BIN="$PWD/prebuilts/clang-repo/clang-r584948c/bin"
+          KBUILD_TOOLS_BIN="$PWD/prebuilts/kbt/linux_musl-x86/bin"
+          echo "$MAKE43_BIN" >> "$GITHUB_PATH"
+          echo "$CLANG_BIN" >> "$GITHUB_PATH"
+          echo "$KBUILD_TOOLS_BIN" >> "$GITHUB_PATH"
+
+          export PATH="$MAKE43_BIN:$CLANG_BIN:$KBUILD_TOOLS_BIN:$PATH"
+          which clang ld.lld make pahole mkfs.erofs
+          CLANG_VER=$(clang --version | head -n 2)
+          echo "$CLANG_VER"
+          echo "$CLANG_VER" | grep -q "Android"
+          echo "$CLANG_VER" | grep -q "r584948c"
+          ld.lld --version | head -n 1
+
+      - name: Save AOSP Clang r584948c & kernel-build-tools cache (persists even if build fails)
+        if: steps.restore-prebuilts.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: prebuilts
+          key: ${{ steps.restore-prebuilts.outputs.cache-primary-key }}
+
+      - name: Build Full LTO (-O2) Kernel, OOT Modules & Universal AnyKernel3 Zip (${{ matrix.variant }})
+        env:
+          VARIANT: ${{ matrix.variant }}
+          LTO_MODE: ${{ inputs.lto_mode }}
+          LOCALVERSION: ${{ inputs.localversion }}
+        run: |
+          chmod +x ws/ci/scripts/build_all_ci.sh
+          WS_ROOT="$PWD/ws" \
+          CI_ROOT="$PWD/ws/ci" \
+          CLANG_BIN="$PWD/prebuilts/clang-repo/clang-r584948c/bin" \
+          KBUILD_TOOLS_BIN="$PWD/prebuilts/kbt/linux_musl-x86/bin" \
+          MAKE43_BIN="$PWD/prebuilts/make43/bin" \
+          ws/ci/scripts/build_all_ci.sh
+
+      - name: Upload AnyKernel3 artifact & SHA256SUMS (Artifacts Only — No Release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: tapas-topaz-6.18.67-${{ matrix.variant }}-${{ inputs.lto_mode }}lto
+          path: |
+            ws/out-release/*.zip
+            ws/out-release/SHA256SUMS
+          retention-days: 30

@@ -36,3 +36,15 @@ modules.builtin*
 *.deb
 *.tar.zst
 *.zip
+
+# CI build dirs & prebuilts
+.tmp_versions/
+.module-common.o
+SHA256SUMS
+out-release/
+payload_mods/
+tpmods/
+ak3_work/
+prebuilts/
+*~
+*.swp
