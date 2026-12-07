@@ -1,0 +1,3514 @@
+{
+ "arch/arm64/gunyah/gh_arm_drv": {
+  "name": "arch/arm64/gunyah/gh_arm_drv",
+  "out": "gh_arm_drv.ko",
+  "config": "CONFIG_GH_ARM64_DRV",
+  "srcs": [
+   "arch/arm64/gunyah/gh_arm.c",
+   "arch/arm64/gunyah/irq.c",
+   "arch/arm64/gunyah/reset.c",
+   "arch/arm64/gunyah/reset.h"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/base/regmap/qti-regmap-debugfs": {
+  "name": "drivers/base/regmap/qti-regmap-debugfs",
+  "out": "qti-regmap-debugfs.ko",
+  "config": "CONFIG_REGMAP_QTI_DEBUGFS",
+  "srcs": [
+   "drivers/base/regmap/qti-regmap-debugfs.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/clk/qcom/clk-dummy": {
+  "name": "drivers/clk/qcom/clk-dummy",
+  "out": "clk-dummy.ko",
+  "config": "CONFIG_COMMON_CLK_QCOM",
+  "srcs": [
+   "drivers/clk/qcom/clk-debug.h",
+   "drivers/clk/qcom/clk-dummy.c",
+   "drivers/clk/qcom/common.h"
+  ],
+  "deps": [
+   "drivers/clk/qcom/clk-qcom",
+   "drivers/clk/qcom/gdsc-regulator",
+   "drivers/regulator/debug-regulator",
+   "drivers/regulator/proxy-consumer",
+   "drivers/soc/qcom/crm-v2",
+   "kernel/trace/qcom_ipc_logging",
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/clk/qcom/clk-qcom": {
+  "name": "drivers/clk/qcom/clk-qcom",
+  "out": "clk-qcom.ko",
+  "config": "CONFIG_COMMON_CLK_QCOM",
+  "srcs": [
+   "drivers/clk/qcom/clk-alpha-pll.c",
+   "drivers/clk/qcom/clk-alpha-pll.h",
+   "drivers/clk/qcom/clk-branch.c",
+   "drivers/clk/qcom/clk-branch.h",
+   "drivers/clk/qcom/clk-debug.c",
+   "drivers/clk/qcom/clk-debug.h",
+   "drivers/clk/qcom/clk-hfpll.c",
+   "drivers/clk/qcom/clk-hfpll.h",
+   "drivers/clk/qcom/clk-opp.c",
+   "drivers/clk/qcom/clk-opp.h",
+   "drivers/clk/qcom/clk-pll.c",
+   "drivers/clk/qcom/clk-pll.h",
+   "drivers/clk/qcom/clk-pm.c",
+   "drivers/clk/qcom/clk-pm.h",
+   "drivers/clk/qcom/clk-rcg.c",
+   "drivers/clk/qcom/clk-rcg.h",
+   "drivers/clk/qcom/clk-rcg2.c",
+   "drivers/clk/qcom/clk-regmap-divider.c",
+   "drivers/clk/qcom/clk-regmap-divider.h",
+   "drivers/clk/qcom/clk-regmap-mux-div.c",
+   "drivers/clk/qcom/clk-regmap-mux-div.h",
+   "drivers/clk/qcom/clk-regmap-mux.c",
+   "drivers/clk/qcom/clk-regmap-mux.h",
+   "drivers/clk/qcom/clk-regmap-phy-mux.c",
+   "drivers/clk/qcom/clk-regmap-phy-mux.h",
+   "drivers/clk/qcom/clk-regmap.c",
+   "drivers/clk/qcom/clk-regmap.h",
+   "drivers/clk/qcom/common.c",
+   "drivers/clk/qcom/common.h",
+   "drivers/clk/qcom/gdsc-debug.h",
+   "drivers/clk/qcom/gdsc.h",
+   "drivers/clk/qcom/reset.c",
+   "drivers/clk/qcom/reset.h",
+   "drivers/clk/qcom/trace.h",
+   "drivers/clk/qcom/vdd-class.c",
+   "drivers/clk/qcom/vdd-class.h",
+   "drivers/clk/qcom/vdd-level.h"
+  ],
+  "deps": [
+   "drivers/clk/qcom/gdsc-regulator",
+   "drivers/interconnect/icc-clk",
+   "drivers/regulator/debug-regulator",
+   "drivers/regulator/proxy-consumer",
+   "drivers/soc/qcom/crm-v2",
+   "kernel/trace/qcom_ipc_logging",
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {
+   "CONFIG_KRAIT_CLOCKS": {
+    "true": [
+     "drivers/clk/qcom/clk-krait.c",
+     "drivers/clk/qcom/clk-krait.h"
+    ]
+   },
+   "CONFIG_QCOM_GDSC": {
+    "true": [
+     "drivers/clk/qcom/gdsc.c",
+     "drivers/clk/qcom/gdsc-debug.c"
+    ]
+   }
+  },
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/clk/qcom/clk-smd-rpm-tapas": {
+  "name": "drivers/clk/qcom/clk-smd-rpm-tapas",
+  "out": "clk-smd-rpm.ko",
+  "config": "CONFIG_TAPAS_CLK_SMD_RPM",
+  "srcs": [
+   "drivers/clk/qcom/clk-smd-rpm.c"
+  ],
+  "deps": [
+   "drivers/rpmsg/rpm-smd-tapas"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/clk/qcom/debugcc-khaje": {
+  "name": "drivers/clk/qcom/debugcc-khaje",
+  "out": "debugcc-khaje.ko",
+  "config": "CONFIG_SM_DEBUGCC_KHAJE",
+  "srcs": [
+   "drivers/clk/qcom/clk-debug.h",
+   "drivers/clk/qcom/common.h",
+   "drivers/clk/qcom/debugcc-khaje.c",
+   "drivers/clk/qcom/vdd-level-bengal.h"
+  ],
+  "deps": [
+   "drivers/clk/qcom/clk-dummy",
+   "drivers/clk/qcom/clk-qcom",
+   "drivers/clk/qcom/gdsc-regulator",
+   "drivers/regulator/debug-regulator",
+   "drivers/regulator/proxy-consumer",
+   "drivers/soc/qcom/crm-v2",
+   "kernel/trace/qcom_ipc_logging",
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/clk/qcom/dispcc-khaje": {
+  "name": "drivers/clk/qcom/dispcc-khaje",
+  "out": "dispcc-khaje.ko",
+  "config": "CONFIG_SM_DISPCC_KHAJE",
+  "srcs": [
+   "drivers/clk/qcom/clk-alpha-pll.h",
+   "drivers/clk/qcom/clk-branch.h",
+   "drivers/clk/qcom/clk-pll.h",
+   "drivers/clk/qcom/clk-rcg.h",
+   "drivers/clk/qcom/clk-regmap-divider.h",
+   "drivers/clk/qcom/clk-regmap-mux.h",
+   "drivers/clk/qcom/clk-regmap.h",
+   "drivers/clk/qcom/common.h",
+   "drivers/clk/qcom/dispcc-khaje.c",
+   "drivers/clk/qcom/gdsc.h",
+   "drivers/clk/qcom/reset.h",
+   "drivers/clk/qcom/vdd-class.h",
+   "drivers/clk/qcom/vdd-level.h",
+   "drivers/clk/qcom/vdd-level-bengal.h"
+  ],
+  "deps": [
+   "drivers/clk/qcom/clk-qcom",
+   "drivers/clk/qcom/gdsc-regulator",
+   "drivers/regulator/debug-regulator",
+   "drivers/regulator/proxy-consumer",
+   "drivers/soc/qcom/crm-v2",
+   "kernel/trace/qcom_ipc_logging",
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/clk/qcom/gcc-khaje": {
+  "name": "drivers/clk/qcom/gcc-khaje",
+  "out": "gcc-khaje.ko",
+  "config": "CONFIG_SM_GCC_KHAJE",
+  "srcs": [
+   "drivers/clk/qcom/clk-alpha-pll.h",
+   "drivers/clk/qcom/clk-branch.h",
+   "drivers/clk/qcom/clk-pll.h",
+   "drivers/clk/qcom/clk-rcg.h",
+   "drivers/clk/qcom/clk-regmap-divider.h",
+   "drivers/clk/qcom/clk-regmap-mux.h",
+   "drivers/clk/qcom/clk-regmap.h",
+   "drivers/clk/qcom/common.h",
+   "drivers/clk/qcom/gcc-khaje.c",
+   "drivers/clk/qcom/reset.h",
+   "drivers/clk/qcom/vdd-class.h",
+   "drivers/clk/qcom/vdd-level.h",
+   "drivers/clk/qcom/vdd-level-bengal.h"
+  ],
+  "deps": [
+   "drivers/clk/qcom/clk-qcom",
+   "drivers/clk/qcom/gdsc-regulator",
+   "drivers/regulator/debug-regulator",
+   "drivers/regulator/proxy-consumer",
+   "drivers/soc/qcom/crm-v2",
+   "kernel/trace/qcom_ipc_logging",
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/clk/qcom/gdsc-regulator": {
+  "name": "drivers/clk/qcom/gdsc-regulator",
+  "out": "gdsc-regulator.ko",
+  "config": "CONFIG_QCOM_GDSC_REGULATOR",
+  "srcs": [
+   "drivers/clk/qcom/gdsc-debug.h",
+   "drivers/clk/qcom/gdsc-regulator.c",
+   "drivers/clk/qcom/trace-gdsc.h"
+  ],
+  "deps": [
+   "drivers/regulator/debug-regulator",
+   "drivers/regulator/proxy-consumer"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/clk/qcom/gpucc-khaje": {
+  "name": "drivers/clk/qcom/gpucc-khaje",
+  "out": "gpucc-khaje.ko",
+  "config": "CONFIG_SM_GPUCC_KHAJE",
+  "srcs": [
+   "drivers/clk/qcom/clk-alpha-pll.h",
+   "drivers/clk/qcom/clk-branch.h",
+   "drivers/clk/qcom/clk-pll.h",
+   "drivers/clk/qcom/clk-rcg.h",
+   "drivers/clk/qcom/clk-regmap-divider.h",
+   "drivers/clk/qcom/clk-regmap-mux.h",
+   "drivers/clk/qcom/clk-regmap.h",
+   "drivers/clk/qcom/common.h",
+   "drivers/clk/qcom/gdsc.h",
+   "drivers/clk/qcom/gpucc-khaje.c",
+   "drivers/clk/qcom/reset.h",
+   "drivers/clk/qcom/vdd-class.h",
+   "drivers/clk/qcom/vdd-level.h",
+   "drivers/clk/qcom/vdd-level-bengal.h"
+  ],
+  "deps": [
+   "drivers/clk/qcom/clk-qcom",
+   "drivers/clk/qcom/gdsc-regulator",
+   "drivers/regulator/debug-regulator",
+   "drivers/regulator/proxy-consumer",
+   "drivers/soc/qcom/crm-v2",
+   "kernel/trace/qcom_ipc_logging",
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/cpufreq/qcom-cpufreq-hw": {
+  "name": "drivers/cpufreq/qcom-cpufreq-hw",
+  "out": "qcom-cpufreq-hw.ko",
+  "config": "CONFIG_ARM_QCOM_CPUFREQ_HW",
+  "srcs": [
+   "drivers/cpufreq/qcom-cpufreq-hw.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/cpuidle/governors/qcom_lpm": {
+  "name": "drivers/cpuidle/governors/qcom_lpm",
+  "out": "qcom_lpm.ko",
+  "config": "CONFIG_CPU_IDLE_GOV_QCOM_LPM",
+  "srcs": [
+   "drivers/cpuidle/governors/qcom-cluster-lpm.c",
+   "drivers/cpuidle/governors/qcom-lpm-sysfs.c",
+   "drivers/cpuidle/governors/qcom-lpm.c",
+   "drivers/cpuidle/governors/qcom-lpm.h",
+   "drivers/cpuidle/governors/trace-cluster-lpm.h",
+   "drivers/cpuidle/governors/trace-qcom-lpm.h"
+  ],
+  "deps": [
+   "drivers/soc/qcom/socinfo",
+   "drivers/soc/qcom/smem"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/dma-buf/heaps/deferred-free-helper": {
+  "name": "drivers/dma-buf/heaps/deferred-free-helper",
+  "out": "deferred-free-helper.ko",
+  "config": "CONFIG_QCOM_DMABUF_HEAPS_DEFERRED_FREE",
+  "srcs": [
+   "drivers/dma-buf/heaps/deferred-free-helper.c",
+   "drivers/dma-buf/heaps/deferred-free-helper.h"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/dma-buf/heaps/qcom_dma_heaps": {
+  "name": "drivers/dma-buf/heaps/qcom_dma_heaps",
+  "out": "qcom_dma_heaps.ko",
+  "config": "CONFIG_QCOM_DMABUF_HEAPS",
+  "srcs": [
+   "drivers/dma-buf/heaps/qcom_carveout_heap.h",
+   "drivers/dma-buf/heaps/qcom_cma_heap.h",
+   "drivers/dma-buf/heaps/qcom_dma_heap.c",
+   "drivers/dma-buf/heaps/qcom_dma_heap_priv.h",
+   "drivers/dma-buf/heaps/qcom_dt_parser.c",
+   "drivers/dma-buf/heaps/qcom_dt_parser.h",
+   "drivers/dma-buf/heaps/qcom_dynamic_page_pool.h",
+   "drivers/dma-buf/heaps/qcom_secure_system_heap.h",
+   "drivers/dma-buf/heaps/qcom_sg_ops.c",
+   "drivers/dma-buf/heaps/qcom_sg_ops.h",
+   "drivers/dma-buf/heaps/qcom_system_heap.h",
+   "drivers/dma-buf/heaps/qcom_system_movable_heap.h",
+   "drivers/dma-buf/heaps/deferred-free-helper.h",
+   "drivers/dma-buf/heaps/qcom_dma_trace.h",
+   "drivers/dma-buf/heaps/aizerofs/aizerofs_shrink.h",
+   "drivers/soc/qcom/mem_buf/mem-buf-dev.h"
+  ],
+  "deps": [
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv",
+   "drivers/dma-buf/heaps/deferred-free-helper",
+   "//vendor/oplus/kernel/mm:oplus_bsp_mm_osvelte",
+   "drivers/dma-buf/heaps/aizerofs"
+  ],
+  "conditional_srcs": {
+   "CONFIG_QCOM_DMABUF_HEAPS_SYSTEM": {
+    "true": [
+     "drivers/dma-buf/heaps/qcom_system_heap.c",
+     "drivers/dma-buf/heaps/qcom_dynamic_page_pool.c",
+     "drivers/dma-buf/heaps/qcom_dma_heap_secure_utils.h"
+    ]
+   },
+   "CONFIG_QCOM_DMABUF_HEAPS_SYSTEM_SECURE": {
+    "true": [
+     "drivers/dma-buf/heaps/qcom_secure_system_heap.c",
+     "drivers/dma-buf/heaps/qcom_dynamic_page_pool.c",
+     "drivers/dma-buf/heaps/qcom_dma_heap_secure_utils.c",
+     "drivers/dma-buf/heaps/qcom_dma_heap_secure_utils.h"
+    ]
+   },
+   "CONFIG_QCOM_DMABUF_HEAPS_CMA": {
+    "true": [
+     "drivers/dma-buf/heaps/qcom_cma_heap.c"
+    ]
+   },
+   "CONFIG_QCOM_DMABUF_HEAPS_CARVEOUT": {
+    "true": [
+     "drivers/dma-buf/heaps/qcom_carveout_heap.c",
+     "drivers/dma-buf/heaps/qcom_dma_heap_secure_utils.c",
+     "drivers/dma-buf/heaps/qcom_dma_heap_secure_utils.h"
+    ]
+   },
+   "CONFIG_QCOM_DMABUF_HEAPS_UBWCP": {
+    "true": [
+     "drivers/dma-buf/heaps/qcom_ubwcp_heap.c"
+    ]
+   },
+   "CONFIG_QCOM_DMABUF_HEAPS_TVM_CARVEOUT": {
+    "true": [
+     "drivers/dma-buf/heaps/qcom_tvm_carveout_heap.c"
+    ]
+   },
+   "CONFIG_QCOM_DMABUF_HEAPS_SYSTEM_MOVABLE": {
+    "true": [
+     "drivers/dma-buf/heaps/qcom_system_movable_heap.c"
+    ]
+   },
+   "CONFIG_OPLUS_FEATURE_MM_BOOSTPOOL": {
+    "true": [
+     "drivers/dma-buf/heaps/mm_boost_pool/oplus_boost_pool.c",
+     "drivers/dma-buf/heaps/mm_boost_pool/oplus_boost_pool.h",
+     "drivers/dma-buf/heaps/mm_boost_pool/trace_dma_buf.h"
+    ]
+   },
+   "CONFIG_OPLUS_FEATURE_MM_TA_CMA_RSV": {
+    "true": [
+     "drivers/dma-buf/heaps/mm_boost_pool/oplus_mm_cma_rsv.h"
+    ]
+   }
+  },
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/dma/qcom/bam_dma": {
+  "name": "drivers/dma/qcom/bam_dma",
+  "out": "bam_dma.ko",
+  "config": "CONFIG_QCOM_BAM_DMA",
+  "srcs": [
+   "drivers/dma/qcom/bam_dma.c",
+   "drivers/dma/qcom/bam_dma_trace.h"
+  ],
+  "deps": [
+   "kernel/trace/qcom_ipc_logging",
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/dma/qcom/msm_gpi": {
+  "name": "drivers/dma/qcom/msm_gpi",
+  "out": "msm_gpi.ko",
+  "config": "CONFIG_MSM_GPI_DMA",
+  "srcs": [
+   "drivers/dma/qcom/msm_gpi.c",
+   "drivers/dma/qcom/msm_gpi_mmio.h"
+  ],
+  "deps": [
+   "kernel/trace/qcom_ipc_logging",
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/firmware/qcom/qcom-scm": {
+  "name": "drivers/firmware/qcom/qcom-scm",
+  "out": "qcom-scm.ko",
+  "config": "CONFIG_QCOM_SCM",
+  "srcs": [
+   "drivers/firmware/qcom/qcom_scm-legacy.c",
+   "drivers/firmware/qcom/qcom_scm-smc.c",
+   "drivers/firmware/qcom/qcom_scm.c",
+   "drivers/firmware/qcom/qcom_tzmem.h",
+   "drivers/firmware/qcom/qcom_scm.h",
+   "drivers/firmware/qcom/qtee_shmbridge_internal.h",
+   "drivers/firmware/qcom/lcp-ppddr-internal.h",
+   "drivers/firmware/qcom/qcom_tzmem.c"
+  ],
+  "deps": [
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/soc/qcom/hab/msm_hab"
+  ],
+  "conditional_srcs": {
+   "CONFIG_QTEE_SHM_BRIDGE": {
+    "true": [
+     "drivers/firmware/qcom/qtee_shmbridge.c"
+    ]
+   },
+   "CONFIG_MSM_HAB": {
+    "true": [
+     "drivers/firmware/qcom/qcom_scm_hab.c"
+    ]
+   }
+  },
+  "includes": [
+   "include/linux"
+  ],
+  "local_defines": [],
+  "copts": [],
+  "extra": [
+   "hdrs"
+  ]
+ },
+ "drivers/hwspinlock/qcom_hwspinlock": {
+  "name": "drivers/hwspinlock/qcom_hwspinlock",
+  "out": "qcom_hwspinlock.ko",
+  "config": "CONFIG_HWSPINLOCK_QCOM",
+  "srcs": [
+   "drivers/hwspinlock/qcom_hwspinlock.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/i2c/busses/i2c-msm-geni": {
+  "name": "drivers/i2c/busses/i2c-msm-geni",
+  "out": "i2c-msm-geni.ko",
+  "config": "CONFIG_I2C_MSM_GENI",
+  "srcs": [
+   "drivers/i2c/busses/i2c-msm-geni.c",
+   "drivers/i2c/busses/i2c-qup-trace.h"
+  ],
+  "deps": [
+   "drivers/dma/qcom/msm_gpi",
+   "kernel/trace/qcom_ipc_logging",
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [
+   "OPLUS_FEATURE_CHG_BASIC"
+  ],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/input/misc/qpnp-power-on": {
+  "name": "drivers/input/misc/qpnp-power-on",
+  "out": "qpnp-power-on.ko",
+  "config": "CONFIG_INPUT_QPNP_POWER_ON",
+  "srcs": [
+   "drivers/input/misc/qpnp-power-on.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/interconnect/icc-clk": {
+  "name": "drivers/interconnect/icc-clk",
+  "out": "icc-clk.ko",
+  "config": "CONFIG_INTERCONNECT_CLK",
+  "srcs": [
+   "drivers/interconnect/icc-clk.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/interconnect/qcom/icc-debug": {
+  "name": "drivers/interconnect/qcom/icc-debug",
+  "out": "icc-debug.ko",
+  "config": "CONFIG_INTERCONNECT_QCOM_DEBUG",
+  "srcs": [
+   "drivers/interconnect/qcom/icc-debug.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/interconnect/qcom/icc-rpm-tapas": {
+  "name": "drivers/interconnect/qcom/icc-rpm-tapas",
+  "out": "icc-rpm.ko",
+  "config": "CONFIG_TAPAS_BENGAL_ICC_RPM",
+  "srcs": [
+   "drivers/interconnect/qcom/icc-rpm.c",
+   "drivers/interconnect/qcom/icc-rpm.h"
+  ],
+  "deps": [
+   "drivers/rpmsg/rpm-smd-tapas",
+   "drivers/interconnect/qcom/qnoc-qos-rpm-tapas"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/interconnect/qcom/qnoc-bengal-tapas": {
+  "name": "drivers/interconnect/qcom/qnoc-bengal-tapas",
+  "out": "qnoc-bengal.ko",
+  "config": "CONFIG_TAPAS_BENGAL_INTERCONNECT",
+  "srcs": [
+   "drivers/interconnect/qcom/bengal.c",
+   "drivers/interconnect/qcom/rpm-ids.h",
+   "include/dt-bindings/interconnect/qcom,bengal.h"
+  ],
+  "deps": [
+   "drivers/clk/qcom/clk-smd-rpm-tapas",
+   "drivers/interconnect/qcom/icc-rpm-tapas",
+   "drivers/interconnect/qcom/qnoc-qos-rpm-tapas"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/interconnect/qcom/qnoc-qos-rpm-tapas": {
+  "name": "drivers/interconnect/qcom/qnoc-qos-rpm-tapas",
+  "out": "qnoc-qos-rpm.ko",
+  "config": "CONFIG_TAPAS_BENGAL_QOS_RPM",
+  "srcs": [
+   "drivers/interconnect/qcom/qnoc-qos-rpm.c",
+   "drivers/interconnect/qcom/qnoc-qos-rpm.h"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/iommu/arm/arm-smmu/arm_smmu": {
+  "name": "drivers/iommu/arm/arm-smmu/arm_smmu",
+  "out": "arm_smmu.ko",
+  "config": "CONFIG_ARM_SMMU",
+  "srcs": [
+   "drivers/iommu/arm/arm-smmu/arm-smmu-impl.c",
+   "drivers/iommu/arm/arm-smmu/arm-smmu-nvidia.c",
+   "drivers/iommu/arm/arm-smmu/arm-smmu-trace.h",
+   "drivers/iommu/arm/arm-smmu/arm-smmu.c",
+   "drivers/iommu/arm/arm-smmu/arm-smmu.h",
+   "drivers/iommu/iommu-logger.h",
+   "drivers/iommu/qcom-dma-iommu-generic.h",
+   "drivers/iommu/qcom-io-pgtable-alloc.h"
+  ],
+  "deps": [
+   "drivers/iommu/iommu-logger",
+   "drivers/iommu/qcom_iommu_util",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {
+   "CONFIG_ARM_SMMU_QCOM": {
+    "true": [
+     "drivers/iommu/arm/arm-smmu/arm-smmu-qcom.c",
+     "drivers/iommu/arm/arm-smmu/arm-smmu-qcom-pm.c",
+     "drivers/iommu/arm/arm-smmu/arm-smmu-qcom.h"
+    ]
+   },
+   "CONFIG_ARM_SMMU_QCOM_DEBUG": {
+    "true": [
+     "drivers/iommu/arm/arm-smmu/arm-smmu-qcom-debug.c",
+     "drivers/iommu/arm/arm-smmu/arm-smmu-qcom.h"
+    ]
+   }
+  },
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/iommu/iommu-logger": {
+  "name": "drivers/iommu/iommu-logger",
+  "out": "iommu-logger.ko",
+  "config": "CONFIG_QTI_IOMMU_SUPPORT",
+  "srcs": [
+   "drivers/iommu/iommu-logger.c",
+   "drivers/iommu/iommu-logger.h"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/iommu/msm_dma_iommu_mapping": {
+  "name": "drivers/iommu/msm_dma_iommu_mapping",
+  "out": "msm_dma_iommu_mapping.ko",
+  "config": "CONFIG_QCOM_LAZY_MAPPING",
+  "srcs": [
+   "drivers/iommu/msm_dma_iommu_mapping.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/iommu/qcom_iommu_util": {
+  "name": "drivers/iommu/qcom_iommu_util",
+  "out": "qcom_iommu_util.ko",
+  "config": "CONFIG_QCOM_IOMMU_UTIL",
+  "srcs": [
+   "drivers/iommu/qcom-dma-iommu-generic.h",
+   "drivers/iommu/qcom-io-pgtable-alloc.h",
+   "drivers/iommu/qcom-iommu-util.c"
+  ],
+  "deps": [
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {
+   "CONFIG_IOMMU_IO_PGTABLE_FAST": {
+    "true": [
+     "drivers/iommu/qcom-dma-iommu-generic.c",
+     "drivers/iommu/io-pgtable-fast.c",
+     "drivers/iommu/dma-mapping-fast.c"
+    ]
+   },
+   "CONFIG_IOMMU_IO_PGTABLE_LPAE": {
+    "true": [
+     "drivers/iommu/qcom-io-pgtable-arm.c",
+     "drivers/iommu/qcom-io-pgtable-alloc.c"
+    ]
+   }
+  },
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/irqchip/qcom-mpm-khaje": {
+  "name": "drivers/irqchip/qcom-mpm-khaje",
+  "out": "qcom-mpm.ko",
+  "config": "CONFIG_TAPAS_QCOM_MPM",
+  "srcs": [
+   "drivers/irqchip/qcom-mpm.c",
+   "include/linux/msm_rtb.h",
+   "include/soc/qcom/mpm.h",
+   "include/trace/events/mpm.h"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/leds/leds-qti-flash": {
+  "name": "drivers/leds/leds-qti-flash",
+  "out": "leds-qti-flash.ko",
+  "config": "CONFIG_LEDS_QTI_FLASH",
+  "srcs": [
+   "drivers/leds/leds-qti-flash.c"
+  ],
+  "deps": [
+   "//vendor/oplus/kernel/charger/bazel:{target_variant}_oplus_chg_v2",
+   "drivers/soc/qcom/panel_event_notifier",
+   "drivers/soc/qcom/qti_pmic_glink",
+   "drivers/soc/qcom/pdr_interface",
+   "drivers/soc/qcom/qmi_helpers",
+   "drivers/remoteproc/rproc_qcom_common",
+   "drivers/rpmsg/qcom_smd",
+   "drivers/rpmsg/qcom_glink_smem",
+   "drivers/rpmsg/qcom_glink",
+   "kernel/trace/qcom_ipc_logging",
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/mfd/qcom-spmi-pmic": {
+  "name": "drivers/mfd/qcom-spmi-pmic",
+  "out": "qcom-spmi-pmic.ko",
+  "config": "CONFIG_MFD_SPMI_PMIC",
+  "srcs": [
+   "drivers/mfd/qcom-spmi-pmic.c"
+  ],
+  "deps": [
+   "drivers/base/regmap/qti-regmap-debugfs"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/mmc/host/cqhci": {
+  "name": "drivers/mmc/host/cqhci",
+  "out": "cqhci.ko",
+  "config": "CONFIG_MMC_CQHCI",
+  "srcs": [
+   "drivers/mmc/host/cqhci-core.c",
+   "drivers/mmc/host/cqhci-crypto.h",
+   "drivers/mmc/host/cqhci-crypto-qti.h",
+   "drivers/mmc/host/cqhci.h"
+  ],
+  "deps": [
+   "drivers/soc/qcom/qcom_ice"
+  ],
+  "conditional_srcs": {
+   "CONFIG_MMC_CRYPTO": {
+    "true": [
+     "drivers/mmc/host/cqhci-crypto.c"
+    ]
+   },
+   "CONFIG_MMC_CRYPTO_QTI": {
+    "true": [
+     "drivers/mmc/host/cqhci-crypto-qti.c"
+    ]
+   }
+  },
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/mmc/host/sdhci-msm": {
+  "name": "drivers/mmc/host/sdhci-msm",
+  "out": "sdhci-msm.ko",
+  "config": "CONFIG_MMC_SDHCI_MSM",
+  "srcs": [
+   "drivers/mmc/host/cqhci.h",
+   "drivers/mmc/host/sdhci-msm.c"
+  ],
+  "deps": [
+   "drivers/soc/qcom/qcom_ice",
+   "drivers/mmc/host/cqhci",
+   "drivers/pinctrl/qcom/pinctrl-msm",
+   "drivers/clk/qcom/clk-qcom",
+   "drivers/clk/qcom/gdsc-regulator",
+   "drivers/regulator/debug-regulator",
+   "drivers/regulator/proxy-consumer",
+   "drivers/soc/qcom/crm-v2",
+   "kernel/trace/qcom_ipc_logging",
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/nvmem/nvmem_qcom-spmi-sdam": {
+  "name": "drivers/nvmem/nvmem_qcom-spmi-sdam",
+  "out": "nvmem_qcom-spmi-sdam.ko",
+  "config": "CONFIG_NVMEM_SPMI_SDAM",
+  "srcs": [
+   "drivers/nvmem/qcom-spmi-sdam.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/nvmem/nvmem_qfprom": {
+  "name": "drivers/nvmem/nvmem_qfprom",
+  "out": "nvmem_qfprom.ko",
+  "config": "CONFIG_NVMEM_QCOM_QFPROM",
+  "srcs": [
+   "drivers/nvmem/qfprom.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/perf/qcom_llcc_pmu": {
+  "name": "drivers/perf/qcom_llcc_pmu",
+  "out": "qcom_llcc_pmu.ko",
+  "config": "CONFIG_QCOM_LLCC_PMU",
+  "srcs": [
+   "drivers/perf/qcom_llcc_pmu.c"
+  ],
+  "deps": [
+   "drivers/soc/qcom/cpu_phys_log_map"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/phy/qualcomm/phy-qcom-ufs": {
+  "name": "drivers/phy/qualcomm/phy-qcom-ufs",
+  "out": "phy-qcom-ufs.ko",
+  "config": "CONFIG_PHY_QCOM_UFS",
+  "srcs": [
+   "drivers/phy/qualcomm/phy-qcom-ufs-i.h",
+   "drivers/phy/qualcomm/phy-qcom-ufs.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/phy/qualcomm/phy-qcom-ufs-qmp-v4-khaje": {
+  "name": "drivers/phy/qualcomm/phy-qcom-ufs-qmp-v4-khaje",
+  "out": "phy-qcom-ufs-qmp-v4-khaje.ko",
+  "config": "CONFIG_PHY_QCOM_UFS_V4_KHAJE",
+  "srcs": [
+   "drivers/phy/qualcomm/phy-qcom-ufs-i.h",
+   "drivers/phy/qualcomm/phy-qcom-ufs-qmp-v4-khaje.c",
+   "drivers/phy/qualcomm/phy-qcom-ufs-qmp-v4-khaje.h"
+  ],
+  "deps": [
+   "drivers/phy/qualcomm/phy-qcom-ufs"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/phy/qualcomm/phy-qcom-ufs-qrbtc-sdm845": {
+  "name": "drivers/phy/qualcomm/phy-qcom-ufs-qrbtc-sdm845",
+  "out": "phy-qcom-ufs-qrbtc-sdm845.ko",
+  "config": "CONFIG_PHY_QCOM_UFS_QRBTC_SDM845",
+  "srcs": [
+   "drivers/phy/qualcomm/phy-qcom-ufs-i.h",
+   "drivers/phy/qualcomm/phy-qcom-ufs-qrbtc-sdm845.c",
+   "drivers/phy/qualcomm/phy-qcom-ufs-qrbtc-sdm845.h"
+  ],
+  "deps": [
+   "drivers/phy/qualcomm/phy-qcom-ufs"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/pinctrl/qcom/pinctrl-bengal": {
+  "name": "drivers/pinctrl/qcom/pinctrl-bengal",
+  "out": "pinctrl-bengal.ko",
+  "config": "CONFIG_PINCTRL_BENGAL",
+  "srcs": [
+   "drivers/pinctrl/qcom/pinctrl-msm.h",
+   "drivers/pinctrl/qcom/pinctrl-bengal.c"
+  ],
+  "deps": [
+   "drivers/pinctrl/qcom/pinctrl-msm",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/pinctrl/qcom/pinctrl-khaje": {
+  "name": "drivers/pinctrl/qcom/pinctrl-khaje",
+  "out": "pinctrl-khaje.ko",
+  "config": "CONFIG_PINCTRL_KHAJE",
+  "srcs": [
+   "drivers/pinctrl/qcom/pinctrl-msm.h",
+   "drivers/pinctrl/qcom/pinctrl-khaje.c"
+  ],
+  "deps": [
+   "drivers/pinctrl/qcom/pinctrl-msm",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/pinctrl/qcom/pinctrl-msm": {
+  "name": "drivers/pinctrl/qcom/pinctrl-msm",
+  "out": "pinctrl-msm.ko",
+  "config": "CONFIG_PINCTRL_MSM",
+  "srcs": [
+   "drivers/pinctrl/qcom/pinctrl-msm.c",
+   "drivers/pinctrl/qcom/pinctrl-msm.h"
+  ],
+  "deps": [
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/pinctrl/qcom/pinctrl-spmi-gpio": {
+  "name": "drivers/pinctrl/qcom/pinctrl-spmi-gpio",
+  "out": "pinctrl-spmi-gpio.ko",
+  "config": "CONFIG_PINCTRL_QCOM_SPMI_PMIC",
+  "srcs": [
+   "drivers/pinctrl/qcom/pinctrl-spmi-gpio.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/pinctrl/qcom/pinctrl-spmi-mpp": {
+  "name": "drivers/pinctrl/qcom/pinctrl-spmi-mpp",
+  "out": "pinctrl-spmi-mpp.ko",
+  "config": "CONFIG_PINCTRL_QCOM_SPMI_PMIC",
+  "srcs": [
+   "drivers/pinctrl/qcom/pinctrl-spmi-mpp.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/power/reset/qcom-dload-mode": {
+  "name": "drivers/power/reset/qcom-dload-mode",
+  "out": "qcom-dload-mode.ko",
+  "config": "CONFIG_POWER_RESET_QCOM_DOWNLOAD_MODE",
+  "srcs": [
+   "drivers/power/reset/qcom-dload-mode.c"
+  ],
+  "deps": [
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/power/reset/qcom-pon": {
+  "name": "drivers/power/reset/qcom-pon",
+  "out": "qcom-pon.ko",
+  "config": "CONFIG_POWER_RESET_QCOM_PON",
+  "srcs": [
+   "drivers/power/reset/qcom-pon.c"
+  ],
+  "deps": [
+   "drivers/power/reset/reboot-mode"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/power/reset/qcom-reboot-reason": {
+  "name": "drivers/power/reset/qcom-reboot-reason",
+  "out": "qcom-reboot-reason.ko",
+  "config": "CONFIG_POWER_RESET_QCOM_REBOOT_REASON",
+  "srcs": [
+   "drivers/power/reset/qcom-reboot-reason.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/power/reset/reboot-mode": {
+  "name": "drivers/power/reset/reboot-mode",
+  "out": "reboot-mode.ko",
+  "config": "CONFIG_REBOOT_MODE",
+  "srcs": [
+   "drivers/power/reset/reboot-mode.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/power/supply/bq2589x-tapas": {
+  "name": "drivers/power/supply/bq2589x-tapas",
+  "out": "bq2589x_charger.ko",
+  "config": "CONFIG_BQ2589X_CHARGER",
+  "srcs": [
+   "drivers/power/supply/nopmi/bq2589x_charger.c"
+  ],
+  "deps": [
+   "drivers/power/supply/qcom-pmic-voter-tapas",
+   "drivers/usb/typec/tcpc/tcpc-class-tapas"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/power/supply/ds28e16-tapas": {
+  "name": "drivers/power/supply/ds28e16-tapas",
+  "out": "batt-ds28e16.ko",
+  "config": "CONFIG_BATT_VERIFY_BY_DS28E16",
+  "srcs": [
+   "drivers/power/supply/battery_secret/ucl_sha3.c",
+   "drivers/power/supply/battery_secret/sha384_software.c",
+   "drivers/power/supply/battery_secret/ds28e16.c"
+  ],
+  "deps": [
+   "drivers/power/supply/onewire-gpio-tapas"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/power/supply/ln8000-tapas": {
+  "name": "drivers/power/supply/ln8000-tapas",
+  "out": "ln8000_charger.ko",
+  "config": "CONFIG_LN8000_CHARGER",
+  "srcs": [
+   "drivers/power/supply/nopmi/ln8000_charger.c"
+  ],
+  "deps": [
+   "drivers/power/supply/qcom-pmic-voter-tapas"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/power/supply/nopmi-chg-tapas": {
+  "name": "drivers/power/supply/nopmi-chg-tapas",
+  "out": "nopmi-chg.ko",
+  "config": "CONFIG_NOPMI_CHARGER",
+  "srcs": [
+   "drivers/power/supply/nopmi_chg.c",
+   "drivers/power/supply/nopmi_chg_jeita.c",
+   "drivers/power/supply/nopmi_chg_common.c"
+  ],
+  "deps": [
+   "drivers/power/supply/qcom-pmic-voter-tapas",
+   "drivers/power/supply/bq2589x-tapas",
+   "drivers/power/supply/sm5602-tapas",
+   "drivers/usb/typec/tcpc/tcpc-class-tapas"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/power/supply/onewire-gpio-tapas": {
+  "name": "drivers/power/supply/onewire-gpio-tapas",
+  "out": "onewire_gpio.ko",
+  "config": "CONFIG_ONEWIRE_GPIO",
+  "srcs": [
+   "drivers/power/supply/battery_secret/onewire_gpio.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/power/supply/pd-policy-tapas": {
+  "name": "drivers/power/supply/pd-policy-tapas",
+  "out": "pd_policy_manager.ko",
+  "config": "CONFIG_CHARGER_PD_POLICY",
+  "srcs": [
+   "drivers/power/supply/pd_policy_manager.c"
+  ],
+  "deps": [
+   "drivers/power/supply/nopmi-chg-tapas",
+   "drivers/power/supply/sc8551-tapas",
+   "drivers/usb/typec/tcpc/rt1711h-tapas"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/power/supply/qcom-pmic-voter-tapas": {
+  "name": "drivers/power/supply/qcom-pmic-voter-tapas",
+  "out": "qcom-pmic-voter.ko",
+  "config": "CONFIG_QCOM_PMIC_VOTER",
+  "srcs": [
+   "drivers/power/supply/nopmi/qcom-pmic-voter.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/power/supply/sc8551-tapas": {
+  "name": "drivers/power/supply/sc8551-tapas",
+  "out": "sc8551_charger.ko",
+  "config": "CONFIG_CHARGER_SC8551",
+  "srcs": [
+   "drivers/power/supply/nopmi/sc8551_charger.c"
+  ],
+  "deps": [
+   "drivers/power/supply/qcom-pmic-voter-tapas"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/power/supply/sm5602-tapas": {
+  "name": "drivers/power/supply/sm5602-tapas",
+  "out": "sm5602_fg.ko",
+  "config": "CONFIG_FG_SM5602",
+  "srcs": [
+   "drivers/power/supply/nopmi/sm5602_fg.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/regulator/debug-regulator": {
+  "name": "drivers/regulator/debug-regulator",
+  "out": "debug-regulator.ko",
+  "config": "CONFIG_REGULATOR_DEBUG_CONTROL",
+  "srcs": [
+   "drivers/regulator/debug-regulator.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/regulator/proxy-consumer": {
+  "name": "drivers/regulator/proxy-consumer",
+  "out": "proxy-consumer.ko",
+  "config": "CONFIG_REGULATOR_PROXY_CONSUMER",
+  "srcs": [
+   "drivers/regulator/proxy-consumer.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/regulator/refgen": {
+  "name": "drivers/regulator/refgen",
+  "out": "refgen.ko",
+  "config": "CONFIG_REGULATOR_REFGEN",
+  "srcs": [
+   "drivers/regulator/refgen.c"
+  ],
+  "deps": [
+   "drivers/regulator/debug-regulator",
+   "drivers/regulator/proxy-consumer"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/regulator/rpm-smd-regulator-tapas": {
+  "name": "drivers/regulator/rpm-smd-regulator-tapas",
+  "out": "rpm-smd-regulator.ko",
+  "config": "CONFIG_TAPAS_RPM_SMD_REGULATOR",
+  "srcs": [
+   "drivers/regulator/rpm-smd-regulator.c",
+   "include/linux/regulator/rpm-smd-regulator.h"
+  ],
+  "deps": [
+   "drivers/rpmsg/rpm-smd-tapas",
+   "drivers/regulator/proxy-consumer",
+   "drivers/regulator/debug-regulator"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/regulator/stub-regulator": {
+  "name": "drivers/regulator/stub-regulator",
+  "out": "stub-regulator.ko",
+  "config": "CONFIG_REGULATOR_STUB",
+  "srcs": [
+   "drivers/regulator/stub-regulator.c"
+  ],
+  "deps": [
+   "drivers/regulator/debug-regulator"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/remoteproc/qcom_pil_info": {
+  "name": "drivers/remoteproc/qcom_pil_info",
+  "out": "qcom_pil_info.ko",
+  "config": "CONFIG_QCOM_PIL_INFO",
+  "srcs": [
+   "drivers/remoteproc/qcom_pil_info.c",
+   "drivers/remoteproc/qcom_pil_info.h"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/remoteproc/qcom_q6v5": {
+  "name": "drivers/remoteproc/qcom_q6v5",
+  "out": "qcom_q6v5.ko",
+  "config": "CONFIG_QCOM_Q6V5_COMMON",
+  "srcs": [
+   "drivers/remoteproc/qcom_common.h",
+   "drivers/remoteproc/qcom_q6v5.c",
+   "drivers/remoteproc/qcom_q6v5.h"
+  ],
+  "deps": [
+   "drivers/remoteproc/qcom_sysmon",
+   "drivers/soc/qcom/qcom_aoss",
+   "drivers/soc/qcom/qmi_helpers",
+   "drivers/remoteproc/rproc_qcom_common",
+   "drivers/rpmsg/qcom_smd",
+   "drivers/rpmsg/qcom_glink_smem",
+   "drivers/rpmsg/qcom_glink",
+   "kernel/trace/qcom_ipc_logging",
+   "drivers/soc/qcom/smem",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv",
+   "//vendor/oplus/kernel/multimedia/feedback/bazel:oplus_mm_kevent_fb",
+   "//vendor/oplus/hardware/radio/mdmrst/bazel:oplus_mdmrst"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [
+   "-DCONFIG_OPLUS_FEATURE_MM_FEEDBACK",
+   "-DOPLUS_FEATURE_RECORD_MDMRST"
+  ],
+  "extra": []
+ },
+ "drivers/remoteproc/qcom_q6v5_pas": {
+  "name": "drivers/remoteproc/qcom_q6v5_pas",
+  "out": "qcom_q6v5_pas.ko",
+  "config": "CONFIG_QCOM_Q6V5_PAS",
+  "srcs": [
+   "drivers/remoteproc/qcom_common.h",
+   "drivers/remoteproc/qcom_pil_info.h",
+   "drivers/remoteproc/qcom_q6v5.h",
+   "drivers/remoteproc/qcom_q6v5_pas.c"
+  ],
+  "deps": [
+   "drivers/remoteproc/qcom_pil_info",
+   "drivers/soc/qcom/mdt_loader",
+   "drivers/soc/qcom/qcom_ramdump",
+   "drivers/remoteproc/qcom_q6v5",
+   "drivers/remoteproc/qcom_sysmon",
+   "drivers/soc/qcom/qcom_aoss",
+   "drivers/soc/qcom/qmi_helpers",
+   "drivers/remoteproc/rproc_qcom_common",
+   "drivers/rpmsg/qcom_smd",
+   "drivers/rpmsg/qcom_glink_smem",
+   "drivers/rpmsg/qcom_glink",
+   "kernel/trace/qcom_ipc_logging",
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/remoteproc/qcom_sysmon": {
+  "name": "drivers/remoteproc/qcom_sysmon",
+  "out": "qcom_sysmon.ko",
+  "config": "CONFIG_QCOM_SYSMON",
+  "srcs": [
+   "drivers/remoteproc/qcom_common.h",
+   "drivers/remoteproc/qcom_sysmon.c"
+  ],
+  "deps": [
+   "drivers/soc/qcom/qmi_helpers",
+   "drivers/remoteproc/rproc_qcom_common",
+   "drivers/rpmsg/qcom_smd",
+   "drivers/rpmsg/qcom_glink_smem",
+   "drivers/rpmsg/qcom_glink",
+   "kernel/trace/qcom_ipc_logging",
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/remoteproc/rproc_qcom_common": {
+  "name": "drivers/remoteproc/rproc_qcom_common",
+  "out": "rproc_qcom_common.ko",
+  "config": "CONFIG_QCOM_RPROC_COMMON",
+  "srcs": [
+   "drivers/remoteproc/qcom_common.c",
+   "drivers/remoteproc/qcom_common.h",
+   "drivers/remoteproc/qcom_tracepoints.c"
+  ],
+  "deps": [
+   "drivers/rpmsg/qcom_smd",
+   "drivers/rpmsg/qcom_glink_smem",
+   "drivers/rpmsg/qcom_glink",
+   "kernel/trace/qcom_ipc_logging",
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/rpmsg/qcom-glink-rpm-tapas": {
+  "name": "drivers/rpmsg/qcom-glink-rpm-tapas",
+  "out": "qcom_glink_rpm.ko",
+  "config": "CONFIG_TAPAS_GLINK_RPM",
+  "srcs": [
+   "drivers/rpmsg/qcom_glink_rpm.c",
+   "drivers/rpmsg/qcom_glink_native.h",
+   "drivers/rpmsg/rpmsg_internal.h"
+  ],
+  "deps": [
+   "drivers/rpmsg/qcom_glink"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/rpmsg/qcom_glink": {
+  "name": "drivers/rpmsg/qcom_glink",
+  "out": "qcom_glink.ko",
+  "config": "CONFIG_RPMSG_QCOM_GLINK",
+  "srcs": [
+   "drivers/rpmsg/qcom_glink_memshare.c",
+   "drivers/rpmsg/qcom_glink_native.c",
+   "drivers/rpmsg/qcom_glink_native.h",
+   "drivers/rpmsg/qcom_glink_ssr.c"
+  ],
+  "deps": [
+   "kernel/trace/qcom_ipc_logging",
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/rpmsg/qcom_glink_smem": {
+  "name": "drivers/rpmsg/qcom_glink_smem",
+  "out": "qcom_glink_smem.ko",
+  "config": "CONFIG_RPMSG_QCOM_GLINK_SMEM",
+  "srcs": [
+   "drivers/rpmsg/qcom_glink_native.h",
+   "drivers/rpmsg/qcom_glink_smem.c"
+  ],
+  "deps": [
+   "drivers/rpmsg/qcom_glink",
+   "kernel/trace/qcom_ipc_logging",
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/rpmsg/qcom_glink_spss": {
+  "name": "drivers/rpmsg/qcom_glink_spss",
+  "out": "qcom_glink_spss.ko",
+  "config": "CONFIG_RPMSG_QCOM_GLINK_SPSS",
+  "srcs": [
+   "drivers/rpmsg/qcom_glink_native.h",
+   "drivers/rpmsg/qcom_glink_spss.c"
+  ],
+  "deps": [
+   "drivers/rpmsg/qcom_glink",
+   "kernel/trace/qcom_ipc_logging",
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/rpmsg/qcom_smd": {
+  "name": "drivers/rpmsg/qcom_smd",
+  "out": "qcom_smd.ko",
+  "config": "CONFIG_RPMSG_QCOM_SMD",
+  "srcs": [
+   "drivers/rpmsg/qcom_smd.c"
+  ],
+  "deps": [
+   "drivers/soc/qcom/smem"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/rpmsg/rpm-smd-tapas": {
+  "name": "drivers/rpmsg/rpm-smd-tapas",
+  "out": "rpm-smd.ko",
+  "config": "CONFIG_TAPAS_RPM_SMD",
+  "srcs": [
+   "drivers/rpmsg/rpm-smd.c",
+   "include/soc/qcom/rpm-smd.h",
+   "include/soc/qcom/rpm-notifier.h",
+   "include/trace/events/trace_rpm_smd.h"
+  ],
+  "deps": [
+   "drivers/irqchip/qcom-mpm-khaje"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/slimbus/slim-qcom-ngd-ctrl": {
+  "name": "drivers/slimbus/slim-qcom-ngd-ctrl",
+  "out": "slim-qcom-ngd-ctrl.ko",
+  "config": "CONFIG_SLIM_QCOM_NGD_CTRL",
+  "srcs": [
+   "drivers/slimbus/qcom-ngd-ctrl.c",
+   "drivers/slimbus/slimbus.h",
+   "drivers/slimbus/trace.h"
+  ],
+  "deps": [
+   "drivers/slimbus/slimbus",
+   "drivers/soc/qcom/pdr_interface",
+   "drivers/soc/qcom/qmi_helpers",
+   "drivers/remoteproc/rproc_qcom_common",
+   "drivers/rpmsg/qcom_smd",
+   "drivers/rpmsg/qcom_glink_smem",
+   "drivers/rpmsg/qcom_glink",
+   "kernel/trace/qcom_ipc_logging",
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/slimbus/slimbus": {
+  "name": "drivers/slimbus/slimbus",
+  "out": "slimbus.ko",
+  "config": "CONFIG_SLIMBUS",
+  "srcs": [
+   "drivers/slimbus/core.c",
+   "drivers/slimbus/messaging.c",
+   "drivers/slimbus/sched.c",
+   "drivers/slimbus/slimbus.h",
+   "drivers/slimbus/stream.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/crm-v2": {
+  "name": "drivers/soc/qcom/crm-v2",
+  "out": "crm-v2.ko",
+  "config": "CONFIG_QCOM_CRM_V2",
+  "srcs": [
+   "drivers/soc/qcom/crm-v2.c",
+   "drivers/soc/qcom/trace-crm.h"
+  ],
+  "deps": [
+   "kernel/trace/qcom_ipc_logging",
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/dcc_v2": {
+  "name": "drivers/soc/qcom/dcc_v2",
+  "out": "dcc_v2.ko",
+  "config": "CONFIG_QCOM_DCC_V2",
+  "srcs": [
+   "drivers/soc/qcom/dcc_v2.c"
+  ],
+  "deps": [
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/dcvs/bwmon": {
+  "name": "drivers/soc/qcom/dcvs/bwmon",
+  "out": "bwmon.ko",
+  "config": "CONFIG_QCOM_BWMON",
+  "srcs": [
+   "drivers/soc/qcom/dcvs/bwmon.c",
+   "drivers/soc/qcom/dcvs/bwmon.h",
+   "drivers/soc/qcom/dcvs/trace-dcvs.h"
+  ],
+  "deps": [
+   "drivers/soc/qcom/socinfo",
+   "drivers/soc/qcom/dcvs/qcom-dcvs",
+   "drivers/soc/qcom/crm-v2",
+   "kernel/trace/qcom_ipc_logging",
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/dcvs/qcom-dcvs": {
+  "name": "drivers/soc/qcom/dcvs/qcom-dcvs",
+  "out": "qcom-dcvs.ko",
+  "config": "CONFIG_QCOM_DCVS",
+  "srcs": [
+   "drivers/soc/qcom/dcvs/dcvs.c",
+   "drivers/soc/qcom/dcvs/dcvs_epss.c",
+   "drivers/soc/qcom/dcvs/dcvs_icc.c",
+   "drivers/soc/qcom/dcvs/dcvs_private.h",
+   "drivers/soc/qcom/dcvs/trace-dcvs.c",
+   "drivers/soc/qcom/dcvs/trace-dcvs.h"
+  ],
+  "deps": [
+   "drivers/soc/qcom/crm-v2",
+   "kernel/trace/qcom_ipc_logging",
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/dcvs/qcom-pmu-lib": {
+  "name": "drivers/soc/qcom/dcvs/qcom-pmu-lib",
+  "out": "qcom-pmu-lib.ko",
+  "config": "CONFIG_QCOM_PMU_LIB",
+  "srcs": [
+   "drivers/soc/qcom/dcvs/pmu_lib.c"
+  ],
+  "deps": [
+   "drivers/perf/qcom_llcc_pmu",
+   "drivers/soc/qcom/cpu_phys_log_map",
+   "drivers/soc/qcom/dcvs/qcom_scmi_client"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/dcvs/qcom_scmi_client": {
+  "name": "drivers/soc/qcom/dcvs/qcom_scmi_client",
+  "out": "qcom_scmi_client.ko",
+  "config": "CONFIG_QTI_QCOM_SCMI_CLIENT",
+  "srcs": [
+   "drivers/soc/qcom/dcvs/qcom_scmi_client.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/debug_symbol": {
+  "name": "drivers/soc/qcom/debug_symbol",
+  "out": "debug_symbol.ko",
+  "config": "CONFIG_QCOM_DEBUG_SYMBOL",
+  "srcs": [
+   "drivers/soc/qcom/debug_symbol.c",
+   "drivers/soc/qcom/debug_symbol.h"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/eud": {
+  "name": "drivers/soc/qcom/eud",
+  "out": "eud.ko",
+  "config": "CONFIG_QCOM_EUD",
+  "srcs": [
+   "drivers/soc/qcom/eud.c"
+  ],
+  "deps": [
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/fsa4480_i2c": {
+  "name": "drivers/soc/qcom/fsa4480_i2c",
+  "out": "fsa4480_i2c.ko",
+  "config": "CONFIG_QCOM_FSA4480_I2C",
+  "srcs": [
+   "drivers/soc/qcom/fsa4480-i2c.c"
+  ],
+  "deps": [
+   "drivers/usb/typec/ucsi/ucsi_qti_glink",
+   "drivers/base/regmap/qti-regmap-debugfs",
+   "drivers/soc/qcom/qti_pmic_glink",
+   "drivers/soc/qcom/pdr_interface",
+   "drivers/soc/qcom/qmi_helpers",
+   "drivers/remoteproc/rproc_qcom_common",
+   "drivers/rpmsg/qcom_smd",
+   "drivers/rpmsg/qcom_glink_smem",
+   "drivers/rpmsg/qcom_glink",
+   "kernel/trace/qcom_ipc_logging",
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/glink_probe": {
+  "name": "drivers/soc/qcom/glink_probe",
+  "out": "glink_probe.ko",
+  "config": "CONFIG_QCOM_GLINK",
+  "srcs": [
+   "drivers/soc/qcom/glink_probe.c"
+  ],
+  "deps": [
+   "drivers/rpmsg/qcom_glink_smem",
+   "drivers/rpmsg/qcom_glink_spss",
+   "drivers/rpmsg/qcom_glink",
+   "drivers/remoteproc/rproc_qcom_common",
+   "kernel/trace/qcom_ipc_logging"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/mdt_loader": {
+  "name": "drivers/soc/qcom/mdt_loader",
+  "out": "mdt_loader.ko",
+  "config": "CONFIG_QCOM_MDT_LOADER",
+  "srcs": [
+   "drivers/soc/qcom/mdt_loader.c"
+  ],
+  "deps": [
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/mem-offline": {
+  "name": "drivers/soc/qcom/mem-offline",
+  "out": "mem-offline.ko",
+  "config": "CONFIG_QCOM_MEM_OFFLINE",
+  "srcs": [
+   "drivers/soc/qcom/mem-offline.c"
+  ],
+  "deps": [
+   "drivers/soc/qcom/qcom_aoss",
+   "kernel/trace/qcom_ipc_logging",
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/mem-prot": {
+  "name": "drivers/soc/qcom/mem-prot",
+  "out": "mem-prot.ko",
+  "config": "CONFIG_MEM_PROT",
+  "srcs": [
+   "drivers/soc/qcom/mem-prot.c",
+   "include/linux/mem-prot.h"
+  ],
+  "deps": [
+   "drivers/firmware/qcom/qcom-scm"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/mem_buf/mem_buf": {
+  "name": "drivers/soc/qcom/mem_buf/mem_buf",
+  "out": "mem_buf.ko",
+  "config": "CONFIG_QCOM_MEM_BUF",
+  "srcs": [
+   "drivers/soc/qcom/mem_buf/mem-buf-dev.h",
+   "drivers/soc/qcom/mem_buf/mem-buf-gh.h",
+   "drivers/soc/qcom/mem_buf/mem-buf-ids.h",
+   "drivers/soc/qcom/mem_buf/mem-buf.c",
+   "drivers/dma-buf/heaps/deferred-free-helper.h"
+  ],
+  "deps": [
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/mem_buf/mem_buf_msgq",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gunyah_loader",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {
+   "CONFIG_QCOM_MEM_BUF_GH": {
+    "true": [
+     "drivers/soc/qcom/mem_buf/mem-buf-gh.c",
+     "drivers/dma-buf/heaps/qcom_dma_heap_priv.h",
+     "drivers/dma-buf/heaps/qcom_sg_ops.h",
+     "drivers/soc/qcom/mem_buf/mem-buf-msgq.h",
+     "drivers/soc/qcom/mem_buf/trace-mem-buf.h"
+    ]
+   }
+  },
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/mem_buf/mem_buf_dev": {
+  "name": "drivers/soc/qcom/mem_buf/mem_buf_dev",
+  "out": "mem_buf_dev.ko",
+  "config": "CONFIG_QCOM_MEM_BUF_DEV",
+  "srcs": [
+   "drivers/soc/qcom/mem_buf/mem-buf-dev.c",
+   "drivers/soc/qcom/mem_buf/mem-buf-dev.h",
+   "drivers/soc/qcom/mem_buf/mem-buf-gh.h",
+   "drivers/soc/qcom/mem_buf/mem-buf-ids.c",
+   "drivers/soc/qcom/mem_buf/mem-buf-ids.h",
+   "drivers/soc/qcom/mem_buf/mem_buf_dma_buf.c",
+   "drivers/dma-buf/heaps/qcom_sg_ops.h",
+   "drivers/dma-buf/heaps/qcom_dma_heap_priv.h",
+   "drivers/dma-buf/heaps/deferred-free-helper.h"
+  ],
+  "deps": [
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_mem_notifier",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv",
+   "drivers/virt/gunyah/gh_rm_heap_manager"
+  ],
+  "conditional_srcs": {
+   "CONFIG_QCOM_MEM_BUF_DEV_GH": {
+    "true": [
+     "drivers/soc/qcom/mem_buf/mem-buf-dev-gh.c",
+     "drivers/soc/qcom/mem_buf/mem-buf-msgq.h",
+     "drivers/soc/qcom/mem_buf/trace-mem-buf.h"
+    ]
+   }
+  },
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/mem_buf/mem_buf_msgq": {
+  "name": "drivers/soc/qcom/mem_buf/mem_buf_msgq",
+  "out": "mem_buf_msgq.ko",
+  "config": "CONFIG_QCOM_MEM_BUF_MSGQ",
+  "srcs": [
+   "drivers/soc/qcom/mem_buf/mem-buf-msgq.c",
+   "drivers/soc/qcom/mem_buf/mem-buf-msgq.h",
+   "drivers/soc/qcom/mem_buf/trace-mem-buf.h"
+  ],
+  "deps": [
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/memory_dump_v2": {
+  "name": "drivers/soc/qcom/memory_dump_v2",
+  "out": "memory_dump_v2.ko",
+  "config": "CONFIG_QCOM_MEMORY_DUMP_V2",
+  "srcs": [
+   "drivers/soc/qcom/memory_dump_v2.c"
+  ],
+  "deps": [
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/minidump": {
+  "name": "drivers/soc/qcom/minidump",
+  "out": "minidump.ko",
+  "config": "CONFIG_QCOM_MINIDUMP",
+  "srcs": [
+   "drivers/soc/qcom/debug_symbol.h",
+   "drivers/soc/qcom/elf.h",
+   "drivers/soc/qcom/minidump_log.c",
+   "drivers/soc/qcom/minidump_memory.h",
+   "drivers/soc/qcom/minidump_private.h",
+   "drivers/soc/qcom/msm_minidump.c"
+  ],
+  "deps": [
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {
+   "CONFIG_QCOM_MINIDUMP_PANIC_MEMORY_INFO": {
+    "true": [
+     "drivers/soc/qcom/minidump_memory.c"
+    ]
+   },
+   "CONFIG_QCOM_MINIDUMP_SMEM": {
+    "true": [
+     "drivers/soc/qcom/minidump_smem.c"
+    ]
+   },
+   "CONFIG_QCOM_MINIDUMP_RM": {
+    "true": [
+     "drivers/soc/qcom/minidump_rm.c"
+    ]
+   }
+  },
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/msm_performance": {
+  "name": "drivers/soc/qcom/msm_performance",
+  "out": "msm_performance.ko",
+  "config": "CONFIG_MSM_PERFORMANCE",
+  "srcs": [
+   "drivers/soc/qcom/msm_performance.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/panel_event_notifier": {
+  "name": "drivers/soc/qcom/panel_event_notifier",
+  "out": "panel_event_notifier.ko",
+  "config": "CONFIG_QCOM_PANEL_EVENT_NOTIFIER",
+  "srcs": [
+   "drivers/soc/qcom/panel_event_notifier.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/pdr_interface": {
+  "name": "drivers/soc/qcom/pdr_interface",
+  "out": "pdr_interface.ko",
+  "config": "CONFIG_QCOM_PDR_HELPERS",
+  "srcs": [
+   "drivers/remoteproc/qcom_common.h",
+   "drivers/soc/qcom/pdr_interface.c",
+   "drivers/soc/qcom/pdr_internal.h"
+  ],
+  "deps": [
+   "drivers/soc/qcom/qmi_helpers",
+   "drivers/remoteproc/rproc_qcom_common",
+   "drivers/rpmsg/qcom_smd",
+   "drivers/rpmsg/qcom_glink_smem",
+   "drivers/rpmsg/qcom_glink",
+   "kernel/trace/qcom_ipc_logging",
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/soc/qcom/qcom_pdr_msg",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/qcom_aoss": {
+  "name": "drivers/soc/qcom/qcom_aoss",
+  "out": "qcom_aoss.ko",
+  "config": "CONFIG_QCOM_AOSS_QMP",
+  "srcs": [
+   "drivers/soc/qcom/qcom_aoss.c",
+   "drivers/soc/qcom/trace-aoss.h"
+  ],
+  "deps": [
+   "kernel/trace/qcom_ipc_logging",
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/qcom_cpu_vendor_hooks": {
+  "name": "drivers/soc/qcom/qcom_cpu_vendor_hooks",
+  "out": "qcom_cpu_vendor_hooks.ko",
+  "config": "CONFIG_QCOM_CPU_VENDOR_HOOKS",
+  "srcs": [
+   "drivers/soc/qcom/debug_symbol.h",
+   "drivers/soc/qcom/qcom_cpu_vendor_hooks.c"
+  ],
+  "deps": [
+   "drivers/soc/qcom/qcom_wdt_core",
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/qcom_ice": {
+  "name": "drivers/soc/qcom/qcom_ice",
+  "out": "qcom_ice.ko",
+  "config": "CONFIG_QCOM_INLINE_CRYPTO_ENGINE",
+  "srcs": [
+   "drivers/soc/qcom/ice.c"
+  ],
+  "deps": [
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/qcom_logbuf_vendor_hooks": {
+  "name": "drivers/soc/qcom/qcom_logbuf_vendor_hooks",
+  "out": "qcom_logbuf_vendor_hooks.ko",
+  "config": "CONFIG_QCOM_LOGBUF_VENDOR_HOOKS",
+  "srcs": [
+   "drivers/soc/qcom/debug_symbol.h",
+   "drivers/soc/qcom/qcom_logbuf_vendor_hooks.c"
+  ],
+  "deps": [
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/qcom_pd_mapper": {
+  "name": "drivers/soc/qcom/qcom_pd_mapper",
+  "out": "qcom_pd_mapper.ko",
+  "config": "CONFIG_QCOM_PD_MAPPER",
+  "srcs": [
+   "drivers/soc/qcom/pdr_internal.h",
+   "drivers/soc/qcom/qcom_pd_mapper.c"
+  ],
+  "deps": [
+   "drivers/soc/qcom/qcom_pdr_msg",
+   "drivers/soc/qcom/qmi_helpers"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/qcom_pdr_msg": {
+  "name": "drivers/soc/qcom/qcom_pdr_msg",
+  "out": "qcom_pdr_msg.ko",
+  "config": "CONFIG_QCOM_PDR_MSG",
+  "srcs": [
+   "drivers/soc/qcom/pdr_internal.h",
+   "drivers/soc/qcom/qcom_pdr_msg.c"
+  ],
+  "deps": [
+   "drivers/soc/qcom/qmi_helpers"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/qcom_ramdump": {
+  "name": "drivers/soc/qcom/qcom_ramdump",
+  "out": "qcom_ramdump.ko",
+  "config": "CONFIG_QCOM_RAMDUMP",
+  "srcs": [
+   "drivers/soc/qcom/qcom_ramdump.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/qcom_sdei": {
+  "name": "drivers/soc/qcom/qcom_sdei",
+  "out": "qcom_sdei.ko",
+  "config": "CONFIG_QCOM_SDEI",
+  "srcs": [
+   "drivers/soc/qcom/qcom_sdei.c"
+  ],
+  "deps": [
+   "drivers/soc/qcom/minidump"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/qcom_soc_wdt": {
+  "name": "drivers/soc/qcom/qcom_soc_wdt",
+  "out": "qcom_soc_wdt.ko",
+  "config": "CONFIG_QCOM_SOC_WATCHDOG",
+  "srcs": [
+   "drivers/soc/qcom/qcom_soc_wdt.c"
+  ],
+  "deps": [
+   "drivers/soc/qcom/qcom_wdt_core",
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/qcom_wdt_core": {
+  "name": "drivers/soc/qcom/qcom_wdt_core",
+  "out": "qcom_wdt_core.ko",
+  "config": "CONFIG_QCOM_WDT_CORE",
+  "srcs": [
+   "drivers/soc/qcom/qcom_wdt_core.c"
+  ],
+  "deps": [
+   "//vendor/oplus/kernel/boot:oplus_bsp_dfr_qcom_enhance_watchdog",
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/soc/qcom/qcom_sdei",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [
+   "CONFIG_OPLUS_FEATURE_QCOM_WATCHDOG_MODULE"
+  ],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/qfprom-sys": {
+  "name": "drivers/soc/qcom/qfprom-sys",
+  "out": "qfprom-sys.ko",
+  "config": "CONFIG_QCOM_QFPROM_SYS",
+  "srcs": [
+   "drivers/soc/qcom/qfprom-sys.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/qmi_helpers": {
+  "name": "drivers/soc/qcom/qmi_helpers",
+  "out": "qmi_helpers.ko",
+  "config": "CONFIG_QCOM_QMI_HELPERS",
+  "srcs": [
+   "drivers/soc/qcom/qmi_encdec.c",
+   "drivers/soc/qcom/qmi_interface.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/qti_pmic_glink": {
+  "name": "drivers/soc/qcom/qti_pmic_glink",
+  "out": "qti_pmic_glink.ko",
+  "config": "CONFIG_QTI_PMIC_GLINK",
+  "srcs": [
+   "drivers/soc/qcom/qti_pmic_glink.c"
+  ],
+  "deps": [
+   "drivers/soc/qcom/pdr_interface",
+   "drivers/soc/qcom/qmi_helpers",
+   "drivers/remoteproc/rproc_qcom_common",
+   "drivers/rpmsg/qcom_smd",
+   "drivers/rpmsg/qcom_glink_smem",
+   "drivers/rpmsg/qcom_glink",
+   "kernel/trace/qcom_ipc_logging",
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/rq_stats": {
+  "name": "drivers/soc/qcom/rq_stats",
+  "out": "rq_stats.ko",
+  "config": "CONFIG_QCOM_RUN_QUEUE_STATS",
+  "srcs": [
+   "drivers/soc/qcom/rq_stats.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/secure_buffer": {
+  "name": "drivers/soc/qcom/secure_buffer",
+  "out": "secure_buffer.ko",
+  "config": "CONFIG_QCOM_SECURE_BUFFER",
+  "srcs": [
+   "drivers/soc/qcom/secure_buffer.c",
+   "drivers/soc/qcom/trace_secure_buffer.h"
+  ],
+  "deps": [
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/smem": {
+  "name": "drivers/soc/qcom/smem",
+  "out": "smem.ko",
+  "config": "CONFIG_QCOM_SMEM",
+  "srcs": [
+   "drivers/soc/qcom/smem.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/smp2p": {
+  "name": "drivers/soc/qcom/smp2p",
+  "out": "smp2p.ko",
+  "config": "CONFIG_QCOM_SMP2P",
+  "srcs": [
+   "drivers/soc/qcom/smp2p.c",
+   "drivers/soc/qcom/trace_smp2p.h"
+  ],
+  "deps": [
+   "kernel/trace/qcom_ipc_logging",
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/smp2p_sleepstate": {
+  "name": "drivers/soc/qcom/smp2p_sleepstate",
+  "out": "smp2p_sleepstate.ko",
+  "config": "CONFIG_QCOM_SMP2P_SLEEPSTATE",
+  "srcs": [
+   "drivers/soc/qcom/smp2p_sleepstate.c"
+  ],
+  "deps": [
+   "drivers/soc/qcom/smem"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/socinfo": {
+  "name": "drivers/soc/qcom/socinfo",
+  "out": "socinfo.ko",
+  "config": "CONFIG_QCOM_SOCINFO",
+  "srcs": [
+   "drivers/soc/qcom/socinfo.c"
+  ],
+  "deps": [
+   "drivers/soc/qcom/smem"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/tapas-compat/ant_check": {
+  "name": "drivers/soc/qcom/tapas-compat/ant_check",
+  "out": "ant_check.ko",
+  "config": "CONFIG_TAPAS_ANT_CHECK",
+  "srcs": [
+   "drivers/soc/qcom/tapas-compat/ant_check.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/tapas-compat/ant_check_div": {
+  "name": "drivers/soc/qcom/tapas-compat/ant_check_div",
+  "out": "ant_check_div.ko",
+  "config": "CONFIG_TAPAS_ANT_CHECK_DIV",
+  "srcs": [
+   "drivers/soc/qcom/tapas-compat/ant_check_div.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/tapas-compat/mi_memory": {
+  "name": "drivers/soc/qcom/tapas-compat/mi_memory",
+  "out": "mi_memory.ko",
+  "config": "CONFIG_TAPAS_MI_MEMORY",
+  "srcs": [
+   "drivers/soc/qcom/tapas-compat/mi_memory.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/tapas-compat/perf_helper": {
+  "name": "drivers/soc/qcom/tapas-compat/perf_helper",
+  "out": "perf_helper.ko",
+  "config": "CONFIG_TAPAS_PERF_HELPER",
+  "srcs": [
+   "drivers/soc/qcom/tapas-compat/perf_helper.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/tapas-compat/simtray": {
+  "name": "drivers/soc/qcom/tapas-compat/simtray",
+  "out": "simtray.ko",
+  "config": "CONFIG_TAPAS_SIMTRAY",
+  "srcs": [
+   "drivers/soc/qcom/tapas-compat/simtray.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/soc/qcom/wcd_usbss_i2c": {
+  "name": "drivers/soc/qcom/wcd_usbss_i2c",
+  "out": "wcd_usbss_i2c.ko",
+  "config": "CONFIG_QCOM_WCD_USBSS_I2C",
+  "srcs": [
+   "drivers/soc/qcom/wcd-usbss-priv.h",
+   "drivers/soc/qcom/wcd-usbss-reg-masks.h",
+   "drivers/soc/qcom/wcd-usbss-reg-shifts.h",
+   "drivers/soc/qcom/wcd-usbss-registers.h",
+   "drivers/soc/qcom/wcd-usbss-regmap.c",
+   "drivers/soc/qcom/wcd-usbss-tables.c",
+   "drivers/soc/qcom/wcd-usbss-utils.c",
+   "drivers/soc/qcom/wcd939x-i2c.c"
+  ],
+  "deps": [
+   "drivers/usb/typec/ucsi/ucsi_qti_glink",
+   "drivers/base/regmap/qti-regmap-debugfs",
+   "drivers/soc/qcom/qti_pmic_glink",
+   "drivers/soc/qcom/pdr_interface",
+   "drivers/soc/qcom/qmi_helpers",
+   "drivers/remoteproc/rproc_qcom_common",
+   "drivers/rpmsg/qcom_smd",
+   "drivers/rpmsg/qcom_glink_smem",
+   "drivers/rpmsg/qcom_glink",
+   "kernel/trace/qcom_ipc_logging",
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv",
+   "//vendor/oplus/kernel/multimedia/feedback/bazel:oplus_mm_kevent_fb"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [
+   "-DCONFIG_OPLUS_FEATURE_MM_FEEDBACK"
+  ],
+  "extra": []
+ },
+ "drivers/spmi/spmi-pmic-arb": {
+  "name": "drivers/spmi/spmi-pmic-arb",
+  "out": "spmi-pmic-arb.ko",
+  "config": "CONFIG_SPMI_MSM_PMIC_ARB",
+  "srcs": [
+   "drivers/spmi/spmi-pmic-arb.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/thermal/qcom/qti_cpufreq_cdev": {
+  "name": "drivers/thermal/qcom/qti_cpufreq_cdev",
+  "out": "qti_cpufreq_cdev.ko",
+  "config": "CONFIG_QTI_CPUFREQ_CDEV",
+  "srcs": [
+   "drivers/thermal/qcom/qti_cpufreq_cdev.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/thermal/qcom/qti_devfreq_cdev": {
+  "name": "drivers/thermal/qcom/qti_devfreq_cdev",
+  "out": "qti_devfreq_cdev.ko",
+  "config": "CONFIG_QTI_DEVFREQ_CDEV",
+  "srcs": [
+   "drivers/thermal/qcom/qti_devfreq_cdev.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/tty/serial/msm_geni_serial": {
+  "name": "drivers/tty/serial/msm_geni_serial",
+  "out": "msm_geni_serial.ko",
+  "config": "CONFIG_SERIAL_MSM_GENI",
+  "srcs": [
+   "drivers/tty/serial/msm_geni_serial.c",
+   "drivers/tty/serial/serial_trace.h"
+  ],
+  "deps": [
+   "kernel/trace/qcom_ipc_logging",
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/ufs/host/ufs-qcom": {
+  "name": "drivers/ufs/host/ufs-qcom",
+  "out": "ufs-qcom.ko",
+  "config": "CONFIG_SCSI_UFS_QCOM",
+  "srcs": [
+   "drivers/ufs/host/ufs-qcom-trace.h",
+   "drivers/ufs/host/ufs-qcom.c",
+   "drivers/ufs/host/ufs-qcom.h"
+  ],
+  "deps": [
+   "drivers/ufs/host/ufshcd-crypto-qti",
+   "drivers/soc/qcom/qcom_ice",
+   "drivers/soc/qcom/socinfo",
+   "drivers/phy/qualcomm/phy-qcom-ufs",
+   "drivers/clk/qcom/clk-qcom",
+   "drivers/clk/qcom/gdsc-regulator",
+   "drivers/regulator/debug-regulator",
+   "drivers/regulator/proxy-consumer",
+   "drivers/soc/qcom/crm-v2",
+   "kernel/trace/qcom_ipc_logging",
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv",
+   "//vendor/oplus/kernel/storage:ufs-oplus-dbg"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/ufs/host/ufshcd-crypto-qti": {
+  "name": "drivers/ufs/host/ufshcd-crypto-qti",
+  "out": "ufshcd-crypto-qti.ko",
+  "config": "CONFIG_SCSI_UFS_CRYPTO_QTI",
+  "srcs": [
+   "drivers/ufs/host/ufs-qcom.h",
+   "drivers/ufs/host/ufshcd-crypto-qti.c"
+  ],
+  "deps": [
+   "drivers/soc/qcom/qcom_ice",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/uio/msm_sharedmem/msm_sharedmem": {
+  "name": "drivers/uio/msm_sharedmem/msm_sharedmem",
+  "out": "msm_sharedmem.ko",
+  "config": "CONFIG_UIO_MSM_SHAREDMEM",
+  "srcs": [
+   "drivers/uio/msm_sharedmem/msm_sharedmem.c"
+  ],
+  "deps": [
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/usb/dwc3/dwc3-msm": {
+  "name": "drivers/usb/dwc3/dwc3-msm",
+  "out": "dwc3-msm.ko",
+  "config": "CONFIG_USB_DWC3_MSM",
+  "srcs": [
+   "drivers/usb/dwc3/debug-ipc.h",
+   "drivers/usb/dwc3/debug_ipc.c",
+   "drivers/usb/dwc3/dwc3-msm-core.c",
+   "drivers/usb/dwc3/dwc3-msm-ops.c"
+  ],
+  "deps": [
+   "drivers/soc/qcom/wcd_usbss_i2c",
+   "drivers/usb/typec/ucsi/ucsi_qti_glink",
+   "drivers/usb/redriver/redriver",
+   "drivers/usb/repeater/repeater",
+   "drivers/base/regmap/qti-regmap-debugfs",
+   "drivers/soc/qcom/qti_pmic_glink",
+   "drivers/soc/qcom/pdr_interface",
+   "drivers/soc/qcom/qmi_helpers",
+   "drivers/remoteproc/rproc_qcom_common",
+   "drivers/rpmsg/qcom_smd",
+   "drivers/rpmsg/qcom_glink_smem",
+   "drivers/rpmsg/qcom_glink",
+   "drivers/clk/qcom/clk-qcom",
+   "drivers/clk/qcom/gdsc-regulator",
+   "drivers/regulator/debug-regulator",
+   "drivers/regulator/proxy-consumer",
+   "drivers/soc/qcom/crm-v2",
+   "kernel/trace/qcom_ipc_logging",
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [
+   "OPLUS_FEATURE_CHG_BASIC"
+  ],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/usb/phy/phy-generic": {
+  "name": "drivers/usb/phy/phy-generic",
+  "out": "phy-generic.ko",
+  "config": "CONFIG_NOP_USB_XCEIV",
+  "srcs": [
+   "drivers/usb/phy/phy-generic.c",
+   "drivers/usb/phy/phy-generic.h"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/usb/phy/phy-msm-snps-hs": {
+  "name": "drivers/usb/phy/phy-msm-snps-hs",
+  "out": "phy-msm-snps-hs.ko",
+  "config": "CONFIG_MSM_HSUSB_PHY",
+  "srcs": [
+   "drivers/usb/phy/phy-msm-snps-hs.c"
+  ],
+  "deps": [
+   "drivers/firmware/qcom/qcom-scm"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/usb/phy/phy-msm-ssusb-qmp": {
+  "name": "drivers/usb/phy/phy-msm-ssusb-qmp",
+  "out": "phy-msm-ssusb-qmp.ko",
+  "config": "CONFIG_USB_MSM_SSPHY_QMP",
+  "srcs": [
+   "drivers/usb/phy/phy-msm-ssusb-qmp.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/usb/redriver/redriver": {
+  "name": "drivers/usb/redriver/redriver",
+  "out": "redriver.ko",
+  "config": "CONFIG_USB_REDRIVER",
+  "srcs": [
+   "drivers/usb/redriver/redriver.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/usb/repeater/repeater": {
+  "name": "drivers/usb/repeater/repeater",
+  "out": "repeater.ko",
+  "config": "CONFIG_USB_REPEATER",
+  "srcs": [
+   "drivers/usb/repeater/repeater.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/usb/typec/tcpc/class-dual-role-tapas": {
+  "name": "drivers/usb/typec/tcpc/class-dual-role-tapas",
+  "out": "class-dual-role.ko",
+  "config": "CONFIG_DUAL_ROLE_USB_INTF",
+  "srcs": [
+   "drivers/usb/typec/tcpc/class-dual-role.c"
+  ],
+  "deps": [
+   "drivers/usb/typec/tcpc/tcpc-class-tapas",
+   "drivers/usb/typec/tcpc/rt1711h-tapas"
+  ],
+  "conditional_srcs": {},
+  "includes": [
+   "drivers/usb/typec/tcpc/inc"
+  ],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/usb/typec/tcpc/rt1711h-tapas": {
+  "name": "drivers/usb/typec/tcpc/rt1711h-tapas",
+  "out": "tcpc_rt1711h.ko",
+  "config": "CONFIG_TCPC_RT1711H",
+  "srcs": [
+   "drivers/usb/typec/tcpc/tcpc_rt1711h.c"
+  ],
+  "deps": [
+   "drivers/usb/typec/tcpc/tcpc-class-tapas"
+  ],
+  "conditional_srcs": {},
+  "includes": [
+   "drivers/usb/typec/tcpc/inc"
+  ],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/usb/typec/tcpc/rt_pd_manager-tapas": {
+  "name": "drivers/usb/typec/tcpc/rt_pd_manager-tapas",
+  "out": "rt_pd_manager.ko",
+  "config": "CONFIG_DUAL_ROLE_USB_INTF",
+  "srcs": [
+   "drivers/usb/typec/tcpc/rt_pd_manager.c"
+  ],
+  "deps": [
+   "drivers/usb/typec/tcpc/tcpc-class-tapas",
+   "drivers/usb/typec/tcpc/rt1711h-tapas"
+  ],
+  "conditional_srcs": {},
+  "includes": [
+   "drivers/usb/typec/tcpc/inc"
+  ],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/usb/typec/tcpc/tcpc-class-tapas": {
+  "name": "drivers/usb/typec/tcpc/tcpc-class-tapas",
+  "out": "tcpc_class.ko",
+  "config": "CONFIG_TCPC_CLASS",
+  "srcs": [
+   "drivers/usb/typec/tcpc/pd_core.c",
+   "drivers/usb/typec/tcpc/pd_dbg_info.c",
+   "drivers/usb/typec/tcpc/pd_dpm_alt_mode_dc.c",
+   "drivers/usb/typec/tcpc/pd_dpm_alt_mode_dp.c",
+   "drivers/usb/typec/tcpc/pd_dpm_core.c",
+   "drivers/usb/typec/tcpc/pd_dpm_pdo_select.c",
+   "drivers/usb/typec/tcpc/pd_dpm_reaction.c",
+   "drivers/usb/typec/tcpc/pd_dpm_uvdm.c",
+   "drivers/usb/typec/tcpc/pd_policy_engine.c",
+   "drivers/usb/typec/tcpc/pd_policy_engine_com.c",
+   "drivers/usb/typec/tcpc/pd_policy_engine_dbg.c",
+   "drivers/usb/typec/tcpc/pd_policy_engine_dfp.c",
+   "drivers/usb/typec/tcpc/pd_policy_engine_dr.c",
+   "drivers/usb/typec/tcpc/pd_policy_engine_drs.c",
+   "drivers/usb/typec/tcpc/pd_policy_engine_prs.c",
+   "drivers/usb/typec/tcpc/pd_policy_engine_snk.c",
+   "drivers/usb/typec/tcpc/pd_policy_engine_src.c",
+   "drivers/usb/typec/tcpc/pd_policy_engine_ufp.c",
+   "drivers/usb/typec/tcpc/pd_policy_engine_vcs.c",
+   "drivers/usb/typec/tcpc/pd_process_evt.c",
+   "drivers/usb/typec/tcpc/pd_process_evt_com.c",
+   "drivers/usb/typec/tcpc/pd_process_evt_dbg.c",
+   "drivers/usb/typec/tcpc/pd_process_evt_drs.c",
+   "drivers/usb/typec/tcpc/pd_process_evt_prs.c",
+   "drivers/usb/typec/tcpc/pd_process_evt_snk.c",
+   "drivers/usb/typec/tcpc/pd_process_evt_src.c",
+   "drivers/usb/typec/tcpc/pd_process_evt_tcp.c",
+   "drivers/usb/typec/tcpc/pd_process_evt_vcs.c",
+   "drivers/usb/typec/tcpc/pd_process_evt_vdm.c",
+   "drivers/usb/typec/tcpc/rt-regmap.c",
+   "drivers/usb/typec/tcpc/tcpci.c",
+   "drivers/usb/typec/tcpc/tcpci_alert.c",
+   "drivers/usb/typec/tcpc/tcpci_core.c",
+   "drivers/usb/typec/tcpc/tcpci_dual_role.c",
+   "drivers/usb/typec/tcpc/tcpci_event.c",
+   "drivers/usb/typec/tcpc/tcpci_timer.c",
+   "drivers/usb/typec/tcpc/tcpci_typec.c",
+   "drivers/usb/typec/tcpc/tcpm.c"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [
+   "drivers/usb/typec/tcpc/inc"
+  ],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/usb/typec/tcpc/xm_adapter_class-tapas": {
+  "name": "drivers/usb/typec/tcpc/xm_adapter_class-tapas",
+  "out": "xm_adapter_class.ko",
+  "config": "CONFIG_DUAL_ROLE_USB_INTF",
+  "srcs": [
+   "drivers/usb/typec/tcpc/xm_adapter_class.c"
+  ],
+  "deps": [
+   "drivers/usb/typec/tcpc/tcpc-class-tapas",
+   "drivers/usb/typec/tcpc/rt1711h-tapas"
+  ],
+  "conditional_srcs": {},
+  "includes": [
+   "drivers/usb/typec/tcpc/inc"
+  ],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/usb/typec/tcpc/xm_pd_adapter-tapas": {
+  "name": "drivers/usb/typec/tcpc/xm_pd_adapter-tapas",
+  "out": "xm_pd_adapter.ko",
+  "config": "CONFIG_DUAL_ROLE_USB_INTF",
+  "srcs": [
+   "drivers/usb/typec/tcpc/xm_pd_adapter.c"
+  ],
+  "deps": [
+   "drivers/usb/typec/tcpc/tcpc-class-tapas",
+   "drivers/usb/typec/tcpc/rt1711h-tapas"
+  ],
+  "conditional_srcs": {},
+  "includes": [
+   "drivers/usb/typec/tcpc/inc"
+  ],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/usb/typec/ucsi/ucsi_qti_glink": {
+  "name": "drivers/usb/typec/ucsi/ucsi_qti_glink",
+  "out": "ucsi_qti_glink.ko",
+  "config": "CONFIG_UCSI_QTI_GLINK",
+  "srcs": [
+   "drivers/usb/typec/ucsi/ucsi_qti_glink.c"
+  ],
+  "deps": [
+   "drivers/soc/qcom/qti_pmic_glink",
+   "drivers/soc/qcom/pdr_interface",
+   "drivers/soc/qcom/qmi_helpers",
+   "drivers/remoteproc/rproc_qcom_common",
+   "drivers/rpmsg/qcom_smd",
+   "drivers/rpmsg/qcom_glink_smem",
+   "drivers/rpmsg/qcom_glink",
+   "kernel/trace/qcom_ipc_logging",
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/virt/gunyah/gh_dbl": {
+  "name": "drivers/virt/gunyah/gh_dbl",
+  "out": "gh_dbl.ko",
+  "config": "CONFIG_GH_DBL",
+  "srcs": [
+   "drivers/virt/gunyah/gh_dbl.c",
+   "drivers/virt/gunyah/hcall_dbl.h"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/virt/gunyah/gh_mem_notifier": {
+  "name": "drivers/virt/gunyah/gh_mem_notifier",
+  "out": "gh_mem_notifier.ko",
+  "config": "CONFIG_GH_MEM_NOTIFIER",
+  "srcs": [
+   "drivers/virt/gunyah/gh_mem_notifier.c"
+  ],
+  "deps": [
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/virt/gunyah/gh_msgq": {
+  "name": "drivers/virt/gunyah/gh_msgq",
+  "out": "gh_msgq.ko",
+  "config": "CONFIG_GH_MSGQ",
+  "srcs": [
+   "drivers/virt/gunyah/gh_msgq.c",
+   "drivers/virt/gunyah/hcall_msgq.h"
+  ],
+  "deps": [],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/virt/gunyah/gh_rm_drv": {
+  "name": "drivers/virt/gunyah/gh_rm_drv",
+  "out": "gh_rm_drv.ko",
+  "config": "CONFIG_GH_RM_DRV",
+  "srcs": [
+   "drivers/virt/gunyah/gh_rm_core.c",
+   "drivers/virt/gunyah/gh_rm_drv_private.h",
+   "drivers/virt/gunyah/gh_rm_iface.c"
+  ],
+  "deps": [
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "drivers/virt/gunyah/gh_rm_heap_manager": {
+  "name": "drivers/virt/gunyah/gh_rm_heap_manager",
+  "out": "gh_rm_heap_manager.ko",
+  "config": "CONFIG_GH_RM_HEAP_MANAGER",
+  "srcs": [
+   "drivers/virt/gunyah/gh_rm_heap_manager.c",
+   "include/linux/gunyah/gh_rm_heap_manager.h",
+   "drivers/virt/gunyah/gh_rm_drv_private.h",
+   "include/linux/mem-prot.h"
+  ],
+  "deps": [
+   "drivers/soc/qcom/mem-prot",
+   "drivers/virt/gunyah/gh_rm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "kernel/msm_sysstats": {
+  "name": "kernel/msm_sysstats",
+  "out": "msm_sysstats.ko",
+  "config": "CONFIG_MSM_SYSSTATS",
+  "srcs": [
+   "kernel/msm_sysstats.c"
+  ],
+  "deps": [
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {},
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ },
+ "kernel/trace/qcom_ipc_logging": {
+  "name": "kernel/trace/qcom_ipc_logging",
+  "out": "qcom_ipc_logging.ko",
+  "config": "CONFIG_IPC_LOGGING",
+  "srcs": [
+   "kernel/trace/ipc_logging.c",
+   "kernel/trace/ipc_logging_debug.c",
+   "kernel/trace/ipc_logging_private.h"
+  ],
+  "deps": [
+   "drivers/soc/qcom/minidump",
+   "drivers/soc/qcom/smem",
+   "drivers/soc/qcom/debug_symbol",
+   "drivers/dma-buf/heaps/qcom_dma_heaps",
+   "drivers/iommu/msm_dma_iommu_mapping",
+   "drivers/soc/qcom/mem_buf/mem_buf_dev",
+   "drivers/soc/qcom/secure_buffer",
+   "drivers/firmware/qcom/qcom-scm",
+   "drivers/virt/gunyah/gh_rm_drv",
+   "drivers/virt/gunyah/gh_msgq",
+   "drivers/virt/gunyah/gh_dbl",
+   "arch/arm64/gunyah/gh_arm_drv"
+  ],
+  "conditional_srcs": {
+   "CONFIG_IPC_LOGGING_CDEV": {
+    "true": [
+     "kernel/trace/ipc_logging_cdev.c"
+    ]
+   }
+  },
+  "includes": [],
+  "local_defines": [],
+  "copts": [],
+  "extra": []
+ }
+}
