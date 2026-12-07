@@ -1,5 +1,6 @@
 sched-walt.ko
 qcom_ipc_logging.ko
+ashmem.ko
 zsmalloc.ko
 qcom-mpm.ko
 phy-qcom-ufs.ko

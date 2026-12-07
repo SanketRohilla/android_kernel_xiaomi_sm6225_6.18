@@ -263,4 +263,4 @@ if [ "$DIRECT_OK" != "1" ]; then
   [ "$GOT_SHA" = "$EXP_SHA" ] || abort "$VDLKM_NAME SHA256 mismatch! expected $EXP_SHA got $GOT_SHA"
 fi
 
-ui_print "- 7.3.8-tapas-ksu-v1.0 Universal AnyKernel3 install complete!"
+ui_print "- 6.18.67-tapas-ksu-v1.0 Universal AnyKernel3 install complete!"
