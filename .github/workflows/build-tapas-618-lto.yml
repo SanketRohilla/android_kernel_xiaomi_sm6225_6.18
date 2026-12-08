@@ -51,28 +51,26 @@ jobs:
         variant: ${{ fromJson(needs.prepare-matrix.outputs.variants) }}
 
     steps:
-      - name: Free runner disk space (~30 GB), add 16 GB swap & OOM-protect runner agent
+      - name: Free runner disk space (~30 GB), add 24 GB swap (no zram) & shield runner agent
         run: |
           df -h / /mnt || df -h
+          sudo systemctl stop systemd-oomd systemd-oomd.socket 2>/dev/null || true
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/share/swift || true
           sudo swapoff -a || true
-          if sudo modprobe zram 2>/dev/null && [ -e /sys/class/zram-control/hot_add ]; then
-            ZDEV=$(sudo cat /sys/class/zram-control/hot_add || echo 0)
-            echo zstd | sudo tee "/sys/block/zram${ZDEV}/comp_algorithm" >/dev/null || true
-            echo 8G | sudo tee "/sys/block/zram${ZDEV}/disksize" >/dev/null
-            sudo mkswap "/dev/zram${ZDEV}"
-            sudo swapon -p 100 "/dev/zram${ZDEV}"
-          fi
+          sudo rm -f /swapfile /mnt/swapfile || true
           sudo fallocate -l 24G /swapfile
           sudo chmod 600 /swapfile
           sudo mkswap /swapfile
-          sudo swapon -p 10 /swapfile
-          sudo sysctl -w vm.swappiness=80
+          sudo swapon /swapfile
+          sudo sysctl -w vm.swappiness=30
           for pid in $(pgrep -f "Runner\.(Listener|Worker)" || true); do
             echo -1000 | sudo tee "/proc/$pid/oom_score_adj" >/dev/null || true
-            echo "OOM-protected runner PID $pid: oom_score_adj=$(cat "/proc/$pid/oom_score_adj" 2>/dev/null || echo '?')"
+            sudo renice -n -15 -p "$pid" >/dev/null 2>&1 || true
+            sudo ionice -c 1 -n 0 -p "$pid" >/dev/null 2>&1 || true
+            echo "Protected runner PID $pid: oom_score_adj=$(cat "/proc/$pid/oom_score_adj" 2>/dev/null || echo '?')"
           done
           free -h
+          swapon --show
           df -h / /mnt || df -h
 
       - name: Install build dependencies
