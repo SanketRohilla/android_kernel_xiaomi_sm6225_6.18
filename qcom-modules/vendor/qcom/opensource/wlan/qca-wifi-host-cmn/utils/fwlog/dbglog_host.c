@@ -1569,8 +1569,12 @@ dbglog_debugfs_raw_data(wmi_unified_t wmi_handle, const uint8_t *buf,
 	struct sk_buff *skb;
 	size_t slot_len;
 
-	if (WARN_ON(length > ATH6KL_FWLOG_PAYLOAD_SIZE))
-		return -ENODEV;
+	if (unlikely(length > ATH6KL_FWLOG_PAYLOAD_SIZE)) {
+		AR_DEBUG_PRINTF(ATH_DEBUG_ERR,
+				("dbglog raw len %u exceeds max %zu\n",
+				 length, (size_t)ATH6KL_FWLOG_PAYLOAD_SIZE));
+		return -EMSGSIZE;
+	}
 
 	slot_len = sizeof(*slot) + ATH6KL_FWLOG_PAYLOAD_SIZE;
 
@@ -1642,8 +1646,12 @@ static int send_fw_diag_nl_data(const uint8_t *buffer, uint32_t len,
 	int radio;
 	int msg_len;
 
-	if (WARN_ON(len > ATH6KL_FWLOG_PAYLOAD_SIZE))
-		return -ENODEV;
+	if (unlikely(len > ATH6KL_FWLOG_PAYLOAD_SIZE)) {
+		AR_DEBUG_PRINTF(ATH_DEBUG_ERR,
+				("fw diag nl len %u exceeds max %zu\n",
+				 len, (size_t)ATH6KL_FWLOG_PAYLOAD_SIZE));
+		return -EMSGSIZE;
+	}
 
 	if (nl_srv_is_initialized() != 0)
 		return -EIO;

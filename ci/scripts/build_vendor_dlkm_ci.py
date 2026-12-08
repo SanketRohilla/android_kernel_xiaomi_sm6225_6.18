@@ -6,7 +6,7 @@ import re
 import shutil
 import subprocess
 
-EXCLUDE_GKI_MODS = {"icc_bengal_rpm", "irq_qcom_mpm", "qcom_common", "qcom_tzmem", "qnoc_qos_bengal"}
+EXCLUDE_GKI_MODS = {"icc_bengal_rpm", "irq_qcom_mpm", "qcom_common", "qcom_tzmem", "qnoc_qos_bengal", "rpm_proc"}
 NON_KHAJE_SOC_RE = re.compile(
     r"^(?:audiocorecc|cambistmclkcc|camcc|dispcc\d?|ecpricc|evacc|gcc|"
     r"gpu2cc|gpucc|gxclkctl|lpass(?:audio|core)?cc|lpass-gfm|mmcc|negcc|"

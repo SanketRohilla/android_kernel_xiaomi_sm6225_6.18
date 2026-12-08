@@ -22,9 +22,9 @@ on:
           - full
           - thin
       localversion:
-        description: "Kernel LOCALVERSION suffix (-android17-8-gauto resolves -android17-8-g<12hex>)"
+        description: "Kernel LOCALVERSION suffix (clean without -android17- for Android 13-17+ libvintf compatibility)"
         required: true
-        default: "-android17-8-gauto"
+        default: "-tapas-v1.0"
         type: string
 
 jobs:
