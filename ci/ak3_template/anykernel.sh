@@ -263,4 +263,34 @@ if [ "$DIRECT_OK" != "1" ]; then
   [ "$GOT_SHA" = "$EXP_SHA" ] || abort "$VDLKM_NAME SHA256 mismatch! expected $EXP_SHA got $GOT_SHA"
 fi
 
+### Step D: Ensure vbmeta$SLOT has AVB verity & verification disabled (flags=0x03)
+VBM_DEV=""
+for cand in "/dev/block/by-name/vbmeta$SLOT" "/dev/block/bootdevice/by-name/vbmeta$SLOT"; do
+  if [ -e "$cand" ]; then
+    VBM_DEV="$cand"
+    break
+  fi
+done
+if [ -n "$VBM_DEV" ]; then
+  VBM_BLK=/tmp/ak3_vbmeta.blk
+  if dd if="$VBM_DEV" of="$VBM_BLK" bs=4096 count=1 2>/dev/null; then
+    VBM_MAGIC=$(dd if="$VBM_BLK" bs=1 count=4 2>/dev/null)
+    VBM_FLAGS=$(od -An -tx1 -j 123 -N 1 "$VBM_BLK" | tr -d ' \n')
+    if [ "$VBM_MAGIC" = "AVB0" ] && [ "$VBM_FLAGS" != "03" ]; then
+      ui_print "- Step D: Disabling AVB verity/verification flags on vbmeta$SLOT ($VBM_FLAGS -> 03)..."
+      blockdev --setrw "$VBM_DEV" 2>/dev/null || true
+      printf '\003' | dd of="$VBM_BLK" bs=1 seek=123 count=1 conv=notrunc 2>/dev/null
+      if dd if="$VBM_BLK" of="$VBM_DEV" bs=4096 count=1 conv=fsync 2>/dev/null; then
+        sync
+        ui_print "  vbmeta$SLOT AVB flags updated to 0x03"
+      else
+        ui_print "  Warning: could not update vbmeta$SLOT (if rebooting fails, flash vbmeta with --disable-verity --disable-verification)"
+      fi
+    elif [ "$VBM_MAGIC" = "AVB0" ]; then
+      ui_print "- Step D: vbmeta$SLOT AVB flags already disabled (0x03)"
+    fi
+  fi
+  rm -f "$VBM_BLK"
+fi
+
 ui_print "- 6.18.67-tapas-ksu-v1.0 Universal AnyKernel3 install complete!"
