@@ -202,6 +202,11 @@ unlock:
 	return rq;
 }
 
+static void sm6225_finish_request(struct request *rq)
+{
+	/* No per-request allocations; nothing to release on completion. */
+}
+
 static bool sm6225_has_work(struct blk_mq_hw_ctx *hctx)
 {
 	struct sm6225_io_data *io = hctx->queue->elevator->elevator_data;
@@ -301,6 +306,7 @@ static struct elevator_type sm6225_iosched_type = {
 		.bio_merge		= sm6225_bio_merge,
 		.insert_requests	= sm6225_insert_requests,
 		.dispatch_request	= sm6225_dispatch_request,
+		.finish_request		= sm6225_finish_request,
 		.has_work		= sm6225_has_work,
 		.init_sched		= sm6225_init_sched,
 		.exit_sched		= sm6225_exit_sched,
