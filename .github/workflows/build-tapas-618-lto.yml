@@ -51,18 +51,18 @@ jobs:
         variant: ${{ fromJson(needs.prepare-matrix.outputs.variants) }}
 
     steps:
-      - name: Free runner disk space (~30 GB), add 24 GB swap (no zram) & shield runner agent
+      - name: Free runner disk space (~30 GB), add 28 GB swap (no zram) & shield runner agent
         run: |
           df -h / /mnt || df -h
           sudo systemctl stop systemd-oomd systemd-oomd.socket 2>/dev/null || true
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/share/swift || true
           sudo swapoff -a || true
           sudo rm -f /swapfile /mnt/swapfile || true
-          sudo fallocate -l 24G /swapfile
+          sudo fallocate -l 28G /swapfile
           sudo chmod 600 /swapfile
           sudo mkswap /swapfile
           sudo swapon /swapfile
-          sudo sysctl -w vm.swappiness=30
+          sudo sysctl -w vm.swappiness=40
           for pid in $(pgrep -f "Runner\.(Listener|Worker)" || true); do
             echo -1000 | sudo tee "/proc/$pid/oom_score_adj" >/dev/null || true
             sudo renice -n -15 -p "$pid" >/dev/null 2>&1 || true

@@ -32,8 +32,8 @@ if [ "$LOCALVERSION" = "-android17-8-gauto" ] || [ "$LOCALVERSION" = "-android17
   LOCALVERSION="-android17-8-g${GSHA}"
 fi
 JOBS="${JOBS:-$(nproc)}"
-# Leave 1 CPU core & runner CPU/IO priority for GitHub Runner.Worker during Full LTO & swap
-BUILD_JOBS="${BUILD_JOBS:-$(( JOBS > 2 ? JOBS - 1 : JOBS ))}"
+# Run all cores with nice/ionice so Runner.Worker stays responsive while cutting C compile & wlan time
+BUILD_JOBS="${BUILD_JOBS:-$JOBS}"
 
 run_nice() {
   if command -v ionice >/dev/null 2>&1; then
@@ -120,6 +120,8 @@ cp -f "$ASSETS/gki_618.config" "$OUT/.config"
   --enable NET_SCH_DEFAULT \
   --enable DEFAULT_FQ \
   --set-str DEFAULT_NET_SCH "fq" \
+  --enable MEMCG \
+  --enable MEMCG_V1 \
   --enable LRU_GEN \
   --enable LRU_GEN_ENABLED \
   --enable SM6225_MM_CUSHION \
@@ -261,7 +263,6 @@ for entry in "${REPOS[@]}"; do
   TP_JOBS="$BUILD_JOBS"
   TP_LLD_THREADS=2
   if [ "$name" = "wlan" ]; then
-    TP_JOBS=1
     TP_LLD_THREADS=1
   fi
   print_stats "Phase 4:$name start (j=$TP_JOBS, lld_threads=$TP_LLD_THREADS)"
