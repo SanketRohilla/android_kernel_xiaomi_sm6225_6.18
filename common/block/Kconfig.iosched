@@ -44,4 +44,20 @@ config BFQ_CGROUP_DEBUG
 	Enable some debugging help. Currently it exports additional stat
 	files in a cgroup which can be useful for debugging.
 
+config MQ_IOSCHED_SM6225
+	tristate "SM6225 3-tier Flash I/O scheduler"
+	default y
+	help
+	  Lightweight 3-tier blk-mq I/O scheduler tailored for SM6225 UFS 2.2
+	  and eMMC flash storage, prioritizing synchronous UI reads over
+	  background writeback with anti-starvation guarantees.
+
+config MQ_IOSCHED_DEFAULT_SM6225
+	bool "Use SM6225 Flash I/O scheduler by default"
+	depends on MQ_IOSCHED_SM6225=y
+	default y
+	help
+	  Selects the "sm6225" scheduler instead of "mq-deadline" as the
+	  default blk-mq elevator when initializing storage queues.
+
 endmenu

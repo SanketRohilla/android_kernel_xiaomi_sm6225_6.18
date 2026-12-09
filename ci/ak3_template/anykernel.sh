@@ -296,4 +296,4 @@ if [ -n "$VBM_DEV" ]; then
   rm -f "$VBM_BLK"
 fi
 
-ui_print "- 6.18.67-tapas-ksu-v1.0 Universal AnyKernel3 install complete!"
+ui_print "- 6.18.67-cronoxremix-v1.0 Universal AnyKernel3 install complete!"

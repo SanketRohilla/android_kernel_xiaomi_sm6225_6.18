@@ -1449,6 +1449,17 @@ config PTSHARE
 config FIND_NORMAL_PAGE
 	def_bool n
 
+config SM6225_MM_CUSHION
+	bool "SM6225 proactive watermark reclaim cushion"
+	depends on MMU
+	default y
+	help
+	  Periodically monitors managed zones while awake and gently nudges
+	  kswapd when free pages drop within a RAM-scaled cushion above
+	  WMARK_LOW, preventing burst allocations from stalling in direct
+	  reclaim or hitting order-0 swap-cluster failures. Pauses cleanly
+	  during suspend.
+
 source "mm/damon/Kconfig"
 
 endmenu

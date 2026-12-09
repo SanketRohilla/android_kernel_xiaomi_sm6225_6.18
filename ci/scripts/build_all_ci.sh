@@ -113,9 +113,37 @@ cp -f "$ASSETS/gki_618.config" "$OUT/.config"
   --enable TCP_CONG_BBR \
   --enable DEFAULT_BBR \
   --set-str DEFAULT_TCP_CONG "bbr" \
+  --enable NET_SCH_FQ \
   --enable NET_SCH_CAKE \
+  --enable NET_SCH_PIE \
+  --enable NET_SCH_FQ_PIE \
+  --enable NET_SCH_DEFAULT \
+  --enable DEFAULT_FQ \
+  --set-str DEFAULT_NET_SCH "fq" \
   --enable LRU_GEN \
-  --enable LRU_GEN_ENABLED
+  --enable LRU_GEN_ENABLED \
+  --enable SM6225_MM_CUSHION \
+  --enable MQ_IOSCHED_SM6225 \
+  --enable MQ_IOSCHED_DEFAULT_SM6225 \
+  --enable WQ_POWER_EFFICIENT_DEFAULT \
+  --disable RCU_LAZY_DEFAULT_OFF \
+  --enable NTSYNC \
+  --enable USER_NS \
+  --enable PID_NS \
+  --enable IPC_NS \
+  --enable POSIX_MQUEUE \
+  --enable MACVLAN \
+  --enable TMPFS_POSIX_ACL \
+  --enable IP_SET \
+  --enable IP_SET_HASH_IP \
+  --enable IP_SET_HASH_NET \
+  --enable IP_SET_HASH_MAC \
+  --enable NETFILTER_XT_SET \
+  --enable IP6_NF_NAT \
+  --enable IP6_NF_TARGET_MASQUERADE \
+  --enable IP_NF_TARGET_TTL \
+  --enable IP6_NF_TARGET_HL \
+  --enable NETFILTER_XT_TARGET_HL
 
 case "$VARIANT" in
   bakasu)
