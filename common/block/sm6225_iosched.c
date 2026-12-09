@@ -49,7 +49,7 @@ struct sm6225_io_data {
 	unsigned int async_depth;
 };
 
-static enum sm6225_io_tier sm6225_classify_rq(const struct request *rq)
+static enum sm6225_io_tier sm6225_classify_rq(struct request *rq)
 {
 	u8 ioprio_class = IOPRIO_PRIO_CLASS(req_get_ioprio(rq));
 
@@ -94,7 +94,7 @@ static bool sm6225_bio_merge(struct request_queue *q, struct bio *bio,
 
 	spin_lock(&io->lock);
 	merged = blk_bio_list_merge(q, &io->fifo[tier], bio, nr_segs);
-	if (!merged && tier == SM_TIER_SYNC && req_op(bio->bi_opf) == REQ_OP_READ)
+	if (!merged && tier == SM_TIER_SYNC && bio_op(bio) == REQ_OP_READ)
 		merged = blk_bio_list_merge(q, &io->fifo[SM_TIER_UI_READ], bio, nr_segs);
 	spin_unlock(&io->lock);
 
@@ -149,7 +149,7 @@ static bool sm6225_fifo_expired(struct list_head *head, unsigned long now)
 	if (list_empty(head))
 		return false;
 	rq = list_first_entry(head, struct request, queuelist);
-	return time_after_eq(now, rq->fifo_time);
+	return time_after_eq(now, (unsigned long)rq->fifo_time);
 }
 
 static struct request *sm6225_dispatch_request(struct blk_mq_hw_ctx *hctx)
