@@ -1,4 +1,4 @@
-# Manual Full Clang LTO dual-variant build workflow (tapas/topaz 6.18.67 LTS)
+# Manual Full Clang LTO dual-variant 2-stage build workflow (tapas/topaz 6.18.67 LTS)
 name: Build 6.18.67 tapas/topaz Kernel (Full Clang LTO)
 
 on:
@@ -42,7 +42,7 @@ jobs:
             echo 'variants=["${{ inputs.variant }}"]' >> "$GITHUB_OUTPUT"
           fi
 
-  build:
+  build-gki:
     needs: prepare-matrix
     runs-on: ubuntu-24.04
     strategy:
@@ -51,7 +51,7 @@ jobs:
         variant: ${{ fromJson(needs.prepare-matrix.outputs.variants) }}
 
     steps:
-      - name: Free runner disk space (~30 GB), add 28 GB swap (no zram) & shield runner agent
+      - name: Free runner disk space (~30 GB), add 28 GB swap & shield runner agent
         run: |
           df -h / /mnt || df -h
           sudo systemctl stop systemd-oomd systemd-oomd.socket 2>/dev/null || true
@@ -92,11 +92,9 @@ jobs:
           path: prebuilts
           key: tapas-618-prebuilts-r584948c-kbt2026-${{ runner.os }}-v1
 
-      - name: Fetch AOSP Clang r584948c, GNU Make 4.3, and kernel-build-tools (pahole v1.27 / mkfs.erofs 1.8.3)
+      - name: Fetch AOSP Clang r584948c, GNU Make 4.3, and kernel-build-tools
         run: |
           mkdir -p prebuilts
-
-          # 1. AOSP Clang r584948c (Clang 22.0.1 + LLD 22.0.1) on branch main-kernel-2026
           if [ ! -x "$PWD/prebuilts/clang-repo/clang-r584948c/bin/clang" ] || [ ! -x "$PWD/prebuilts/clang-repo/clang-r584948c/bin/ld.lld" ]; then
             rm -rf "$PWD/prebuilts/clang-repo"
             git clone --depth=1 --branch main-kernel-2026 --filter=blob:none --sparse \
@@ -104,8 +102,6 @@ jobs:
               "$PWD/prebuilts/clang-repo"
             git -C "$PWD/prebuilts/clang-repo" sparse-checkout set --cone clang-r584948c
           fi
-
-          # 2. AOSP kernel-build-tools (pahole v1.27, mkfs.erofs 1.8.3, fsck.erofs, avbtool)
           if [ ! -x "$PWD/prebuilts/kbt/linux_musl-x86/bin/pahole" ] || [ ! -x "$PWD/prebuilts/kbt/linux_musl-x86/bin/mkfs.erofs" ]; then
             rm -rf "$PWD/prebuilts/kbt"
             git clone --depth=1 --branch main-kernel-2026 --filter=blob:none --sparse \
@@ -113,8 +109,6 @@ jobs:
               "$PWD/prebuilts/kbt"
             git -C "$PWD/prebuilts/kbt" sparse-checkout set --cone linux_musl-x86
           fi
-
-          # 3. Verify GNU Make 4.3 (ubuntu-24.04 ships 4.3; build fallback if needed)
           mkdir -p "$PWD/prebuilts/make43/bin"
           if [ ! -x "$PWD/prebuilts/make43/bin/make" ]; then
             if make --version | head -n1 | grep -q "GNU Make 4.3"; then
@@ -127,37 +121,122 @@ jobs:
               )
             fi
           fi
-
-          # 4. Export toolchain bin/ paths to GITHUB_PATH and verify binaries
           MAKE43_BIN="$PWD/prebuilts/make43/bin"
           CLANG_BIN="$PWD/prebuilts/clang-repo/clang-r584948c/bin"
           KBUILD_TOOLS_BIN="$PWD/prebuilts/kbt/linux_musl-x86/bin"
           echo "$MAKE43_BIN" >> "$GITHUB_PATH"
           echo "$CLANG_BIN" >> "$GITHUB_PATH"
           echo "$KBUILD_TOOLS_BIN" >> "$GITHUB_PATH"
-
           export PATH="$MAKE43_BIN:$CLANG_BIN:$KBUILD_TOOLS_BIN:$PATH"
-          which clang ld.lld make pahole mkfs.erofs
-          CLANG_VER=$(clang --version | head -n 2)
-          echo "$CLANG_VER"
-          echo "$CLANG_VER" | grep -q "Android"
-          echo "$CLANG_VER" | grep -q "r584948c"
+          clang --version | head -n 2
           ld.lld --version | head -n 1
 
-      - name: Save AOSP Clang r584948c & kernel-build-tools cache (persists even if build fails)
+      - name: Save AOSP Clang r584948c & kernel-build-tools cache
         if: steps.restore-prebuilts.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: prebuilts
           key: ${{ steps.restore-prebuilts.outputs.cache-primary-key }}
 
-      - name: Build Full LTO (-O2) Kernel, OOT Modules & Universal AnyKernel3 Zip (${{ matrix.variant }})
+      - name: Stage 1 - Build GKI Image & In-Tree Modules (${{ matrix.variant }})
         env:
+          STAGE: gki
+          VARIANT: ${{ matrix.variant }}
+          LTO_MODE: ${{ inputs.lto_mode }}
+          LOCALVERSION: ${{ inputs.localversion }}
+          LLD_THREADS: "1"
+        run: |
+          chmod +x ws/ci/scripts/build_all_ci.sh
+          WS_ROOT="$PWD/ws" \
+          CI_ROOT="$PWD/ws/ci" \
+          CLANG_BIN="$PWD/prebuilts/clang-repo/clang-r584948c/bin" \
+          KBUILD_TOOLS_BIN="$PWD/prebuilts/kbt/linux_musl-x86/bin" \
+          MAKE43_BIN="$PWD/prebuilts/make43/bin" \
+          ws/ci/scripts/build_all_ci.sh
+          tar -I 'zstd -3 -T0' -C "$PWD/ws" -cf "$PWD/out-gki-${{ matrix.variant }}.tar.zst" out-gki
+          ls -lh "$PWD/out-gki-${{ matrix.variant }}.tar.zst"
+
+      - name: Upload Stage 1 GKI output for Stage 2
+        uses: actions/upload-artifact@v4
+        with:
+          name: out-gki-${{ matrix.variant }}
+          path: out-gki-${{ matrix.variant }}.tar.zst
+          retention-days: 1
+
+  build-modules:
+    needs: [prepare-matrix, build-gki]
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJson(needs.prepare-matrix.outputs.variants) }}
+
+    steps:
+      - name: Setup swap (8 GB) & shield runner agent
+        run: |
+          sudo systemctl stop systemd-oomd systemd-oomd.socket 2>/dev/null || true
+          sudo swapoff -a || true
+          sudo rm -f /swapfile /mnt/swapfile || true
+          sudo fallocate -l 8G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+          for pid in $(pgrep -f "Runner\.(Listener|Worker)" || true); do
+            echo -1000 | sudo tee "/proc/$pid/oom_score_adj" >/dev/null || true
+          done
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential bc bison flex libelf-dev libssl-dev cpio lz4 zstd \
+            erofs-utils python3 git zip unzip curl rsync kmod ca-certificates xz-utils
+
+      - name: Checkout SanketRohilla/android_kernel_xiaomi_sm6225_6.18
+        uses: actions/checkout@v4
+        with:
+          path: ws
+
+      - name: Restore AOSP Clang r584948c & kernel-build-tools cache
+        uses: actions/cache/restore@v4
+        with:
+          path: prebuilts
+          key: tapas-618-prebuilts-r584948c-kbt2026-${{ runner.os }}-v1
+
+      - name: Verify toolchain
+        run: |
+          mkdir -p "$PWD/prebuilts/make43/bin"
+          if [ ! -x "$PWD/prebuilts/make43/bin/make" ]; then
+            ln -sf "$(command -v make)" "$PWD/prebuilts/make43/bin/make"
+          fi
+          MAKE43_BIN="$PWD/prebuilts/make43/bin"
+          CLANG_BIN="$PWD/prebuilts/clang-repo/clang-r584948c/bin"
+          KBUILD_TOOLS_BIN="$PWD/prebuilts/kbt/linux_musl-x86/bin"
+          echo "$MAKE43_BIN" >> "$GITHUB_PATH"
+          echo "$CLANG_BIN" >> "$GITHUB_PATH"
+          echo "$KBUILD_TOOLS_BIN" >> "$GITHUB_PATH"
+          export PATH="$MAKE43_BIN:$CLANG_BIN:$KBUILD_TOOLS_BIN:$PATH"
+          which clang ld.lld make pahole mkfs.erofs
+
+      - name: Download Stage 1 GKI output
+        uses: actions/download-artifact@v4
+        with:
+          name: out-gki-${{ matrix.variant }}
+          path: .
+
+      - name: Stage 2 - Build OOT/Techpacks & Package AnyKernel3 Zip (${{ matrix.variant }})
+        env:
+          STAGE: modules
           VARIANT: ${{ matrix.variant }}
           LTO_MODE: ${{ inputs.lto_mode }}
           LOCALVERSION: ${{ inputs.localversion }}
           LLD_THREADS: "2"
         run: |
+          tar -I zstd -C "$PWD/ws" -xf "$PWD/out-gki-${{ matrix.variant }}.tar.zst"
+          rm -f "$PWD/out-gki-${{ matrix.variant }}.tar.zst"
+          # Ensure out-gki generated metadata timestamps are >= fresh git checkout timestamps
+          find "$PWD/ws/out-gki/include" "$PWD/ws/out-gki/scripts" "$PWD/ws/out-gki/tools" \
+               "$PWD/ws/out-gki/Module.symvers" "$PWD/ws/out-gki/vmlinux" -exec touch -c {} + 2>/dev/null || true
           chmod +x ws/ci/scripts/build_all_ci.sh
           WS_ROOT="$PWD/ws" \
           CI_ROOT="$PWD/ws/ci" \

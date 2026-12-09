@@ -27,6 +27,7 @@ OUT_DIR="${OUT_DIR:-$WS_ROOT/out-release}"
 VARIANT="${VARIANT:-bakasu}"
 LTO_MODE="${LTO_MODE:-full}"
 LOCALVERSION="${LOCALVERSION:--cronoxremix-v1.0}"
+STAGE="${STAGE:-all}"
 if [ "$LOCALVERSION" = "-android17-8-gauto" ] || [ "$LOCALVERSION" = "-android17-8" ]; then
   GSHA="$(git -C "$WS_ROOT" rev-parse --short=12 HEAD 2>/dev/null || echo '000000000000')"
   LOCALVERSION="-android17-8-g${GSHA}"
@@ -99,6 +100,26 @@ LOGDIR="$WS_ROOT/logs"
 rm -rf "$PAYLOAD" "$TPMODS" "$LOGDIR"
 mkdir -p "$PAYLOAD" "$TPMODS" "$LOGDIR"
 
+case "$VARIANT" in
+  bakasu) VAR_LABEL="BakaSU" ;;
+  noksu)  VAR_LABEL="NoKSU" ;;
+  *)
+    echo "ERROR: Invalid VARIANT=$VARIANT (expected bakasu|noksu)" >&2
+    exit 1
+    ;;
+esac
+
+case "$LTO_MODE" in
+  full) LTO_SUFFIX="FullLTO" ;;
+  thin) LTO_SUFFIX="ThinLTO" ;;
+  none) LTO_SUFFIX="NoLTO" ;;
+  *)
+    echo "ERROR: Invalid LTO_MODE=$LTO_MODE (expected full|thin|none)" >&2
+    exit 1
+    ;;
+esac
+
+if [ "$STAGE" = "all" ] || [ "$STAGE" = "gki" ]; then
 echo "=== Phase 1: Configure GKI 6.18.67 (VARIANT=$VARIANT, LTO=$LTO_MODE, LOCALVERSION=$LOCALVERSION) ==="
 cp -f "$ASSETS/gki_618.config" "$OUT/.config"
 "$COMMON/scripts/config" --file "$OUT/.config" \
@@ -194,6 +215,24 @@ run_nice make -C "$COMMON" O="$OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1 LOCALVERSION= \
   KBUILD_BUILD_USER=root KBUILD_BUILD_HOST=sanketrohilla -j"$BUILD_JOBS" \
   Image modules
 print_stats "Phase 2 end"
+
+KREL=$(cat "$OUT/include/config/kernel.release")
+echo "kernel.release=$KREL"
+EXPECTED_KREL="6.18.67${LOCALVERSION}"
+[ "$KREL" = "$EXPECTED_KREL" ] || { echo "MISMATCH: $KREL != $EXPECTED_KREL"; exit 1; }
+fi
+
+if [ "$STAGE" = "gki" ]; then
+  echo "=== Pruning intermediate GKI objects for Stage 2 handoff ==="
+  rm -f "$OUT/vmlinux.o" "$OUT/vmlinux.unstripped" "$OUT"/.tmp_vmlinux*
+  find "$OUT" -mindepth 2 -type f \
+    ! -path "$OUT/scripts/*" ! -path "$OUT/tools/*" \
+    \( -name '*.o' -o -name '*.a' -o -name '.*.cmd' -o -name '*.mod' -o -name '*.mod.c' -o -name '*.symversions' -o -name '*.d' \) \
+    -delete
+  [ -f "$OUT/arch/arm64/boot/Image" ] && [ -f "$OUT/vmlinux" ] && [ -f "$OUT/Module.symvers" ]
+  echo "=== DONE STAGE=gki ($KREL / $VAR_LABEL / $LTO_SUFFIX) ==="
+  exit 0
+fi
 
 KREL=$(cat "$OUT/include/config/kernel.release")
 echo "kernel.release=$KREL"
