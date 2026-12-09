@@ -156,7 +156,7 @@ jobs:
           VARIANT: ${{ matrix.variant }}
           LTO_MODE: ${{ inputs.lto_mode }}
           LOCALVERSION: ${{ inputs.localversion }}
-          LLD_THREADS: "1"
+          LLD_THREADS: "2"
         run: |
           chmod +x ws/ci/scripts/build_all_ci.sh
           WS_ROOT="$PWD/ws" \
