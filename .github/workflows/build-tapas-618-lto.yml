@@ -24,7 +24,7 @@ on:
       localversion:
         description: "Kernel LOCALVERSION suffix (clean without -android17- for Android 13-17+ libvintf compatibility)"
         required: true
-        default: "-tapas-v1.0"
+        default: "-cronoxremix-v1.0"
         type: string
 
 jobs:

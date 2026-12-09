@@ -85,11 +85,14 @@ umount_vdlkm_mounts() {
   done
 }
 
-# Ensure vendor_dlkm$SLOT mapper exists (map via lptools if needed)
+# Ensure vendor_dlkm$SLOT mapper exists and reflects current super metadata
 VDLKM_NAME="vendor_dlkm$SLOT"
 VDLKM_DEV="/dev/block/mapper/$VDLKM_NAME"
-if [ ! -e "$VDLKM_DEV" ] && [ -x "$LPTOOLS" ]; then
-  ui_print "  Mapping $VDLKM_NAME..."
+VDLKM_REAL=$(readlink -f "$VDLKM_DEV" 2>/dev/null || echo "$VDLKM_DEV")
+umount_vdlkm_mounts "$VDLKM_DEV" "$VDLKM_REAL"
+if [ -x "$LPTOOLS" ]; then
+  ui_print "  Refreshing $VDLKM_NAME mapping..."
+  "$LPTOOLS" unmap "$VDLKM_NAME" >/dev/null 2>&1 || true
   "$LPTOOLS" map "$VDLKM_NAME" >/dev/null 2>&1 || true
 fi
 [ -e "$VDLKM_DEV" ] || abort "Cannot find $VDLKM_DEV!"

@@ -26,7 +26,7 @@ OUT_DIR="${OUT_DIR:-$WS_ROOT/out-release}"
 
 VARIANT="${VARIANT:-bakasu}"
 LTO_MODE="${LTO_MODE:-full}"
-LOCALVERSION="${LOCALVERSION:--tapas-v1.0}"
+LOCALVERSION="${LOCALVERSION:--cronoxremix-v1.0}"
 if [ "$LOCALVERSION" = "-android17-8-gauto" ] || [ "$LOCALVERSION" = "-android17-8" ]; then
   GSHA="$(git -C "$WS_ROOT" rev-parse --short=12 HEAD 2>/dev/null || echo '000000000000')"
   LOCALVERSION="-android17-8-g${GSHA}"

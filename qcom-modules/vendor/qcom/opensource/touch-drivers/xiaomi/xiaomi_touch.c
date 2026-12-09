@@ -53,8 +53,20 @@ static long xiaomi_touch_dev_ioctl(struct file *file, unsigned int cmd,
 		return -ENOMEM;
 	}
 	mutex_lock(&dev->mutex);
-	ret = copy_from_user(&buf, (int __user *)argp, sizeof(buf));
+	if (copy_from_user(&buf, (int __user *)argp, sizeof(buf))) {
+		mutex_unlock(&dev->mutex);
+		return -EFAULT;
+	}
 	pr_info("%s cmd:%d, mode:%d, value:%d\n", __func__, user_cmd, buf[1], buf[2]);
+	if (buf[1] < 0 || buf[1] >= Touch_Mode_NUM) {
+		pr_warn_ratelimited("%s: unsupported mode %d (cmd:%d)\n",
+				    __func__, buf[1], user_cmd);
+		buf[0] = -EINVAL;
+		ret = copy_to_user((int __user *)argp, &buf, sizeof(buf)) ? -EFAULT : 0;
+		mutex_unlock(&dev->mutex);
+		return ret;
+	}
+	ret = 0;
 	switch (user_cmd) {
 	case SET_CUR_VALUE:
 		if (touch_data->setModeValue)
@@ -72,7 +84,7 @@ static long xiaomi_touch_dev_ioctl(struct file *file, unsigned int cmd,
 			buf[0] = touch_data->resetMode(buf[1]);
 		break;
 	case GET_MODE_VALUE:
-		if (touch_data->getModeValue)
+		if (touch_data->getModeAll)
 			ret = touch_data->getModeAll(buf[1], buf);
 		break;
 	default:
@@ -80,10 +92,12 @@ static long xiaomi_touch_dev_ioctl(struct file *file, unsigned int cmd,
 		ret = -EINVAL;
 		break;
 	}
-		if (ret >= 0)
-		ret = copy_to_user((int __user *)argp, &buf, sizeof(buf));
-	else
+	if (ret >= 0) {
+		if (copy_to_user((int __user *)argp, &buf, sizeof(buf)))
+			ret = -EFAULT;
+	} else {
 		pr_err("%s can't get data from touch driver\n", __func__);
+	}
 	mutex_unlock(&dev->mutex);
 	return ret;
 }
