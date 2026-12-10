@@ -33,8 +33,8 @@ if [ "$LOCALVERSION" = "-android17-8-gauto" ] || [ "$LOCALVERSION" = "-android17
   LOCALVERSION="-android17-8-g${GSHA}"
 fi
 JOBS="${JOBS:-$(nproc)}"
-# Run all cores with nice/ionice so Runner.Worker stays responsive while cutting C compile & wlan time
-BUILD_JOBS="${BUILD_JOBS:-$JOBS}"
+# Leave 1 CPU core & runner CPU/IO priority free so Runner.Worker stays responsive under Full LTO
+BUILD_JOBS="${BUILD_JOBS:-$(( JOBS > 2 ? JOBS - 1 : JOBS ))}"
 
 run_nice() {
   if command -v ionice >/dev/null 2>&1; then
@@ -209,11 +209,15 @@ esac
 
 make -C "$COMMON" O="$OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1 LOCALVERSION= olddefconfig
 
-echo "=== Phase 2: Build GKI Image & in-tree modules ($VAR_LABEL / $LTO_SUFFIX) ==="
+echo "=== Phase 2: Build GKI Image & in-tree modules ($VAR_LABEL / $LTO_SUFFIX, j=$BUILD_JOBS) ==="
 print_stats "Phase 2 start"
 run_nice make -C "$COMMON" O="$OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1 LOCALVERSION= \
   KBUILD_BUILD_USER=root KBUILD_BUILD_HOST=sanketrohilla -j"$BUILD_JOBS" \
-  Image modules
+  Image
+print_stats "Phase 2 Image done"
+run_nice make -C "$COMMON" O="$OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1 LOCALVERSION= \
+  KBUILD_BUILD_USER=root KBUILD_BUILD_HOST=sanketrohilla -j"$BUILD_JOBS" \
+  modules
 print_stats "Phase 2 end"
 
 KREL=$(cat "$OUT/include/config/kernel.release")
@@ -298,6 +302,10 @@ for entry in "${REPOS[@]}"; do
   EI=""; for i in $incs; do EI="$EI -I$i"; done
   TP_JOBS="$BUILD_JOBS"
   TP_LLD_THREADS=2
+  if [ "$name" = "wlan" ]; then
+    TP_JOBS=$(( BUILD_JOBS > 2 ? 2 : BUILD_JOBS ))
+    TP_LLD_THREADS=1
+  fi
   print_stats "Phase 4:$name start (j=$TP_JOBS, lld_threads=$TP_LLD_THREADS)"
   if ! LLD_THREADS="$TP_LLD_THREADS" run_nice make -C "$COMMON" O="$OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1 M="$D" -j"$TP_JOBS" modules \
     KERNEL_SRC="$COMMON" KERNEL_ROOT="$COMMON" \

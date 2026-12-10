@@ -1,0 +1,94 @@
+name: "Setup K618 Runner & Toolchain"
+description: "Configures swap, shields Runner.Worker, installs build deps, and restores/fetches Clang r584948c + kernel-build-tools"
+inputs:
+  swap_gb:
+    description: "Swap size in GiB"
+    required: true
+    default: "24"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Configure swap, shield runner agent, and free disk space
+      shell: bash
+      run: |
+        df -h / /mnt || df -h
+        sudo systemctl stop systemd-oomd systemd-oomd.socket 2>/dev/null || true
+        sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/share/swift || true
+        sudo swapoff -a || true
+        sudo rm -f /swapfile /mnt/swapfile || true
+        sudo fallocate -l "${{ inputs.swap_gb }}G" /swapfile
+        sudo chmod 600 /swapfile
+        sudo mkswap /swapfile
+        sudo swapon /swapfile
+        sudo sysctl -w vm.swappiness=10
+        for pid in $(pgrep -f "Runner\.(Listener|Worker)" || true); do
+          echo -1000 | sudo tee "/proc/$pid/oom_score_adj" >/dev/null || true
+          sudo renice -n -15 -p "$pid" >/dev/null 2>&1 || true
+          sudo ionice -c 1 -n 0 -p "$pid" >/dev/null 2>&1 || true
+        done
+        free -h
+        swapon --show
+        df -h / /mnt || df -h
+
+    - name: Install build dependencies
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends \
+          build-essential bc bison flex libelf-dev libssl-dev cpio lz4 zstd \
+          erofs-utils python3 git zip unzip curl rsync kmod ca-certificates xz-utils
+
+    - name: Restore AOSP Clang r584948c & kernel-build-tools cache
+      id: restore-prebuilts
+      uses: actions/cache/restore@v4
+      with:
+        path: prebuilts
+        key: tapas-618-prebuilts-r584948c-kbt2026-${{ runner.os }}-v1
+
+    - name: Fetch AOSP Clang r584948c, GNU Make 4.3, and kernel-build-tools
+      shell: bash
+      run: |
+        mkdir -p prebuilts
+        if [ ! -x "$PWD/prebuilts/clang-repo/clang-r584948c/bin/clang" ] || [ ! -x "$PWD/prebuilts/clang-repo/clang-r584948c/bin/ld.lld" ]; then
+          rm -rf "$PWD/prebuilts/clang-repo"
+          git clone --depth=1 --branch main-kernel-2026 --filter=blob:none --sparse \
+            https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86 \
+            "$PWD/prebuilts/clang-repo"
+          git -C "$PWD/prebuilts/clang-repo" sparse-checkout set --cone clang-r584948c
+        fi
+        if [ ! -x "$PWD/prebuilts/kbt/linux_musl-x86/bin/pahole" ] || [ ! -x "$PWD/prebuilts/kbt/linux_musl-x86/bin/mkfs.erofs" ]; then
+          rm -rf "$PWD/prebuilts/kbt"
+          git clone --depth=1 --branch main-kernel-2026 --filter=blob:none --sparse \
+            https://android.googlesource.com/kernel/prebuilts/build-tools \
+            "$PWD/prebuilts/kbt"
+          git -C "$PWD/prebuilts/kbt" sparse-checkout set --cone linux_musl-x86
+        fi
+        mkdir -p "$PWD/prebuilts/make43/bin"
+        if [ ! -x "$PWD/prebuilts/make43/bin/make" ]; then
+          if make --version | head -n1 | grep -q "GNU Make 4.3"; then
+            ln -sf "$(command -v make)" "$PWD/prebuilts/make43/bin/make"
+          else
+            (
+              cd "$PWD/prebuilts"
+              curl -sSL https://ftp.gnu.org/gnu/make/make-4.3.tar.gz | tar -xz
+              cd make-4.3 && ./configure --prefix="$PWD/../make43" && make -j"$(nproc)" && make install
+            )
+          fi
+        fi
+        MAKE43_BIN="$PWD/prebuilts/make43/bin"
+        CLANG_BIN="$PWD/prebuilts/clang-repo/clang-r584948c/bin"
+        KBUILD_TOOLS_BIN="$PWD/prebuilts/kbt/linux_musl-x86/bin"
+        echo "$MAKE43_BIN" >> "$GITHUB_PATH"
+        echo "$CLANG_BIN" >> "$GITHUB_PATH"
+        echo "$KBUILD_TOOLS_BIN" >> "$GITHUB_PATH"
+        export PATH="$MAKE43_BIN:$CLANG_BIN:$KBUILD_TOOLS_BIN:$PATH"
+        clang --version | head -n 2
+        ld.lld --version | head -n 1
+
+    - name: Save AOSP Clang r584948c & kernel-build-tools cache
+      if: steps.restore-prebuilts.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: prebuilts
+        key: ${{ steps.restore-prebuilts.outputs.cache-primary-key }}

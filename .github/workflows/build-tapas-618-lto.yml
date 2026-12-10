@@ -1,11 +1,11 @@
-# Manual Full Clang LTO dual-variant 2-stage build workflow (tapas/topaz 6.18.67 LTS)
+# Manual Full Clang LTO dual-variant decoupled 2-stage build workflow (tapas/topaz 6.18.67 LTS)
 name: Build 6.18.67 tapas/topaz Kernel (Full Clang LTO)
 
 on:
   workflow_dispatch:
     inputs:
       variant:
-        description: "Kernel root variant to build (both runs BakaSU + NoKSU in parallel)"
+        description: "Kernel root variant to build (both runs BakaSU + NoKSU independently)"
         required: true
         default: "both"
         type: choice
@@ -31,210 +31,102 @@ jobs:
   prepare-matrix:
     runs-on: ubuntu-24.04
     outputs:
-      variants: ${{ steps.set-matrix.outputs.variants }}
+      build_bakasu: ${{ steps.set-matrix.outputs.build_bakasu }}
+      build_noksu: ${{ steps.set-matrix.outputs.build_noksu }}
     steps:
-      - name: Select build variant matrix
+      - name: Select variants
         id: set-matrix
         run: |
-          if [ "${{ inputs.variant }}" = "both" ]; then
-            echo 'variants=["bakasu","noksu"]' >> "$GITHUB_OUTPUT"
+          if [ "${{ inputs.variant }}" = "both" ] || [ "${{ inputs.variant }}" = "bakasu" ]; then
+            echo "build_bakasu=true" >> "$GITHUB_OUTPUT"
           else
-            echo 'variants=["${{ inputs.variant }}"]' >> "$GITHUB_OUTPUT"
+            echo "build_bakasu=false" >> "$GITHUB_OUTPUT"
+          fi
+          if [ "${{ inputs.variant }}" = "both" ] || [ "${{ inputs.variant }}" = "noksu" ]; then
+            echo "build_noksu=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "build_noksu=false" >> "$GITHUB_OUTPUT"
           fi
 
-  build-gki:
+  build-gki-bakasu:
     needs: prepare-matrix
+    if: needs.prepare-matrix.outputs.build_bakasu == 'true'
     runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        variant: ${{ fromJson(needs.prepare-matrix.outputs.variants) }}
-
     steps:
-      - name: Free runner disk space (~30 GB), add 28 GB swap & shield runner agent
-        run: |
-          df -h / /mnt || df -h
-          sudo systemctl stop systemd-oomd systemd-oomd.socket 2>/dev/null || true
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/share/swift || true
-          sudo swapoff -a || true
-          sudo rm -f /swapfile /mnt/swapfile || true
-          sudo fallocate -l 28G /swapfile
-          sudo chmod 600 /swapfile
-          sudo mkswap /swapfile
-          sudo swapon /swapfile
-          sudo sysctl -w vm.swappiness=40
-          for pid in $(pgrep -f "Runner\.(Listener|Worker)" || true); do
-            echo -1000 | sudo tee "/proc/$pid/oom_score_adj" >/dev/null || true
-            sudo renice -n -15 -p "$pid" >/dev/null 2>&1 || true
-            sudo ionice -c 1 -n 0 -p "$pid" >/dev/null 2>&1 || true
-            echo "Protected runner PID $pid: oom_score_adj=$(cat "/proc/$pid/oom_score_adj" 2>/dev/null || echo '?')"
-          done
-          free -h
-          swapon --show
-          df -h / /mnt || df -h
-
-      - name: Install build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            build-essential bc bison flex libelf-dev libssl-dev cpio lz4 zstd \
-            erofs-utils python3 git zip unzip curl rsync kmod ca-certificates xz-utils
-
       - name: Checkout SanketRohilla/android_kernel_xiaomi_sm6225_6.18
         uses: actions/checkout@v4
         with:
           path: ws
 
-      - name: Restore AOSP Clang r584948c & kernel-build-tools cache
-        id: restore-prebuilts
-        uses: actions/cache/restore@v4
+      - name: Setup runner, swap & toolchain
+        uses: ./ws/.github/actions/setup-k618
         with:
-          path: prebuilts
-          key: tapas-618-prebuilts-r584948c-kbt2026-${{ runner.os }}-v1
+          swap_gb: "24"
 
-      - name: Fetch AOSP Clang r584948c, GNU Make 4.3, and kernel-build-tools
-        run: |
-          mkdir -p prebuilts
-          if [ ! -x "$PWD/prebuilts/clang-repo/clang-r584948c/bin/clang" ] || [ ! -x "$PWD/prebuilts/clang-repo/clang-r584948c/bin/ld.lld" ]; then
-            rm -rf "$PWD/prebuilts/clang-repo"
-            git clone --depth=1 --branch main-kernel-2026 --filter=blob:none --sparse \
-              https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86 \
-              "$PWD/prebuilts/clang-repo"
-            git -C "$PWD/prebuilts/clang-repo" sparse-checkout set --cone clang-r584948c
-          fi
-          if [ ! -x "$PWD/prebuilts/kbt/linux_musl-x86/bin/pahole" ] || [ ! -x "$PWD/prebuilts/kbt/linux_musl-x86/bin/mkfs.erofs" ]; then
-            rm -rf "$PWD/prebuilts/kbt"
-            git clone --depth=1 --branch main-kernel-2026 --filter=blob:none --sparse \
-              https://android.googlesource.com/kernel/prebuilts/build-tools \
-              "$PWD/prebuilts/kbt"
-            git -C "$PWD/prebuilts/kbt" sparse-checkout set --cone linux_musl-x86
-          fi
-          mkdir -p "$PWD/prebuilts/make43/bin"
-          if [ ! -x "$PWD/prebuilts/make43/bin/make" ]; then
-            if make --version | head -n1 | grep -q "GNU Make 4.3"; then
-              ln -sf "$(command -v make)" "$PWD/prebuilts/make43/bin/make"
-            else
-              (
-                cd "$PWD/prebuilts"
-                curl -sSL https://ftp.gnu.org/gnu/make/make-4.3.tar.gz | tar -xz
-                cd make-4.3 && ./configure --prefix="$PWD/../make43" && make -j"$(nproc)" && make install
-              )
-            fi
-          fi
-          MAKE43_BIN="$PWD/prebuilts/make43/bin"
-          CLANG_BIN="$PWD/prebuilts/clang-repo/clang-r584948c/bin"
-          KBUILD_TOOLS_BIN="$PWD/prebuilts/kbt/linux_musl-x86/bin"
-          echo "$MAKE43_BIN" >> "$GITHUB_PATH"
-          echo "$CLANG_BIN" >> "$GITHUB_PATH"
-          echo "$KBUILD_TOOLS_BIN" >> "$GITHUB_PATH"
-          export PATH="$MAKE43_BIN:$CLANG_BIN:$KBUILD_TOOLS_BIN:$PATH"
-          clang --version | head -n 2
-          ld.lld --version | head -n 1
-
-      - name: Save AOSP Clang r584948c & kernel-build-tools cache
-        if: steps.restore-prebuilts.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: prebuilts
-          key: ${{ steps.restore-prebuilts.outputs.cache-primary-key }}
-
-      - name: Stage 1 - Build GKI Image & In-Tree Modules (${{ matrix.variant }})
+      - name: Stage 1 - Build GKI Image & In-Tree Modules (bakasu)
         env:
           STAGE: gki
-          VARIANT: ${{ matrix.variant }}
+          VARIANT: bakasu
           LTO_MODE: ${{ inputs.lto_mode }}
           LOCALVERSION: ${{ inputs.localversion }}
           LLD_THREADS: "1"
         run: |
           chmod +x ws/ci/scripts/build_all_ci.sh
+          (
+            while true; do
+              sleep 60
+              echo "[MON $(date -u +%H:%M:%S)] ram_avail=$(free -m | awk '/Mem:/{print $7}')MB swap_used=$(free -m | awk '/Swap:/{print $3}')MB"
+            done
+          ) &
+          MON_PID=$!
+          trap "kill $MON_PID 2>/dev/null || true" EXIT
           WS_ROOT="$PWD/ws" \
           CI_ROOT="$PWD/ws/ci" \
           CLANG_BIN="$PWD/prebuilts/clang-repo/clang-r584948c/bin" \
           KBUILD_TOOLS_BIN="$PWD/prebuilts/kbt/linux_musl-x86/bin" \
           MAKE43_BIN="$PWD/prebuilts/make43/bin" \
           ws/ci/scripts/build_all_ci.sh
-          tar -I 'zstd -3 -T0' -C "$PWD/ws" -cf "$PWD/out-gki-${{ matrix.variant }}.tar.zst" out-gki
-          ls -lh "$PWD/out-gki-${{ matrix.variant }}.tar.zst"
+          tar -I 'zstd -3 -T0' -C "$PWD/ws" -cf "$PWD/out-gki-bakasu.tar.zst" out-gki
+          ls -lh "$PWD/out-gki-bakasu.tar.zst"
 
-      - name: Upload Stage 1 GKI output for Stage 2
+      - name: Upload Stage 1 GKI output (bakasu)
         uses: actions/upload-artifact@v4
         with:
-          name: out-gki-${{ matrix.variant }}
-          path: out-gki-${{ matrix.variant }}.tar.zst
+          name: out-gki-bakasu
+          path: out-gki-bakasu.tar.zst
           retention-days: 1
 
-  build-modules:
-    needs: [prepare-matrix, build-gki]
+  build-modules-bakasu:
+    needs: [prepare-matrix, build-gki-bakasu]
+    if: needs.prepare-matrix.outputs.build_bakasu == 'true' && needs.build-gki-bakasu.result == 'success'
     runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        variant: ${{ fromJson(needs.prepare-matrix.outputs.variants) }}
-
     steps:
-      - name: Setup swap (8 GB) & shield runner agent
-        run: |
-          sudo systemctl stop systemd-oomd systemd-oomd.socket 2>/dev/null || true
-          sudo swapoff -a || true
-          sudo rm -f /swapfile /mnt/swapfile || true
-          sudo fallocate -l 8G /swapfile
-          sudo chmod 600 /swapfile
-          sudo mkswap /swapfile
-          sudo swapon /swapfile
-          for pid in $(pgrep -f "Runner\.(Listener|Worker)" || true); do
-            echo -1000 | sudo tee "/proc/$pid/oom_score_adj" >/dev/null || true
-          done
-
-      - name: Install build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            build-essential bc bison flex libelf-dev libssl-dev cpio lz4 zstd \
-            erofs-utils python3 git zip unzip curl rsync kmod ca-certificates xz-utils
-
       - name: Checkout SanketRohilla/android_kernel_xiaomi_sm6225_6.18
         uses: actions/checkout@v4
         with:
           path: ws
 
-      - name: Restore AOSP Clang r584948c & kernel-build-tools cache
-        uses: actions/cache/restore@v4
+      - name: Setup runner, swap & toolchain
+        uses: ./ws/.github/actions/setup-k618
         with:
-          path: prebuilts
-          key: tapas-618-prebuilts-r584948c-kbt2026-${{ runner.os }}-v1
+          swap_gb: "12"
 
-      - name: Verify toolchain
-        run: |
-          mkdir -p "$PWD/prebuilts/make43/bin"
-          if [ ! -x "$PWD/prebuilts/make43/bin/make" ]; then
-            ln -sf "$(command -v make)" "$PWD/prebuilts/make43/bin/make"
-          fi
-          MAKE43_BIN="$PWD/prebuilts/make43/bin"
-          CLANG_BIN="$PWD/prebuilts/clang-repo/clang-r584948c/bin"
-          KBUILD_TOOLS_BIN="$PWD/prebuilts/kbt/linux_musl-x86/bin"
-          echo "$MAKE43_BIN" >> "$GITHUB_PATH"
-          echo "$CLANG_BIN" >> "$GITHUB_PATH"
-          echo "$KBUILD_TOOLS_BIN" >> "$GITHUB_PATH"
-          export PATH="$MAKE43_BIN:$CLANG_BIN:$KBUILD_TOOLS_BIN:$PATH"
-          which clang ld.lld make pahole mkfs.erofs
-
-      - name: Download Stage 1 GKI output
+      - name: Download Stage 1 GKI output (bakasu)
         uses: actions/download-artifact@v4
         with:
-          name: out-gki-${{ matrix.variant }}
+          name: out-gki-bakasu
           path: .
 
-      - name: Stage 2 - Build OOT/Techpacks & Package AnyKernel3 Zip (${{ matrix.variant }})
+      - name: Stage 2 - Build OOT/Techpacks & Package AnyKernel3 Zip (bakasu)
         env:
           STAGE: modules
-          VARIANT: ${{ matrix.variant }}
+          VARIANT: bakasu
           LTO_MODE: ${{ inputs.lto_mode }}
           LOCALVERSION: ${{ inputs.localversion }}
           LLD_THREADS: "2"
         run: |
-          tar -I zstd -C "$PWD/ws" -xf "$PWD/out-gki-${{ matrix.variant }}.tar.zst"
-          rm -f "$PWD/out-gki-${{ matrix.variant }}.tar.zst"
-          # Ensure out-gki generated metadata timestamps are >= fresh git checkout timestamps
+          tar -I zstd -C "$PWD/ws" -xf "$PWD/out-gki-bakasu.tar.zst"
+          rm -f "$PWD/out-gki-bakasu.tar.zst"
           find "$PWD/ws/out-gki/include" "$PWD/ws/out-gki/scripts" "$PWD/ws/out-gki/tools" \
                "$PWD/ws/out-gki/Module.symvers" "$PWD/ws/out-gki/vmlinux" -exec touch -c {} + 2>/dev/null || true
           chmod +x ws/ci/scripts/build_all_ci.sh
@@ -245,10 +137,108 @@ jobs:
           MAKE43_BIN="$PWD/prebuilts/make43/bin" \
           ws/ci/scripts/build_all_ci.sh
 
-      - name: Upload AnyKernel3 artifact & SHA256SUMS (Artifacts Only — No Release)
+      - name: Upload AnyKernel3 artifact & SHA256SUMS (bakasu)
         uses: actions/upload-artifact@v4
         with:
-          name: tapas-topaz-6.18.67-${{ matrix.variant }}-${{ inputs.lto_mode }}lto
+          name: tapas-topaz-6.18.67-bakasu-${{ inputs.lto_mode }}lto
+          path: |
+            ws/out-release/*.zip
+            ws/out-release/SHA256SUMS
+          retention-days: 30
+
+  build-gki-noksu:
+    needs: prepare-matrix
+    if: needs.prepare-matrix.outputs.build_noksu == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout SanketRohilla/android_kernel_xiaomi_sm6225_6.18
+        uses: actions/checkout@v4
+        with:
+          path: ws
+
+      - name: Setup runner, swap & toolchain
+        uses: ./ws/.github/actions/setup-k618
+        with:
+          swap_gb: "24"
+
+      - name: Stage 1 - Build GKI Image & In-Tree Modules (noksu)
+        env:
+          STAGE: gki
+          VARIANT: noksu
+          LTO_MODE: ${{ inputs.lto_mode }}
+          LOCALVERSION: ${{ inputs.localversion }}
+          LLD_THREADS: "1"
+        run: |
+          chmod +x ws/ci/scripts/build_all_ci.sh
+          (
+            while true; do
+              sleep 60
+              echo "[MON $(date -u +%H:%M:%S)] ram_avail=$(free -m | awk '/Mem:/{print $7}')MB swap_used=$(free -m | awk '/Swap:/{print $3}')MB"
+            done
+          ) &
+          MON_PID=$!
+          trap "kill $MON_PID 2>/dev/null || true" EXIT
+          WS_ROOT="$PWD/ws" \
+          CI_ROOT="$PWD/ws/ci" \
+          CLANG_BIN="$PWD/prebuilts/clang-repo/clang-r584948c/bin" \
+          KBUILD_TOOLS_BIN="$PWD/prebuilts/kbt/linux_musl-x86/bin" \
+          MAKE43_BIN="$PWD/prebuilts/make43/bin" \
+          ws/ci/scripts/build_all_ci.sh
+          tar -I 'zstd -3 -T0' -C "$PWD/ws" -cf "$PWD/out-gki-noksu.tar.zst" out-gki
+          ls -lh "$PWD/out-gki-noksu.tar.zst"
+
+      - name: Upload Stage 1 GKI output (noksu)
+        uses: actions/upload-artifact@v4
+        with:
+          name: out-gki-noksu
+          path: out-gki-noksu.tar.zst
+          retention-days: 1
+
+  build-modules-noksu:
+    needs: [prepare-matrix, build-gki-noksu]
+    if: needs.prepare-matrix.outputs.build_noksu == 'true' && needs.build-gki-noksu.result == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout SanketRohilla/android_kernel_xiaomi_sm6225_6.18
+        uses: actions/checkout@v4
+        with:
+          path: ws
+
+      - name: Setup runner, swap & toolchain
+        uses: ./ws/.github/actions/setup-k618
+        with:
+          swap_gb: "12"
+
+      - name: Download Stage 1 GKI output (noksu)
+        uses: actions/download-artifact@v4
+        with:
+          name: out-gki-noksu
+          path: .
+
+      - name: Stage 2 - Build OOT/Techpacks & Package AnyKernel3 Zip (noksu)
+        env:
+          STAGE: modules
+          VARIANT: noksu
+          LTO_MODE: ${{ inputs.lto_mode }}
+          LOCALVERSION: ${{ inputs.localversion }}
+          LLD_THREADS: "2"
+        run: |
+          tar -I zstd -C "$PWD/ws" -xf "$PWD/out-gki-noksu.tar.zst"
+          rm -f "$PWD/out-gki-noksu.tar.zst"
+          find "$PWD/ws/out-gki/include" "$PWD/ws/out-gki/scripts" "$PWD/ws/out-gki/tools" \
+               "$PWD/ws/out-gki/Module.symvers" "$PWD/ws/out-gki/vmlinux" -exec touch -c {} + 2>/dev/null || true
+          chmod +x ws/ci/scripts/build_all_ci.sh
+          WS_ROOT="$PWD/ws" \
+          CI_ROOT="$PWD/ws/ci" \
+          CLANG_BIN="$PWD/prebuilts/clang-repo/clang-r584948c/bin" \
+          KBUILD_TOOLS_BIN="$PWD/prebuilts/kbt/linux_musl-x86/bin" \
+          MAKE43_BIN="$PWD/prebuilts/make43/bin" \
+          ws/ci/scripts/build_all_ci.sh
+
+      - name: Upload AnyKernel3 artifact & SHA256SUMS (noksu)
+        uses: actions/upload-artifact@v4
+        with:
+          name: tapas-topaz-6.18.67-noksu-${{ inputs.lto_mode }}lto
           path: |
             ws/out-release/*.zip
             ws/out-release/SHA256SUMS
