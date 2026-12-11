@@ -21,7 +21,9 @@ runs:
         sudo chmod 600 /swapfile
         sudo mkswap /swapfile
         sudo swapon /swapfile
-        sudo sysctl -w vm.swappiness=10
+        sudo sysctl -w vm.swappiness=60
+        sudo sysctl -w vm.min_free_kbytes=262144
+        sudo sysctl -w vm.vfs_cache_pressure=150
         for pid in $(pgrep -f "Runner\.(Listener|Worker)" || true); do
           echo -1000 | sudo tee "/proc/$pid/oom_score_adj" >/dev/null || true
           sudo renice -n -15 -p "$pid" >/dev/null 2>&1 || true
