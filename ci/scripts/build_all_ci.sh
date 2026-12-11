@@ -101,7 +101,7 @@ rm -rf "$PAYLOAD" "$TPMODS" "$LOGDIR"
 mkdir -p "$PAYLOAD" "$TPMODS" "$LOGDIR"
 
 case "$VARIANT" in
-  bakasu) VAR_LABEL="BakaSU" ;;
+  bakasu) VAR_LABEL="BakaSU-SUSFS" ;;
   noksu)  VAR_LABEL="NoKSU" ;;
   *)
     echo "ERROR: Invalid VARIANT=$VARIANT (expected bakasu|noksu)" >&2
@@ -166,14 +166,27 @@ case "$VARIANT" in
   bakasu)
     "$COMMON/scripts/config" --file "$OUT/.config" \
       --enable KSU \
-      --enable KSU_TRACEPOINT_HOOK \
+      --disable KSU_TRACEPOINT_HOOK \
+      --disable KSU_MANUAL_HOOK \
+      --enable KSU_SUSFS \
+      --enable KSU_SUSFS_SUS_PATH \
+      --enable KSU_SUSFS_SUS_MOUNT \
+      --enable KSU_SUSFS_SUS_KSTAT \
+      --enable KSU_SUSFS_SPOOF_UNAME \
+      --enable KSU_SUSFS_ENABLE_LOG \
+      --enable KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS \
+      --enable KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG \
+      --enable KSU_SUSFS_OPEN_REDIRECT \
+      --enable KSU_SUSFS_SUS_MAP \
+      --disable KSU_SUSFS_PRIORITY_UID_FILTER \
       --enable KSU_MULTI_MANAGER_SUPPORT
-    VAR_LABEL="BakaSU"
+    VAR_LABEL="BakaSU-SUSFS"
     ;;
   noksu)
     "$COMMON/scripts/config" --file "$OUT/.config" \
       --disable KSU \
       --disable KSU_TRACEPOINT_HOOK \
+      --disable KSU_SUSFS \
       --disable KSU_MULTI_MANAGER_SUPPORT \
       --disable KSU_MANUAL_HOOK \
       --disable KSU_DEBUG
@@ -378,7 +391,7 @@ cat > "$AK3_WORK/banner" <<EOF
   Variant : ${VAR_LABEL} (${LTO_SUFFIX})
   Devices : tapas / topaz (SM6225)
   Android : 13 - 18+ (Stage1 + DLKM)
-  Guard   : Baseband-Guard + BBR + MGLRU
+  Guard   : Baseband-Guard + BBR + MGLRU + sm6225-IO
 ========================================
 EOF
 

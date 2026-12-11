@@ -100,7 +100,7 @@ static const struct kernel_param_ops recomp_now_ops = {
 	.set = recomp_now_set,
 };
 module_param_cb(recomp_now, &recomp_now_ops, NULL, 0200);
-static unsigned int disksize_mb = 16384;
+static unsigned int disksize_mb = 0;
 module_param(disksize_mb, uint, 0644);
 static unsigned long recomp_rounds, recomp_ms;
 module_param(recomp_rounds, ulong, 0444);

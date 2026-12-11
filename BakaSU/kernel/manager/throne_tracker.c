@@ -363,14 +363,14 @@ out:
         kfree(np);
     }
     revert_creds(old_cred);
-#ifdef CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER
+#if defined(CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER) && defined(KSU_COMPAT_HAS_SUSFS_PRIORITY_UID_FILTER)
     // Refresh after tracking completes, including deferred scans.
     susfs_parse_priority_app_strings();
 #endif
-#ifdef CONFIG_KSU_SUSFS_SUS_PATH
+#if defined(CONFIG_KSU_SUSFS_SUS_PATH) && defined(KSU_COMPAT_HAS_SUSFS_SUS_PATH_UID_FILTER)
     // Renew the sus path uid bitmap filter
     susfs_parse_sus_path_app_strings();
-#endif // #ifdef CONFIG_KSU_SUSFS_SUS_PATH
+#endif // #if defined(CONFIG_KSU_SUSFS_SUS_PATH) && defined(KSU_COMPAT_HAS_SUSFS_SUS_PATH_UID_FILTER)
 }
 
 void track_throne(unsigned int flags)
