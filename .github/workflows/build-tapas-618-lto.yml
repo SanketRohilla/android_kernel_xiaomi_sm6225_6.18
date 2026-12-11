@@ -86,7 +86,7 @@ jobs:
           KBUILD_TOOLS_BIN="$PWD/prebuilts/kbt/linux_musl-x86/bin" \
           MAKE43_BIN="$PWD/prebuilts/make43/bin" \
           ws/ci/scripts/build_all_ci.sh
-          tar -I 'zstd -3 -T0' -C "$PWD/ws" -cf "$PWD/out-gki-bakasu.tar.zst" out-gki
+          tar -I 'zstd -3 -T2' -C "$PWD/ws" -cf "$PWD/out-gki-bakasu.tar.zst" out-gki
           ls -lh "$PWD/out-gki-bakasu.tar.zst"
 
       - name: Upload Stage 1 GKI output (bakasu)
@@ -184,7 +184,7 @@ jobs:
           KBUILD_TOOLS_BIN="$PWD/prebuilts/kbt/linux_musl-x86/bin" \
           MAKE43_BIN="$PWD/prebuilts/make43/bin" \
           ws/ci/scripts/build_all_ci.sh
-          tar -I 'zstd -3 -T0' -C "$PWD/ws" -cf "$PWD/out-gki-noksu.tar.zst" out-gki
+          tar -I 'zstd -3 -T2' -C "$PWD/ws" -cf "$PWD/out-gki-noksu.tar.zst" out-gki
           ls -lh "$PWD/out-gki-noksu.tar.zst"
 
       - name: Upload Stage 1 GKI output (noksu)

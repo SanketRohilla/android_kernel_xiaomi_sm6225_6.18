@@ -279,6 +279,11 @@ void security_compute_xperms_decision(u32 ssid, u32 tsid, u16 tclass, u8 driver,
 
 void security_compute_av_user(u32 ssid, u32 tsid, u16 tclass,
 			      struct av_decision *avd);
+#ifdef CONFIG_KSU_SUSFS
+void security_compute_av_user_with_policy(struct selinux_policy *policy,
+					  u32 ssid, u32 tsid, u16 tclass,
+					  struct av_decision *avd);
+#endif
 
 int security_transition_sid(u32 ssid, u32 tsid, u16 tclass,
 			    const struct qstr *qstr, u32 *out_sid);
@@ -295,6 +300,11 @@ int security_sid_to_context(u32 sid, char **scontext, u32 *scontext_len);
 int security_sid_to_context_force(u32 sid, char **scontext, u32 *scontext_len);
 
 int security_sid_to_context_inval(u32 sid, char **scontext, u32 *scontext_len);
+#ifdef CONFIG_KSU_SUSFS
+int security_sid_to_context_with_policy(struct selinux_policy *policy,
+					u32 sid, char **scontext,
+					u32 *scontext_len);
+#endif
 
 int security_context_to_sid(const char *scontext, u32 scontext_len,
 			    u32 *out_sid, gfp_t gfp);
@@ -306,6 +316,11 @@ int security_context_to_sid_default(const char *scontext, u32 scontext_len,
 
 int security_context_to_sid_force(const char *scontext, u32 scontext_len,
 				  u32 *sid);
+#ifdef CONFIG_KSU_SUSFS
+int security_context_to_sid_with_policy(struct selinux_policy *policy,
+					const char *scontext, u32 scontext_len,
+					u32 *sid, u32 def_sid, gfp_t gfp_flags);
+#endif
 
 int security_port_sid(u8 protocol, u16 port, u32 *out_sid);
 

@@ -1254,6 +1254,87 @@ allow:
 	goto out;
 }
 
+#ifdef CONFIG_KSU_SUSFS
+static void __security_compute_av_user(struct selinux_policy *policy,
+				       u32 ssid, u32 tsid, u16 tclass,
+				       struct av_decision *avd)
+{
+	struct policydb *policydb;
+	struct sidtab *sidtab;
+	struct context *scontext = NULL, *tcontext = NULL;
+
+	avd_init(policy, avd);
+	if (!policy || !selinux_initialized())
+		goto allow;
+
+	policydb = &policy->policydb;
+	sidtab = policy->sidtab;
+
+	scontext = sidtab_search(sidtab, ssid);
+	if (!scontext) {
+		pr_err("SELinux: %s:  unrecognized SID %d\n",
+		       __func__, ssid);
+		return;
+	}
+
+	/* permissive domain? */
+	if (ebitmap_get_bit(&policydb->permissive_map, scontext->type))
+		avd->flags |= AVD_FLAGS_PERMISSIVE;
+
+	/* neveraudit domain? */
+	if (ebitmap_get_bit(&policydb->neveraudit_map, scontext->type))
+		avd->flags |= AVD_FLAGS_NEVERAUDIT;
+
+	/* both permissive and neveraudit => allow */
+	if (avd->flags == (AVD_FLAGS_PERMISSIVE|AVD_FLAGS_NEVERAUDIT))
+		goto allow;
+
+	tcontext = sidtab_search(sidtab, tsid);
+	if (!tcontext) {
+		pr_err("SELinux: %s:  unrecognized SID %d\n",
+		       __func__, tsid);
+		goto out;
+	}
+
+	if (unlikely(!tclass)) {
+		if (policydb->allow_unknown)
+			goto allow;
+		goto out;
+	}
+
+	context_struct_compute_av(policydb, scontext, tcontext, tclass, avd,
+				  NULL);
+out:
+	if (avd->flags & AVD_FLAGS_NEVERAUDIT)
+		avd->auditallow = avd->auditdeny = 0;
+	return;
+allow:
+	avd->allowed = 0xffffffff;
+	goto out;
+}
+
+void security_compute_av_user_with_policy(struct selinux_policy *policy,
+					  u32 ssid, u32 tsid, u16 tclass,
+					  struct av_decision *avd)
+{
+	rcu_read_lock();
+	__security_compute_av_user(policy, ssid, tsid, tclass, avd);
+	rcu_read_unlock();
+}
+
+void security_compute_av_user(u32 ssid,
+			      u32 tsid,
+			      u16 tclass,
+			      struct av_decision *avd)
+{
+	struct selinux_policy *policy;
+
+	rcu_read_lock();
+	policy = rcu_dereference(selinux_state.policy);
+	__security_compute_av_user(policy, ssid, tsid, tclass, avd);
+	rcu_read_unlock();
+}
+#else
 void security_compute_av_user(u32 ssid,
 			      u32 tsid,
 			      u16 tclass,
@@ -1316,6 +1397,7 @@ allow:
 	avd->allowed = 0xffffffff;
 	goto out;
 }
+#endif
 
 /*
  * Write the security context string representation of
@@ -1419,9 +1501,11 @@ const char *security_get_initial_sid_context(u32 sid)
 	return initial_sid_to_string[sid];
 }
 
-static int security_sid_to_context_core(u32 sid, char **scontext,
-					u32 *scontext_len, int force,
-					int only_invalid)
+static int __security_sid_to_context_core(struct selinux_policy *override_policy,
+					  u32 sid, char **scontext,
+					  u32 *scontext_len, int force,
+					  int only_invalid,
+					  bool use_override)
 {
 	struct selinux_policy *policy;
 	struct policydb *policydb;
@@ -1465,7 +1549,11 @@ static int security_sid_to_context_core(u32 sid, char **scontext,
 		return -EINVAL;
 	}
 	rcu_read_lock();
-	policy = rcu_dereference(selinux_state.policy);
+	policy = use_override ? override_policy : rcu_dereference(selinux_state.policy);
+	if (!policy) {
+		rc = -EINVAL;
+		goto out_unlock;
+	}
 	policydb = &policy->policydb;
 	sidtab = policy->sidtab;
 
@@ -1488,8 +1576,26 @@ static int security_sid_to_context_core(u32 sid, char **scontext,
 out_unlock:
 	rcu_read_unlock();
 	return rc;
-
 }
+
+static int security_sid_to_context_core(u32 sid, char **scontext,
+					u32 *scontext_len, int force,
+					int only_invalid)
+{
+	return __security_sid_to_context_core(NULL, sid, scontext,
+					      scontext_len, force,
+					      only_invalid, false);
+}
+
+#ifdef CONFIG_KSU_SUSFS
+int security_sid_to_context_with_policy(struct selinux_policy *policy,
+					u32 sid, char **scontext,
+					u32 *scontext_len)
+{
+	return __security_sid_to_context_core(policy, sid, scontext,
+					      scontext_len, 0, 0, true);
+}
+#endif
 
 /**
  * security_sid_to_context - Obtain a context for a given SID.
@@ -1615,9 +1721,10 @@ out:
 	return rc;
 }
 
-static int security_context_to_sid_core(const char *scontext, u32 scontext_len,
-					u32 *sid, u32 def_sid, gfp_t gfp_flags,
-					int force)
+static int __security_context_to_sid_core(struct selinux_policy *override_policy,
+					  const char *scontext, u32 scontext_len,
+					  u32 *sid, u32 def_sid, gfp_t gfp_flags,
+					  int force, bool use_override)
 {
 	struct selinux_policy *policy;
 	struct policydb *policydb;
@@ -1660,7 +1767,11 @@ static int security_context_to_sid_core(const char *scontext, u32 scontext_len,
 	}
 retry:
 	rcu_read_lock();
-	policy = rcu_dereference(selinux_state.policy);
+	policy = use_override ? override_policy : rcu_dereference(selinux_state.policy);
+	if (!policy) {
+		rc = -EINVAL;
+		goto out_unlock;
+	}
 	policydb = &policy->policydb;
 	sidtab = policy->sidtab;
 	rc = string_to_context_struct(policydb, sidtab, scontext2,
@@ -1672,7 +1783,7 @@ retry:
 	} else if (rc)
 		goto out_unlock;
 	rc = sidtab_context_to_sid(sidtab, &context, sid);
-	if (rc == -ESTALE) {
+	if (rc == -ESTALE && !use_override) {
 		rcu_read_unlock();
 		if (context.str) {
 			str = context.str;
@@ -1689,6 +1800,25 @@ out:
 	kfree(str);
 	return rc;
 }
+
+static int security_context_to_sid_core(const char *scontext, u32 scontext_len,
+					u32 *sid, u32 def_sid, gfp_t gfp_flags,
+					int force)
+{
+	return __security_context_to_sid_core(NULL, scontext, scontext_len,
+					      sid, def_sid, gfp_flags, force,
+					      false);
+}
+
+#ifdef CONFIG_KSU_SUSFS
+int security_context_to_sid_with_policy(struct selinux_policy *policy,
+					const char *scontext, u32 scontext_len,
+					u32 *sid, u32 def_sid, gfp_t gfp_flags)
+{
+	return __security_context_to_sid_core(policy, scontext, scontext_len,
+					      sid, def_sid, gfp_flags, 0, true);
+}
+#endif
 
 /**
  * security_context_to_sid - Obtain a SID for a given security context.
