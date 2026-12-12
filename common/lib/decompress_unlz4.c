@@ -133,6 +133,17 @@ STATIC inline int INIT unlz4(u8 *input, long in_len,
 			goto exit_3;
 		}
 
+		if (!fill && (size == 4 ||
+			      (size >= 8 &&
+			       get_unaligned_le32(inp + 4) == ARCHIVE_MAGICNUMBER))) {
+			/* Skip 4-byte lz4_lg uncompressed-size footer before EOF or next cpio */
+			inp += 4;
+			size -= 4;
+			if (posp)
+				*posp += 4;
+			continue;
+		}
+
 		if (posp)
 			*posp += 4;
 

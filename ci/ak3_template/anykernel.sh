@@ -151,7 +151,22 @@ if [ -d "$VENDORRD" ]; then
   done
 fi
 [ "$MOD_SWAPPED" -gt 0 ] || abort "No lib/modules directory found inside vendor_boot$SLOT ramdisk!"
-write_boot;
+if grep -q 'fmt=\[lz4_lg\]' "$SPLITIMG/infotmp" 2>/dev/null; then
+  ui_print "  Converting vendor_boot$SLOT ramdisk compression lz4_lg -> lz4_legacy..."
+  repack_ramdisk;
+  for rd in "$AKHOME"/*-new.cpio; do
+    [ -f "$rd" ] || continue
+    if "$BIN/magiskboot" decompress "$rd" "$rd.raw" 2>/dev/null && [ -s "$rd.raw" ]; then
+      mv -f "$rd.raw" "$rd"
+    fi
+    "$BIN/magiskboot" compress=lz4_legacy "$rd" "$rd.lz4" || abort "Failed lz4_legacy compress on $(basename "$rd")!"
+    mv -f "$rd.lz4" "$rd"
+  done
+  RAMDISK_COMPRESSION=none;
+  flash_boot;
+else
+  write_boot;
+fi
 
 ### Step C: Flash unpadded vdlkm_tapas.img to vendor_dlkm$SLOT + SHA256 verification
 ui_print "- Step C: Flashing vdlkm_tapas.img to $VDLKM_NAME..."

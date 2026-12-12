@@ -1181,6 +1181,26 @@ clk_trion_pll_recalc_rate(struct clk_hw *hw, unsigned long parent_rate)
 	return alpha_pll_calc_rate(parent_rate, l, frac, alpha_width);
 }
 
+static unsigned long
+clk_zonda_pll_recalc_rate(struct clk_hw *hw, unsigned long parent_rate)
+{
+	struct clk_alpha_pll *pll = to_clk_alpha_pll(hw);
+	u32 l, frac, alpha_width = pll_alpha_width(pll);
+
+	regmap_read(pll->clkr.regmap, PLL_L_VAL(pll), &l);
+	regmap_read(pll->clkr.regmap, PLL_ALPHA_VAL(pll), &frac);
+
+	/*
+	 * clk_zonda_pll_set_rate() increments L when frac has PLL_ALPHA_MSB set
+	 * (two's-complement [-0.5, 0.5) alpha encoding). Undo that +1 here so CCF
+	 * does not see an inflated rate (+prate) and misvote OPP/vdd_level.
+	 */
+	if ((frac & PLL_ALPHA_MSB) && l > 0)
+		l -= 1;
+
+	return alpha_pll_calc_rate(parent_rate, l, frac, alpha_width);
+}
+
 static void clk_alpha_pll_list_registers(struct seq_file *f, struct clk_hw *hw)
 {
 	struct clk_alpha_pll *pll = to_clk_alpha_pll(hw);
@@ -2861,7 +2881,7 @@ const struct clk_ops clk_alpha_pll_zonda_ops = {
 	.enable = clk_zonda_pll_enable,
 	.disable = clk_zonda_pll_disable,
 	.is_enabled = clk_trion_pll_is_enabled,
-	.recalc_rate = clk_trion_pll_recalc_rate,
+	.recalc_rate = clk_zonda_pll_recalc_rate,
 	.round_rate = clk_alpha_pll_round_rate,
 	.set_rate = clk_zonda_pll_set_rate,
 	.debug_init = clk_common_debug_init,
