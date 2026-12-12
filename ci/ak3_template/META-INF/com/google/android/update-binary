@@ -36,9 +36,11 @@ file_getprop() { grep "^$2=" "$1" | tail -n1 | cut -d= -f2-; }
 find_slot() {
   local slot=$(getprop ro.boot.slot_suffix 2>/dev/null);
   [ "$slot" ] || slot=$(grep -o 'androidboot.slot_suffix=.*$' /proc/cmdline | cut -d\  -f1 | cut -d= -f2);
+  [ "$slot" ] || slot=$(sed -n 's/.*androidboot\.slot_suffix *= *"\([^"]*\)".*/\1/p' /proc/bootconfig 2>/dev/null | head -n1);
   if [ ! "$slot" ]; then
     slot=$(getprop ro.boot.slot 2>/dev/null);
     [ "$slot" ] || slot=$(grep -o 'androidboot.slot=.*$' /proc/cmdline | cut -d\  -f1 | cut -d= -f2);
+    [ "$slot" ] || slot=$(sed -n 's/.*androidboot\.slot *= *"\([^"]*\)".*/\1/p' /proc/bootconfig 2>/dev/null | head -n1);
     [ "$slot" ] && slot=_$slot;
   fi;
   [ "$slot" == "normal" ] && unset slot;
