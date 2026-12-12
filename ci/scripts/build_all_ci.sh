@@ -148,6 +148,7 @@ cp -f "$ASSETS/gki_618.config" "$OUT/.config"
   --enable SM6225_MM_CUSHION \
   --enable MQ_IOSCHED_SM6225 \
   --enable MQ_IOSCHED_DEFAULT_SM6225 \
+  --enable CHR_DEV_SG \
   --enable WQ_POWER_EFFICIENT_DEFAULT \
   --disable RCU_LAZY_DEFAULT_OFF \
   --enable NTSYNC \

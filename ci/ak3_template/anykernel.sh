@@ -95,22 +95,25 @@ if [ -x "$LPTOOLS" ]; then
   "$LPTOOLS" unmap "$VDLKM_NAME" >/dev/null 2>&1 || true
   "$LPTOOLS" map "$VDLKM_NAME" >/dev/null 2>&1 || true
 fi
-[ -e "$VDLKM_DEV" ] || abort "Cannot find $VDLKM_DEV!"
 VDLKM_REAL=$(readlink -f "$VDLKM_DEV" 2>/dev/null || echo "$VDLKM_DEV")
 
 VDLKM_IMG_BYTES=$(wc -c < "$VDLKM_IMG")
-VDLKM_PART_BYTES=$(blockdev --getsize64 "$VDLKM_DEV" 2>/dev/null || echo 0)
+VDLKM_PART_BYTES=0
+[ -e "$VDLKM_DEV" ] && VDLKM_PART_BYTES=$(blockdev --getsize64 "$VDLKM_DEV" 2>/dev/null || echo 0)
 if [ "$VDLKM_PART_BYTES" -lt "$VDLKM_IMG_BYTES" ] && [ -x "$LPTOOLS" ]; then
   ui_print "  Resizing $VDLKM_NAME ($VDLKM_PART_BYTES B -> $VDLKM_IMG_BYTES B)..."
   umount_vdlkm_mounts "$VDLKM_DEV" "$VDLKM_REAL"
   [ -n "$SUPER_DEV" ] && blockdev --setrw "$SUPER_DEV" 2>/dev/null || true
   [ -n "$SUPER_REAL" ] && blockdev --setrw "$SUPER_REAL" 2>/dev/null || true
   "$LPTOOLS" unmap "$VDLKM_NAME" >/dev/null 2>&1 || true
-  "$LPTOOLS" resize "$VDLKM_NAME" "$VDLKM_IMG_BYTES" >/dev/null 2>&1 || true
+  if ! "$LPTOOLS" resize "$VDLKM_NAME" "$VDLKM_IMG_BYTES" >/dev/null 2>&1; then
+    "$LPTOOLS" create "$VDLKM_NAME" "$VDLKM_IMG_BYTES" >/dev/null 2>&1 || true
+  fi
   "$LPTOOLS" map "$VDLKM_NAME" >/dev/null 2>&1 || true
   VDLKM_REAL=$(readlink -f "$VDLKM_DEV" 2>/dev/null || echo "$VDLKM_DEV")
-  VDLKM_PART_BYTES=$(blockdev --getsize64 "$VDLKM_DEV" 2>/dev/null || echo 0)
+  [ -e "$VDLKM_DEV" ] && VDLKM_PART_BYTES=$(blockdev --getsize64 "$VDLKM_DEV" 2>/dev/null || echo 0)
 fi
+[ -e "$VDLKM_DEV" ] || abort "Cannot find $VDLKM_DEV!"
 ui_print "  $VDLKM_NAME size: $VDLKM_PART_BYTES bytes (image: $VDLKM_IMG_BYTES bytes)"
 if [ "$VDLKM_PART_BYTES" -lt "$VDLKM_IMG_BYTES" ]; then
   abort "$VDLKM_NAME partition ($VDLKM_PART_BYTES B) is smaller than vdlkm_tapas.img ($VDLKM_IMG_BYTES B)!"
