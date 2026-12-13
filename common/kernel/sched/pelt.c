@@ -518,11 +518,12 @@ bool update_other_load_avgs(struct rq *rq)
 		update_irq_load_avg(rq, 0);
 }
 
-__read_mostly unsigned int sched_pelt_lshift;
+/* Default to 16ms PELT half-life (multiplier 2) so EAS/schedutilmium react 2x faster to UI/Recents bursts. */
+__read_mostly unsigned int sched_pelt_lshift = 1;
 
 #ifdef CONFIG_SYSCTL
 #include <trace/hooks/sched.h>
-static unsigned int sysctl_sched_pelt_multiplier = 1;
+static unsigned int sysctl_sched_pelt_multiplier = 2;
 
 static int sched_pelt_multiplier(const struct ctl_table *table, int write, void *buffer,
 			  size_t *lenp, loff_t *ppos)

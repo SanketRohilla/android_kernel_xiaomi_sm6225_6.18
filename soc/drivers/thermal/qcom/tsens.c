@@ -970,7 +970,7 @@ static void tsens_check_persist_data_feature(struct tsens_priv *priv,
 	}
 }
 
-int __init init_common(struct tsens_priv *priv)
+int init_common(struct tsens_priv *priv)
 {
 	void __iomem *tm_base, *srot_base;
 	struct device *dev = priv->dev;
@@ -986,7 +986,12 @@ int __init init_common(struct tsens_priv *priv)
 	if (op->num_resources > 1) {
 		/* DT with separate SROT and TM address space */
 		priv->tm_offset = 0;
-		res = platform_get_resource(op, IORESOURCE_MEM, 1);
+		res = platform_get_resource_byname(op, IORESOURCE_MEM, "srot");
+		if (!res)
+			res = platform_get_resource_byname(op, IORESOURCE_MEM,
+							 "tsens_srot_physical");
+		if (!res)
+			res = platform_get_resource(op, IORESOURCE_MEM, 1);
 		srot_base = devm_ioremap_resource(dev, res);
 		if (IS_ERR(srot_base)) {
 			ret = PTR_ERR(srot_base);
@@ -1005,7 +1010,12 @@ int __init init_common(struct tsens_priv *priv)
 	}
 
 	if (tsens_version(priv) >= VER_0_1) {
-		res = platform_get_resource(op, IORESOURCE_MEM, 0);
+		res = platform_get_resource_byname(op, IORESOURCE_MEM, "tm");
+		if (!res)
+			res = platform_get_resource_byname(op, IORESOURCE_MEM,
+							 "tsens_tm_physical");
+		if (!res)
+			res = platform_get_resource(op, IORESOURCE_MEM, 0);
 		tm_base = devm_ioremap_resource(dev, res);
 		if (IS_ERR(tm_base)) {
 			ret = PTR_ERR(tm_base);
@@ -1234,6 +1244,9 @@ static const struct of_device_id tsens_table[] = {
 	}, {
 		.compatible = "qcom,tsens-v2",
 		.data = &data_tsens_v2,
+	}, {
+		.compatible = "qcom,tsens24xx",
+		.data = &data_tsens24xx,
 	},
 	{}
 };
@@ -1256,7 +1269,18 @@ static int tsens_register_irq(struct tsens_priv *priv, char *irqname,
 	if (!pdev)
 		return -ENODEV;
 
-	irq = platform_get_irq_byname(pdev, irqname);
+	irq = platform_get_irq_byname_optional(pdev, irqname);
+	if (irq == -ENXIO) {
+		const char *alt_irqname = NULL;
+
+		if (!strcmp(irqname, "uplow"))
+			alt_irqname = "tsens-upper-lower";
+		else if (!strcmp(irqname, "critical"))
+			alt_irqname = "tsens-critical";
+
+		if (alt_irqname)
+			irq = platform_get_irq_byname_optional(pdev, alt_irqname);
+	}
 	if (irq < 0) {
 		ret = irq;
 		/* For old DTs with no IRQ defined */

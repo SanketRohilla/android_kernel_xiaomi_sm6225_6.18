@@ -19,9 +19,12 @@
 #include <linux/kernfs.h>
 #include <linux/workqueue.h>
 #include <linux/power_supply.h>
-#include "drivers/base/base.h"
 
 #include "drivers/thermal/thermal_core.h"
+
+#ifndef PANEL_EVENT_NOTIFIER_CLIENT_THERMAL
+#define PANEL_EVENT_NOTIFIER_CLIENT_THERMAL PANEL_EVENT_NOTIFIER_CLIENT_SECONDARY_LINKPOWER
+#endif
 
 #if defined(CONFIG_DRM_PANEL)
 static struct drm_panel *prim_panel;
@@ -30,7 +33,7 @@ static struct drm_panel *prim_panel;
 #define BOARD__BUFFER_SIZE 128
 struct mi_thermal_device  {
 	struct device *dev;
-	struct class *class;
+	const struct class *class;
 	struct attribute_group attrs;
 };
 
@@ -184,7 +187,7 @@ static int cpu_thermal_init(void)
 	return ret;
 }
 
-static void destory_thermal_cpu(){
+static void destory_thermal_cpu(void){
 	struct cpufreq_device *priv, *tmp;
 	list_for_each_entry_safe(priv, tmp, &cpufreq_dev_list, node) {
 		freq_qos_remove_request(priv->qos_req);
@@ -446,43 +449,50 @@ out:
 	return 0;
 }
 
-static void create_thermal_message_node()
+static int mi_probe_get_max_state(struct thermal_cooling_device *cdev, unsigned long *s)
+{
+	*s = 0;
+	return 0;
+}
+
+static int mi_probe_get_cur_state(struct thermal_cooling_device *cdev, unsigned long *s)
+{
+	*s = 0;
+	return 0;
+}
+
+static int mi_probe_set_cur_state(struct thermal_cooling_device *cdev, unsigned long s)
+{
+	return 0;
+}
+
+static const struct thermal_cooling_device_ops mi_thermal_probe_ops = {
+	.get_max_state = mi_probe_get_max_state,
+	.get_cur_state = mi_probe_get_cur_state,
+	.set_cur_state = mi_probe_set_cur_state,
+};
+
+static void create_thermal_message_node(void)
 {
 	int ret = 0;
-	struct kernfs_node *sysfs_sd = NULL;
-	struct kernfs_node *thermal_sd = NULL;
-	struct kernfs_node *class_sd = NULL;
-	struct class *cls = NULL;
-	struct subsys_private *cp = NULL;
-	struct kobject *kobj_tmp = NULL;
+	struct thermal_cooling_device *probe_cdev;
+	const struct class *cls = NULL;
 
-	sysfs_sd = kernel_kobj->sd->parent;
-	if (!sysfs_sd) {
-		printk(KERN_ERR "%s: sysfs_sd is NULL\n", __func__);
+	probe_cdev = thermal_cooling_device_register("mi-thermal-probe", NULL,
+						     &mi_thermal_probe_ops);
+	if (!IS_ERR(probe_cdev)) {
+		cls = probe_cdev->device.class;
+		thermal_cooling_device_unregister(probe_cdev);
 	} else {
-		class_sd = kernfs_find_and_get(sysfs_sd, "class");
-		if (!class_sd) {
-			printk(KERN_ERR "%s:can not find class_sd\n", __func__);
-		} else {
-			thermal_sd = kernfs_find_and_get(class_sd, "thermal");
-			if (thermal_sd) {
-				kobj_tmp = (struct kobject *)thermal_sd->priv;
-				if (kobj_tmp) {
-					cp = to_subsys_private(kobj_tmp);
-					cls = cp->class;
-				} else {
-					printk(KERN_ERR "%s:can not find thermal kobj\n", __func__);
-				}
-			} else {
-				printk(KERN_ERR "%s:can not find thermal_sd\n", __func__);
-			}
-		}
+		pr_err("%s: failed to query thermal class: %ld\n", __func__,
+		       PTR_ERR(probe_cdev));
 	}
 	if (!mi_thermal_dev.class && cls) {
 		mi_thermal_dev.class = cls;
 		mi_thermal_dev.dev = device_create(mi_thermal_dev.class, NULL, 'H', NULL, "thermal_message");
-		if (!mi_thermal_dev.dev) {
+		if (IS_ERR_OR_NULL(mi_thermal_dev.dev)) {
 			pr_err("%s create device dev err\n", __func__);
+			mi_thermal_dev.dev = NULL;
 			return;
 		}
 		mi_thermal_dev.attrs.attrs = mi_thermal_dev_attr_group;
@@ -497,10 +507,12 @@ static void create_thermal_message_node()
 static void destroy_thermal_message_node(void)
 {
 	printk(KERN_ERR "%s:destroy_thermal_message_node", __func__);
-	sysfs_remove_group(&mi_thermal_dev.dev->kobj, &mi_thermal_dev.attrs);
-	if (NULL != mi_thermal_dev.class){
-		device_destroy(mi_thermal_dev.class,'H');
+	if (mi_thermal_dev.dev)
+		sysfs_remove_group(&mi_thermal_dev.dev->kobj, &mi_thermal_dev.attrs);
+	if (NULL != mi_thermal_dev.class) {
+		device_destroy(mi_thermal_dev.class, 'H');
 		mi_thermal_dev.class = NULL;
+		mi_thermal_dev.dev = NULL;
 	}
 }
 
@@ -510,7 +522,7 @@ static void screen_state_check(struct work_struct *work)
 	struct device_node *node;
 	void *pvt_data = NULL;
 	int error = 0;
-	static retry_count = 10;
+	static int retry_count = 10;
 
 	node = of_find_node_by_name(NULL, "thermal-screen");
 	if (!node) {

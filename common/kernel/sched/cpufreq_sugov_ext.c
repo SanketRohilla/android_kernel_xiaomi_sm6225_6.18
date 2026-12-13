@@ -2003,8 +2003,8 @@ static void sx_tunables_defaults(struct sx_tunables *tunables, struct cpufreq_po
 		break;
 	case 1:
 		tunables->caps = false;
-		tunables->touch_floor = 1804800;
-		tunables->touch_ms = 800;
+		tunables->touch_floor = 2208000;
+		tunables->touch_ms = 1000;
 		break;
 	default:
 		tunables->caps = true;

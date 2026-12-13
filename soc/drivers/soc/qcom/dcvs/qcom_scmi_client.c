@@ -11,6 +11,7 @@
 #include <linux/err.h>
 #include <linux/errno.h>
 #include <linux/platform_device.h>
+#include <linux/of.h>
 
 static const char * const qcom_scmi_plat_names[NUM_QCOM_SCMI_PLATFORMS] = {
 	[QCOM_PLAT_CPUCP]	= "CPUCP",
@@ -26,6 +27,28 @@ struct qcom_scmi_dev_node {
 
 static struct qcom_scmi_dev_node qcom_scmi_devices[NUM_QCOM_SCMI_PLATFORMS];
 
+static bool qcom_scmi_dt_present(void)
+{
+	static const char * const scmi_compats[] = {
+		"arm,scmi",
+		"arm,scmi-smc",
+		"arm,scmi-smc-param",
+		"arm,scmi-virtio",
+	};
+	struct device_node *np;
+	int i;
+
+	for (i = 0; i < ARRAY_SIZE(scmi_compats); i++) {
+		np = of_find_compatible_node(NULL, NULL, scmi_compats[i]);
+		if (np) {
+			of_node_put(np);
+			return true;
+		}
+	}
+
+	return false;
+}
+
 struct scmi_device *platform_get_qcom_scmi_device(enum qcom_scmi_platforms plat)
 {
 	struct qcom_scmi_dev_node *node;
@@ -34,8 +57,11 @@ struct scmi_device *platform_get_qcom_scmi_device(enum qcom_scmi_platforms plat)
 		return ERR_PTR(-EINVAL);
 
 	node = &qcom_scmi_devices[plat];
-	if (!node || !node->inited)
+	if (!node || !node->inited) {
+		if (!qcom_scmi_dt_present())
+			return ERR_PTR(-ENODEV);
 		return ERR_PTR(-EPROBE_DEFER);
+	}
 
 	if (!node->scmi_dev || !node->scmi_dev->handle)
 		return ERR_PTR(-ENODEV);

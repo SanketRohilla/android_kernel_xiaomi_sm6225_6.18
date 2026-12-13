@@ -419,5 +419,5 @@ static struct platform_driver limits_dcvs_driver = {
 		.of_match_table = limits_dcvs_match,
 	},
 };
-builtin_platform_driver(limits_dcvs_driver);
+module_platform_driver(limits_dcvs_driver);
 MODULE_LICENSE("GPL v2");
