@@ -710,14 +710,19 @@ static void _dma_cache_op(struct device *dev, struct page *page,
 
 	switch (op) {
 	case KGSL_CACHE_OP_FLUSH:
+		/*
+		 * Linux 6.18 arm64 arch_sync_dma_for_device() only cleans D-cache
+		 * (ignores DMA_FROM_DEVICE); pair clean + for_cpu invalidate so
+		 * GPU-written cached buffers don't leave stale 64B cache lines.
+		 */
 		dma_sync_sg_for_device(dev, &sgl, 1, DMA_TO_DEVICE);
-		dma_sync_sg_for_device(dev, &sgl, 1, DMA_FROM_DEVICE);
+		dma_sync_sg_for_cpu(dev, &sgl, 1, DMA_FROM_DEVICE);
 		break;
 	case KGSL_CACHE_OP_CLEAN:
 		dma_sync_sg_for_device(dev, &sgl, 1, DMA_TO_DEVICE);
 		break;
 	case KGSL_CACHE_OP_INV:
-		dma_sync_sg_for_device(dev, &sgl, 1, DMA_FROM_DEVICE);
+		dma_sync_sg_for_cpu(dev, &sgl, 1, DMA_FROM_DEVICE);
 		break;
 	}
 }
@@ -1096,6 +1101,7 @@ void kgsl_page_sync_for_device(struct device *dev, struct page *page,
 	sg_dma_address(&sg) = page_to_phys(page);
 
 	dma_sync_sg_for_device(dev, &sg, 1, DMA_BIDIRECTIONAL);
+	dma_sync_sg_for_cpu(dev, &sg, 1, DMA_FROM_DEVICE);
 }
 
 void kgsl_zero_page(struct page *p, unsigned int order,
@@ -1484,6 +1490,7 @@ static int kgsl_system_alloc_pages(u64 size, struct page ***pages,
 		sg_dma_address(&sg) = page_to_phys(local[i]);
 
 		dma_sync_sg_for_device(dev, &sg, 1, DMA_BIDIRECTIONAL);
+		dma_sync_sg_for_cpu(dev, &sg, 1, DMA_FROM_DEVICE);
 	}
 
 	*pages = local;
