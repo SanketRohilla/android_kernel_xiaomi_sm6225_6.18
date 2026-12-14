@@ -1,126 +1,89 @@
-# Android Kernel 6.18 for Qualcomm SM6225 (`tapas` / `topaz`)
+# CronoXRemix Kernel — Linux 6.18.67 LTS for SM6225 (`tapas` / `topaz`)
 
-[![Status](https://img.shields.io/badge/status-WIP-orange.svg)](#current-status--progress)
-[![Target](https://img.shields.io/badge/target-SM6225%20%2F%20khaje-blue.svg)](#target-device)
-[![Verified%20Base](https://img.shields.io/badge/verified-ACK%206.18.32-brightgreen.svg)](#current-status--progress)
-[![Next%20Base](https://img.shields.io/badge/updating%20to-6.18.66-yellow.svg)](#next-up-linux-61866-update)
-[![Releases](https://img.shields.io/badge/releases-none%20yet-lightgrey.svg)](#releases)
+[![Kernel](https://img.shields.io/badge/Linux-6.18.67%20LTS-blue.svg)](https://github.com/SanketRohilla/android_kernel_xiaomi_sm6225_6.18/releases/tag/v6.18.67-cronoxremix-v1.0)
+[![LTO](https://img.shields.io/badge/Clang%20LTO-Full-brightgreen.svg)](.github/workflows/build-tapas-618-lto.yml)
+[![Device](https://img.shields.io/badge/Target-tapas%20%2F%20topaz%20(SM6225)-orange.svg)](#supported-devices--roms)
+[![Release](https://img.shields.io/github/v/release/SanketRohilla/android_kernel_xiaomi_sm6225_6.18?label=Release)](https://github.com/SanketRohilla/android_kernel_xiaomi_sm6225_6.18/releases/tag/v6.18.67-cronoxremix-v1.0)
 
-> **Work in Progress (WIP):** This repository is an active bring-up tree bringing **Linux 6.18 (Android 17 ACK)** to Qualcomm Snapdragon 680/685 (**SM6225 / `khaje`**) devices, tested on **Xiaomi Redmi Note 12 4G (`tapas` / `topaz`)**.
->
-> **We are currently updating the kernel base from `6.18.32` to `6.18.66`.** No public releases have been published yet while the `6.18.66` rebase and final hardware validation are underway.
+Universal **Android 17 ACK (`6.18.67` LTS)** kernel built with **Full Clang LTO** for **Xiaomi Redmi Note 12 4G / NFC (`tapas` / `topaz`, Snapdragon 685 / SM6225-AD)**, packaged as a self-contained **Universal AnyKernel3** flashable ZIP (`boot`, Stage-1 `vendor_boot`, Stage-2 `vendor_dlkm`, and automatic `vbmeta` patching).
 
 ---
 
-## Target Device
+## Downloads
 
-| Component | Details |
+Grab the latest release from [GitHub Releases](https://github.com/SanketRohilla/android_kernel_xiaomi_sm6225_6.18/releases/tag/v6.18.67-cronoxremix-v1.0):
+
+| Variant | Features |
 |---|---|
-| **Device** | Xiaomi Redmi Note 12 4G (`tapas` / `topaz`) |
-| **SoC / Platform** | Qualcomm SM6225-AD (Snapdragon 685) / `khaje` |
-| **Stock Base** | Linux `5.15` vendor userspace (tested on Android 16 / HyperOS userspace) |
-| **Kernel Tree** | Android 17 ACK (`6.18.32` verified, rebasing to `6.18.66`) |
-| **SELinux & Root** | `Enforcing` + KernelSU integrated |
+| `AnyKernel3-6.18.67-tapas-topaz-BakaSU-SUSFS-FullLTO.zip` | **BakaSU + SUSFS `v2.3.0`** + Full Clang LTO |
+| `AnyKernel3-6.18.67-tapas-topaz-NoKSU-FullLTO.zip` | **Non-root (`NoKSU`)** + Full Clang LTO |
+
+> **Recommended Recovery:** [OrangeFox 14.1 (`tapas` / `6.18.67`)](https://github.com/SanketRohilla/orangefox_device_xiaomi_tapas_618/releases)
 
 ---
 
-## Current Status & Progress
+## Supported Devices & ROMs
 
-On the **ACK `6.18.32`** baseline, the full boot chain—including Stage-1 `vendor_boot`, Stage-2 `vendor_dlkm`, native `fastbootd`, and Android userspace boot—has been brought up on real hardware (`tapas`):
-
-| Subsystem | Status | Notes |
-|---|---|---|
-| **GKI & Boot (`Image`, `boot.img`)** | Working | Boots cleanly to Android userspace (`BOOT_COMPLETED=1`), SELinux `Enforcing`, KernelSU (`32680`) |
-| **Clocks, Pinctrl & NoC** | Working | `gcc/dispcc/gpucc/debugcc-khaje`, `pinctrl-khaje/bengal`, Bengal NoC, `smd-rpm` |
-| **Storage (`UFS` & `microSD`)** | Working | `phy-qcom-ufs-qmp-v4-khaje`, `ufs-qcom`, `sdhci-msm` + `cqhci` (`/dev/block/mmcblk1p1`) |
-| **USB, `fastbootd` & Recovery** | Working | Stage-1 `vendor_boot` (`93` boot / `174` recovery modules) with `dwc3-msm`, `phy-msm-snps-hs`, `phy-msm-ssusb-qmp`; native 6.18 `fastbootd` verified |
-| **Display & GPU** | Working | `msm_drm.ko` and `msm_kgsl.ko` ported and rendering (`1080p` playback verified) |
-| **Audio & SmartPA** | Working | `audio-kernel` + `aw87xxx` SmartPA (`0-0059`); `wcd937x` `AW87XXX_DEV_0` routing fixed and live speaker playback verified |
-| **Touch & Peripherals** | Compiles / Verified | FocalTech & Goodix touch drivers, fingerprint (`goodix_fp`, `fpc1020`), PM8xxx RTC, vibrator |
-| **Power & Charging** | Compiles / Ported | Tapas non-PMI charging, BQ/LN/SC/SM5602 fuel gauge & Type-C stack (`15` modules) |
-| **Camera, Video, WLAN, BT, RMNet, FastRPC** | Compiles / Ported | `camera-kernel`, `msm_video`, `mmrm`, `qca_cld3_wlan` + `icnss2`, `bt-kernel`, `datarmnet`, `securemsm`, `frpc-adsprpc` (`324` `vendor_dlkm` modules, `0` ELF CRC mismatches) |
-| **Linux `6.18.66` Update** | **In Progress** | Updating ACK common tree from `6.18.32` to `6.18.66` and re-verifying all modules & patches |
+- **Devices:** Xiaomi Redmi Note 12 4G (`tapas`) and Redmi Note 12 4G NFC (`topaz`) — `SM6225-AD` / `khaje`
+- **ROM Compatibility (Android 13 – 17+, Enforcing & Permissive):** Tested across AOSP (crDroid 17), HyperOS (HyperOS 2/3/4), MIUI 14, RealmeUI, ColorOS, OxygenOS, OneUI, OriginOS, and MyUI.
+- **Cross-ROM Fixes Built In:**
+  - Accepts legacy Android 13–15 HW-wrapped `fscrypt` provisioning keys
+  - SELinux compatibility for legacy vendor policies (`firmware_load`, `io_uring`, `watch_mountns`)
+  - Clean `LOCALVERSION` for Android 13–17+ `libvintf` compatibility
+  - Native `lz4_legacy` `vendor_boot` packing & `vbmeta` flag handling in AnyKernel3
 
 ---
 
-## Next Up: Linux `6.18.66` Update
+## Key Features
 
-This fresh repository was cleaned up and reorganized from our earlier bring-up fork so that every script, patch, and module manifest is tracked cleanly without leftover experimental clutter or other-SoC artifacts:
-
-1. **Rebase ACK `common` workspace from `6.18.32` to `6.18.66`** (`k618_gki.sh` + `susfs` + sched updates).
-2. **Re-apply and validate all verified subsystem patches** under `patches/` (`soc`, `audio-kernel`, `display-drivers`, `graphics-kernel`, `camera-kernel`, `video-driver`, `wlan`, `datarmnet`, `securemsm-kernel`, `adsprpc-515`, `tapas-extra`).
-3. **Run full Stage-1 + Stage-2 ELF `__versions` CRC & DT binding audits** (`scripts/check_modules.py`, `tools/tapas/audit_dt_bindings.py`).
-4. **Hardware test `6.18.66` on `tapas` / `topaz`** before tagging any release.
+- **Full Hardware Bring-Up:** `120 Hz` display (`60/90/120 Hz`), `fts_ts` touch + DT2W, Adreno GPU (`msm_kgsl` with 6.18 cache fix), Wi-Fi + BT, NFC (`st21nfc` / `stm_nfc_i2c`), 7 cameras + torch (`leds_qti_flash`), Goodix & FPC fingerprint, `wcd937x` + `aw87xxx` SmartPA audio, all sensors (`bmi3x0`, `mmc56x3x`, `tmd2755`), `s2idle` deep sleep
+- **Thermals & Memory Scaling:** Full `tsens24xx`, `adc-tm5`, `pm6125-tz`, and `mi_thermal_interface` support (`25` thermal zones) + `memlat` DDR frequency scaling (`qcom_scmi_client` DT fallback)
+- **Responsiveness & Tuning:** `schedutilmium` governor with `NEXT_BUDDY`, tuned `PELT` multiplier (`2`), touch-triggered Gold boost + `kgsl` boost, `sm6225` 3-tier Flash I/O scheduler, `MGLRU`, `BBR` + `FQ`, `NTSYNC`
+- **Security:** `Baseband-Guard` (protects baseband/IMEI/EFS partitions from unauthorized block writes), SELinux `Enforcing` ready, optional **BakaSU + SUSFS `v2.3.0`**
 
 ---
 
-## Repository Structure
+## How to Flash
+
+1. Boot into **[OrangeFox 14.1 (`6.18.67`)](https://github.com/SanketRohilla/orangefox_device_xiaomi_tapas_618/releases)** recovery.
+2. Flash either `AnyKernel3-6.18.67-tapas-topaz-BakaSU-SUSFS-FullLTO.zip` or `AnyKernel3-6.18.67-tapas-topaz-NoKSU-FullLTO.zip` (AnyKernel3 automatically flashes `boot`, Stage-1 `vendor_boot`, `vendor_dlkm`, and `vbmeta`).
+3. Reboot to system.
+
+### Common Issues & Solutions
+- **Touch stopped working in recovery after flashing a `5.15` ROM:** On `tapas`/`topaz`, recovery boots the kernel from `boot_<slot>` and modules from `vendor_boot_<slot>`. Flashing a `5.15` ROM overwrites those partitions. **Solution:** Stay in recovery (or use `adb shell twrp install`) and flash **OrangeFox 14.1 (`6.18.67`) + AnyKernel3** in the same session before rebooting.
+- **`Error 7 (kInstallDeviceOpenError)` when flashing A/B `payload.bin` ROMs (crDroid / EvolutionX):** Caused by either an oversized inactive slot filling `super` or an older recovery wiping `/metadata/ota/snapshots`. **Solution:** Shrink unused logical partitions in `fastbootd` (`fastboot resize-logical-partition <old_slot_part> 0`) and use **OrangeFox 14.1 (`v1.0+`)**.
+- **Key Attestation app still shows "Bootloader Unlocked" with SUSFS:** SUSFS hides root and spoofs `ro.boot.verifiedbootstate=green`, while Key Attestation validates hardware-signed TEE/KeyMint certificates. **Solution:** Install `susfs4ksu` + `TrickyStore` (with valid keybox) + `ZygiskNext`/`ReZygisk` in KSU modules.
+
+---
+
+## Repository Layout
 
 ```text
 .
-├── .github/workflows/       # CI gates (gate1..gate4, vendor-modules, tapas-media)
-├── docs/
-│   └── PORTING_SM6225.md    # SM6225 / khaje architecture and bring-up notes
-├── kernel-6.18/             # GKI, SoC, Khaje, Tapas power/compat, sched & SUSFS helpers
-├── patches/                 # Verified subsystem patches & OOT SM6225 driver sources
-│   ├── adsprpc-515/         # FastRPC compatibility module (frpc-adsprpc)
-│   ├── tapas-extra/         # Tapas RTC, vibrator & Goodix/FPC fingerprint drivers
-│   ├── audio-kernel.patch   # Audio + wcd937x/aw87xxx SmartPA fixes
-│   ├── display-drivers.patch
-│   ├── graphics-kernel.patch
-│   ├── soc.patch / ws_common.patch / ...
-│   └── tp-autoconf.h
-├── profiles/
-│   └── tapas-stock.json     # Reference stock firmware & DT inventory
-├── provenance/              # Pinned input manifests, DT bindings & module load maps
-├── scripts/
-│   ├── bootstrap.sh         # Reproducible source bootstrapper
-│   ├── run-limited.sh       # Resource-capped execution wrapper (12G RAM, 4 CPUs)
-│   ├── gate1.sh .. gate4.sh # Phased bring-up & dependency closure gates
-│   ├── vendor-modules.sh    # Full vendor_dlkm module compile & coverage report
-│   ├── tapas-media.sh       # Display & KGSL build gate
-│   ├── build_stage1_vendor_boot.py   # Stage-1 vendor_boot image & recovery module packer
-│   ├── build_vendor_dlkm_618.py      # Stage-2 vendor_dlkm EROFS + AVB image packer
-│   ├── check_modules.py              # ELF vermagic / license / symbol preflight checker
-│   └── package-tapas-ak3.sh          # AnyKernel3 packager
-└── tools/
-    ├── ak3/anykernel-tapas.sh
-    └── tapas/               # Payload assembly, DT extraction & binding audit tools
+├── .github/workflows/       # Full Clang LTO CI (build-tapas-618-lto.yml) & compile gates
+├── common/                  # Android 17 ACK 6.18.67 LTS tree (sched, fscrypt, SUSFS, Baseband-Guard, MGLRU)
+├── soc/                     # SM6225 / khaje SoC, clocks, tsens24xx, adc-tm5, memlat, mi_thermal
+├── qcom-modules/            # Display, KGSL, Audio, Camera, Video, WLAN, BT, RMNet, SecureMSM
+├── vendor/                  # tapas-extra (Goodix/FPC, NFC, vibrator, ashmem) & adsprpc-515
+├── BakaSU/                  # KernelSU + SUSFS v2.3.0 integration
+├── ci/                      # AnyKernel3 template, build assets & CI packaging scripts
+└── scripts/                 # Module ELF checks (check_modules.py) & helper scripts
 ```
 
 ---
 
-## Building (Developers Only)
+## Building via GitHub Actions
 
-> **Warning:** This is an active WIP development tree. Do not flash test images without keeping a verified stock backup of `boot`, `vendor_boot`, `dtbo`, and `vendor_dlkm`.
-
-All scripts isolate heavy workspaces outside this repository via `BUILD_ROOT` (defaulting to `~/tapas-k618-build`):
-
-```bash
-# 1. Bootstrap pinned upstream sources (ACK, SM8850 API base, MiCode topaz, OPlus SM6225, toolchains)
-bash scripts/run-limited.sh bootstrap --only sources
-
-# 2. Run staged platform & module gates
-bash scripts/run-limited.sh gate4
-
-# 3. Build Stage-2 vendor modules & media drivers
-bash scripts/run-limited.sh vendor-modules
-bash scripts/run-limited.sh tapas-media
-```
-
-To pack `vendor_boot` and `vendor_dlkm` images from a custom build root or stock backup directory, override paths with environment variables (`BUILD_ROOT`, `STOCK_VB`, `STOCK_VDLKM`, `VENDOR_DLKM_FC`, `OUT_DIR`).
-
----
-
-## Releases
-
-**None yet.** Prebuilt images and AnyKernel3 zips will only be published once the **Linux `6.18.66`** update and hardware validation are complete.
+Trigger **[Build 6.18.67 tapas/topaz Kernel (Full Clang LTO)](.github/workflows/build-tapas-618-lto.yml)** via `workflow_dispatch`:
+- `variant`: `both` | `bakasu` | `noksu`
+- `lto_mode`: `full` | `thin`
+- `localversion`: e.g. `-cronoxremix-v1.0`
 
 ---
 
 ## Credits & References
 
-- **Upstream 6.18 Porting Architecture & Gates**: [zaneeeene/android_kernel_618_for_sm6225](https://github.com/zaneeeene/android_kernel_618_for_sm6225)
-- **Android Common Kernel (ACK)**: AOSP `kernel/common` (`android17-6.18`)
-- **Qualcomm API & SoC Donors**: OnePlusOSS (`android_kernel_oneplus_sm8850`), OPlus SM6225 (`android_kernel_modules_and_devicetree_oppo_sm6225`), MiCode (`Xiaomi_Kernel_OpenSource`)
-- **Root & Packaging**: [tiann/KernelSU](https://github.com/tiann/KernelSU), [simonpunk/susfs4ksu](https://gitlab.com/simonpunk/susfs4ksu), [osm0sis/AnyKernel3](https://github.com/osm0sis/AnyKernel3)
+- **Android Common Kernel (ACK):** AOSP `kernel/common` (`android17-6.18`)
+- **Upstream SM6225 6.18 Base:** [zaneeeene/android_kernel_618_for_sm6225](https://github.com/zaneeeene/android_kernel_618_for_sm6225)
+- **Qualcomm & Xiaomi Sources:** MiCode (`Xiaomi_Kernel_OpenSource`), OPlus SM6225, CLO / OnePlusOSS
+- **Root, Security & Packaging:** KernelSU / BakaSU, SUSFS (`v2.3.0`), Baseband-Guard, [osm0sis/AnyKernel3](https://github.com/osm0sis/AnyKernel3)
