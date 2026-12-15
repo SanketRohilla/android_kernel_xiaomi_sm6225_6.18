@@ -845,4 +845,7 @@ usb_f_gsi-y := drivers/usb/gadget/function/f_gsi.o drivers/usb/gadget/function/r
 CFLAGS_drivers/usb/gadget/function/f_gsi.o += -I$(M)/drivers/usb/gadget/function $(SOC_COMMON_INC)
 CFLAGS_drivers/usb/gadget/function/rndis.o += -I$(M)/drivers/usb/gadget/function $(SOC_COMMON_INC)
 
+obj-m += spi-msm-geni.o
+spi-msm-geni-y := drivers/spi/spi-msm-geni.o
+CFLAGS_drivers/spi/spi-msm-geni.o += -I$(M)/drivers/spi -I$(M)/include $(SOC_COMMON_INC)
 
