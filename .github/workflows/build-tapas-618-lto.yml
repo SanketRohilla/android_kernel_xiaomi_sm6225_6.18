@@ -27,6 +27,15 @@ on:
         required: true
         default: "-cronoxremix-v1.0"
         type: string
+      gki_run_id:
+        description: "Optional CI run ID with out-gki-* artifacts to skip Stage 1 rebuild"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+  actions: read
 
 jobs:
   prepare-matrix:
@@ -57,7 +66,7 @@ jobs:
 
   build-gki-bakasu:
     needs: prepare-matrix
-    if: needs.prepare-matrix.outputs.build_bakasu == 'true'
+    if: needs.prepare-matrix.outputs.build_bakasu == 'true' && inputs.gki_run_id == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
@@ -106,7 +115,7 @@ jobs:
 
   build-modules-bakasu:
     needs: [prepare-matrix, build-gki-bakasu]
-    if: needs.prepare-matrix.outputs.build_bakasu == 'true' && needs.build-gki-bakasu.result == 'success'
+    if: needs.prepare-matrix.outputs.build_bakasu == 'true' && !cancelled() && ((inputs.gki_run_id == '' && needs.build-gki-bakasu.result == 'success') || inputs.gki_run_id != '')
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout SanketRohilla/android_kernel_xiaomi_sm6225_6.18
@@ -120,10 +129,18 @@ jobs:
           swap_gb: "12"
 
       - name: Download Stage 1 GKI output (bakasu)
+        if: inputs.gki_run_id == ''
         uses: actions/download-artifact@v4
         with:
           name: out-gki-bakasu
           path: .
+
+      - name: Download Stage 1 GKI output (bakasu, existing run)
+        if: inputs.gki_run_id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "${{ inputs.gki_run_id }}" -R "$GITHUB_REPOSITORY" -n "out-gki-bakasu" -D .
 
       - name: Stage 2 - Build OOT/Techpacks & Package AnyKernel3 Zip (bakasu)
         env:
@@ -156,7 +173,7 @@ jobs:
 
   build-gki-noksu:
     needs: prepare-matrix
-    if: needs.prepare-matrix.outputs.build_noksu == 'true'
+    if: needs.prepare-matrix.outputs.build_noksu == 'true' && inputs.gki_run_id == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
@@ -205,7 +222,7 @@ jobs:
 
   build-modules-noksu:
     needs: [prepare-matrix, build-gki-noksu]
-    if: needs.prepare-matrix.outputs.build_noksu == 'true' && needs.build-gki-noksu.result == 'success'
+    if: needs.prepare-matrix.outputs.build_noksu == 'true' && !cancelled() && ((inputs.gki_run_id == '' && needs.build-gki-noksu.result == 'success') || inputs.gki_run_id != '')
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout SanketRohilla/android_kernel_xiaomi_sm6225_6.18
@@ -219,10 +236,18 @@ jobs:
           swap_gb: "12"
 
       - name: Download Stage 1 GKI output (noksu)
+        if: inputs.gki_run_id == ''
         uses: actions/download-artifact@v4
         with:
           name: out-gki-noksu
           path: .
+
+      - name: Download Stage 1 GKI output (noksu, existing run)
+        if: inputs.gki_run_id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "${{ inputs.gki_run_id }}" -R "$GITHUB_REPOSITORY" -n "out-gki-noksu" -D .
 
       - name: Stage 2 - Build OOT/Techpacks & Package AnyKernel3 Zip (noksu)
         env:
@@ -255,7 +280,7 @@ jobs:
 
   build-gki-cos:
     needs: prepare-matrix
-    if: needs.prepare-matrix.outputs.build_cos == 'true'
+    if: needs.prepare-matrix.outputs.build_cos == 'true' && inputs.gki_run_id == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
@@ -304,7 +329,7 @@ jobs:
 
   build-modules-cos:
     needs: [prepare-matrix, build-gki-cos]
-    if: needs.prepare-matrix.outputs.build_cos == 'true' && needs.build-gki-cos.result == 'success'
+    if: needs.prepare-matrix.outputs.build_cos == 'true' && !cancelled() && ((inputs.gki_run_id == '' && needs.build-gki-cos.result == 'success') || inputs.gki_run_id != '')
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout SanketRohilla/android_kernel_xiaomi_sm6225_6.18
@@ -318,10 +343,18 @@ jobs:
           swap_gb: "12"
 
       - name: Download Stage 1 GKI output (cos)
+        if: inputs.gki_run_id == ''
         uses: actions/download-artifact@v4
         with:
           name: out-gki-cos
           path: .
+
+      - name: Download Stage 1 GKI output (cos, existing run)
+        if: inputs.gki_run_id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "${{ inputs.gki_run_id }}" -R "$GITHUB_REPOSITORY" -n "out-gki-cos" -D .
 
       - name: Stage 2 - Build OOT/Techpacks & Package AnyKernel3 Zip (cos)
         env:
