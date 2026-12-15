@@ -1030,8 +1030,8 @@ static int ipa3_wwan_add_ul_flt_rule_to_ipa(void)
 		memcpy(&(flt_rule_entry.rule.eq_attrib),
 			&ipa3_qmi_ctx->q6_ul_filter_rule[i].eq_attrib,
 			sizeof(struct ipa_ipfltri_rule_eq));
-		memcpy(&(param->rules[0]), &flt_rule_entry,
-			sizeof(struct ipa_flt_rule_add));
+		memcpy((void *)(uintptr_t)&(param->rules[0]),
+			&flt_rule_entry, sizeof(struct ipa_flt_rule_add));
 		if (ipa3_add_flt_rule((struct ipa_ioc_add_flt_rule *)param)) {
 			retval = -EFAULT;
 			IPAWANERR("add A7 UL filter rule(%d) failed\n", i);
@@ -1092,8 +1092,8 @@ static int ipa3_wwan_del_ul_flt_rule_to_ipa(void)
 		flt_rule_entry.hdl = ipa3_qmi_ctx->q6_ul_filter_rule_hdl[i];
 		/* debug rt-hdl*/
 		IPAWANDBG("delete-IPA rule index(%d)\n", i);
-		memcpy(&(param->hdl[0]), &flt_rule_entry,
-			sizeof(struct ipa_flt_rule_del));
+		memcpy((void *)(uintptr_t)&(param->hdl[0]),
+			&flt_rule_entry, sizeof(struct ipa_flt_rule_del));
 		if (ipa3_del_flt_rule((struct ipa_ioc_del_flt_rule *)param)) {
 			IPAWANERR("del A7 UL filter rule(%d) failed\n", i);
 			kfree(param);
@@ -1649,7 +1649,7 @@ static void apps_ipa_packet_receive_notify(void *priv,
 			if (dev->stats.rx_packets % IPA_WWAN_RX_SOFTIRQ_THRESH
 					== 0) {
 				trace_rmnet_ipa_netifni3(dev->stats.rx_packets);
-				result = netif_rx_ni(skb);
+				result = netif_rx(skb);
 			} else {
 				trace_rmnet_ipa_netifrx3(dev->stats.rx_packets);
 				result = netif_rx(skb);
@@ -3645,7 +3645,7 @@ static int ipa3_wwan_probe(struct platform_device *pdev)
 
 	if (ipa3_rmnet_res.ipa_napi_enable)
 		netif_napi_add(dev, &(rmnet_ipa3_ctx->wwan_priv->napi),
-		       ipa3_rmnet_poll, NAPI_WEIGHT);
+		       ipa3_rmnet_poll);
 	ret = register_netdev(dev);
 	if (ret) {
 		IPAWANERR("unable to register ipa_netdev %d rc=%d\n",
@@ -3713,7 +3713,7 @@ wan_ioctl_init_err:
 	return ret;
 }
 
-static int ipa3_wwan_remove(struct platform_device *pdev)
+static void ipa3_wwan_remove(struct platform_device *pdev)
 {
 	int ret, j;
 
@@ -3786,7 +3786,6 @@ static int ipa3_wwan_remove(struct platform_device *pdev)
 	rmnet_ipa3_ctx->dl_csum_offload_enabled = false;
 	atomic_set(&rmnet_ipa3_ctx->is_initialized, 0);
 	IPAWANINFO("rmnet_ipa completed deinitialization\n");
-	return 0;
 }
 
 /**

@@ -840,4 +840,9 @@ obj-m += msm_memshare.o
 msm_memshare-y := drivers/soc/qcom/memshare/msm_memshare.o
 CFLAGS_drivers/soc/qcom/memshare/msm_memshare.o += -I$(M)/drivers/soc/qcom/memshare $(SOC_COMMON_INC)
 
+obj-m += usb_f_gsi.o
+usb_f_gsi-y := drivers/usb/gadget/function/f_gsi.o drivers/usb/gadget/function/rndis.o
+CFLAGS_drivers/usb/gadget/function/f_gsi.o += -I$(M)/drivers/usb/gadget/function $(SOC_COMMON_INC)
+CFLAGS_drivers/usb/gadget/function/rndis.o += -I$(M)/drivers/usb/gadget/function $(SOC_COMMON_INC)
+
 

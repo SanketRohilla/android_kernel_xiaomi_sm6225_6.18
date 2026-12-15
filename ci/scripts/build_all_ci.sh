@@ -4,7 +4,7 @@ set -euo pipefail
 # Expected environment inputs (overridable):
 #   WS_ROOT          Root containing common/, soc/, qcom-modules/, vendor/, BakaSU/, ci/
 #   CI_ROOT          Path to ci/ (scripts/, assets/, ak3_template/, docs/)
-#   VARIANT          "bakasu" (default) or "noksu"
+#   VARIANT          "bakasu" (default), "noksu", or "cos"
 #   LTO_MODE         "full" (default), "thin", or "none"
 #   LOCALVERSION     e.g. "-tapas-v1.0"
 #   CLANG_BIN        Path to clang-r584948c/bin
@@ -103,8 +103,9 @@ mkdir -p "$PAYLOAD" "$TPMODS" "$LOGDIR"
 case "$VARIANT" in
   bakasu) VAR_LABEL="BakaSU-SUSFS" ;;
   noksu)  VAR_LABEL="NoKSU" ;;
+  cos)    VAR_LABEL="ColorOS-BakaSU-SUSFS" ;;
   *)
-    echo "ERROR: Invalid VARIANT=$VARIANT (expected bakasu|noksu)" >&2
+    echo "ERROR: Invalid VARIANT=$VARIANT (expected bakasu|noksu|cos)" >&2
     exit 1
     ;;
 esac
@@ -180,8 +181,29 @@ case "$VARIANT" in
       --enable KSU_SUSFS_OPEN_REDIRECT \
       --enable KSU_SUSFS_SUS_MAP \
       --disable KSU_SUSFS_PRIORITY_UID_FILTER \
-      --enable KSU_MULTI_MANAGER_SUPPORT
+      --enable KSU_MULTI_MANAGER_SUPPORT \
+      --disable OPLUS_COS_COMPAT
     VAR_LABEL="BakaSU-SUSFS"
+    ;;
+  cos)
+    "$COMMON/scripts/config" --file "$OUT/.config" \
+      --enable KSU \
+      --disable KSU_TRACEPOINT_HOOK \
+      --disable KSU_MANUAL_HOOK \
+      --enable KSU_SUSFS \
+      --enable KSU_SUSFS_SUS_PATH \
+      --enable KSU_SUSFS_SUS_MOUNT \
+      --enable KSU_SUSFS_SUS_KSTAT \
+      --enable KSU_SUSFS_SPOOF_UNAME \
+      --enable KSU_SUSFS_ENABLE_LOG \
+      --enable KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS \
+      --enable KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG \
+      --enable KSU_SUSFS_OPEN_REDIRECT \
+      --enable KSU_SUSFS_SUS_MAP \
+      --disable KSU_SUSFS_PRIORITY_UID_FILTER \
+      --enable KSU_MULTI_MANAGER_SUPPORT \
+      --enable OPLUS_COS_COMPAT
+    VAR_LABEL="ColorOS-BakaSU-SUSFS"
     ;;
   noksu)
     "$COMMON/scripts/config" --file "$OUT/.config" \
@@ -190,11 +212,12 @@ case "$VARIANT" in
       --disable KSU_SUSFS \
       --disable KSU_MULTI_MANAGER_SUPPORT \
       --disable KSU_MANUAL_HOOK \
-      --disable KSU_DEBUG
+      --disable KSU_DEBUG \
+      --disable OPLUS_COS_COMPAT
     VAR_LABEL="NoKSU"
     ;;
   *)
-    echo "ERROR: Invalid VARIANT=$VARIANT (expected bakasu|noksu)" >&2
+    echo "ERROR: Invalid VARIANT=$VARIANT (expected bakasu|noksu|cos)" >&2
     exit 1
     ;;
 esac
@@ -259,9 +282,10 @@ EXPECTED_KREL="6.18.67${LOCALVERSION}"
 
 echo "=== Phase 3: Build soc, tapas-extra (incl. stm_nfc_i2c.ko, ashmem.ko), adsprpc-515 ==="
 print_stats "Phase 3 start"
+DATAIPA_HDRS="$VENDOR/xiaomi/dataipa-headers/include"
 run_nice make -C "$COMMON" O="$OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1 -j"$BUILD_JOBS" M="$SOC" \
   KBUILD_BUILD_USER=root KBUILD_BUILD_HOST=sanketrohilla \
-  NOSTDINC_FLAGS="-nostdinc -I$SOC/include -I$SOC/include/uapi -I$SOC/arch/arm64/include" \
+  NOSTDINC_FLAGS="-nostdinc -I$DATAIPA_HDRS -I$DATAIPA_HDRS/uapi -I$SOC/include -I$SOC/include/uapi -I$SOC/arch/arm64/include" \
   KCFLAGS="-Wno-error -Werror=incompatible-function-pointer-types -include $SOC/gen/autoconf_vendor.h -I$COMMON -Wno-missing-prototypes -Wno-missing-declarations" \
   modules 2>&1 | tee "$LOGDIR/soc.log"
 find "$SOC" -name '*.ko' -exec cp -f {} "$PAYLOAD/" \;
@@ -282,10 +306,10 @@ find "$VENDOR/xiaomi/adsprpc-515" -name '*.ko' -exec cp -f {} "$PAYLOAD/" \;
 find "$VENDOR/xiaomi/adsprpc-515" -type f \( -name '*.o' -o -name '*.a' -o -name '.*.cmd' -o -name '*.mod' -o -name '*.mod.c' \) -delete
 print_stats "Phase 3 end"
 
-echo "=== Phase 4: Build all 13 techpacks ==="
+echo "=== Phase 4: Build all 14 techpacks (incl. dataipa) ==="
 TPCONF="$ASSETS/tp-autoconf.h"
 MMINC="$TP/synx-kernel/msm/synx $TP/synx-kernel/include $TP/synx-kernel/include/uapi $TP/synx-kernel/include/uapi/synx/media $TP/mm-drivers/hw_fence/include $TP/mm-drivers/hfi_core/inc $TP/mm-drivers/msm_ext_display/include $TP/mm-drivers/sync_fence/include $TP/securemsm-kernel/hdcp $TP/securemsm-kernel/include $TP/securemsm-kernel/include/linux $TP/dsp-kernel/include"
-RMINC="%D/include %D/include/uapi/linux $TP/datarmnet/core $TP/datarmnet-ext/mem $TP/datarmnet-ext/mem/include $TP/datarmnet-ext/mem/include/uapi/linux $TP/dataipa/drivers/platform/msm/include $TP/dataipa/drivers/platform/msm/include/uapi"
+RMINC="%D/include %D/include/uapi/linux $TP/datarmnet/core $TP/datarmnet-ext/mem $TP/datarmnet-ext/mem/include $TP/datarmnet-ext/mem/include/uapi/linux $DATAIPA_HDRS $DATAIPA_HDRS/uapi $TP/dataipa/drivers/platform/msm/include $TP/dataipa/drivers/platform/msm/include/uapi"
 TP_UFLAGS="-UCONFIG_QCOM_DCVS -UCONFIG_QCOM_DCVS_MODULE -UCONFIG_QCOM_CX_IPEAK -UCONFIG_QCOM_CX_IPEAK_MODULE -UCONFIG_QSEECOM_PROXY -UCONFIG_QSEECOM_PROXY_MODULE -UCONFIG_QCOM_VA_MINIDUMP -UCONFIG_QCOM_VA_MINIDUMP_MODULE -UCONFIG_QCOM_LLCC -UCONFIG_QCOM_LLCC_MODULE -UCONFIG_QCOM_COMMAND_DB -UCONFIG_QCOM_COMMAND_DB_MODULE -UCONFIG_MSM_PERFORMANCE -UCONFIG_MSM_PERFORMANCE_MODULE -UCONFIG_QCOM_PANEL_EVENT_NOTIFIER -UOPLUS_FEATURE_DISPLAY -UCONFIG_OPLUS_FEATURE_DISPLAY -UOPLUS_ARCH_EXTENDS -UCONFIG_OPLUS_ARCH_EXTENDS -UOPLUS_FEATURE_CAMERA_COMMON -UCONFIG_OPLUS_FEATURE_CAMERA_COMMON -UCONFIG_SPECTRA_OPLUS -Werror=incompatible-function-pointer-types"
 
 SYMS="$SOC/Module.symvers"
@@ -294,6 +318,7 @@ addsym() { case " $SYMS " in *" $1 "*) ;; *) SYMS="$SYMS $1";; esac; }
 REPOS=(
   "touch|touch-drivers|TOUCH_ROOT=%D CONFIG_ARCH_KHAJE=y CONFIG_MSM_TOUCH=m|$TP/touch-drivers/include|-DCONFIG_ARCH_KHAJE=1 -DCONFIG_MSM_TOUCH=1"
   "securemsm|securemsm-kernel|SSG_MODULE_ROOT=%D CONFIG_DISABLE_TEST_MODULES=y CONFIG_ARCH_KHAJE=y|$TP/securemsm-kernel/include $TP/securemsm-kernel/include/linux|-DCONFIG_ARCH_KHAJE=1"
+  "dataipa|dataipa/drivers/platform/msm|DATAIPA_ROOT=$TP/dataipa CONFIG_ARCH_KHAJE=y CONFIG_IPA3=m CONFIG_GSI=m CONFIG_IPA_CLIENTS_MANAGER=m CONFIG_RMNET_IPA3=y CONFIG_RNDIS_IPA=m|$DATAIPA_HDRS $DATAIPA_HDRS/uapi %D %D/gsi %D/ipa/ipa_v3 %D/ipa/ipa_clients|-DCONFIG_ARCH_KHAJE=1 -DCONFIG_IPA3_MODULE=1 -DCONFIG_GSI_MODULE=1 -DCONFIG_IPA_CLIENTS_MANAGER_MODULE=1 -DCONFIG_RNDIS_IPA_MODULE=1 -DCONFIG_RMNET_IPA3=1 -DCONFIG_IPA_WDI_UNIFIED_API=1"
   "rmnet_core|datarmnet/core|RMNET_CORE_ROOT=%D CONFIG_ARCH_KHAJE=y|$RMINC|-DCONFIG_ARCH_KHAJE=1"
   "rmnet_wlan|datarmnet-ext/wlan|RMNET_CORE_INC_DIR=$TP/datarmnet/core CONFIG_ARCH_KHAJE=y|$RMINC|-DCONFIG_ARCH_KHAJE=1"
   "mmrm|mmrm-driver|MMRM_ROOT=%D CONFIG_MSM_MMRM=m CONFIG_ARCH_KHAJE=y|$MMINC|-DCONFIG_ARCH_KHAJE=1"
@@ -321,11 +346,12 @@ for entry in "${REPOS[@]}"; do
     TP_LLD_THREADS=1
   fi
   print_stats "Phase 4:$name start (j=$TP_JOBS, lld_threads=$TP_LLD_THREADS)"
+  NOSTD_PRE="-nostdinc -I$DATAIPA_HDRS -I$DATAIPA_HDRS/uapi -I$SOC/include -I$SOC/include/uapi"
   if ! LLD_THREADS="$TP_LLD_THREADS" run_nice make -C "$COMMON" O="$OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1 M="$D" -j"$TP_JOBS" modules \
     KERNEL_SRC="$COMMON" KERNEL_ROOT="$COMMON" \
     KBUILD_BUILD_USER=root KBUILD_BUILD_HOST=sanketrohilla \
     CONFIG_ARCH_KHAJE=y KBUILD_EXTRA_SYMBOLS="$SYMS" \
-    NOSTDINC_FLAGS="-nostdinc -I$SOC/include -I$SOC/include/uapi$EI" \
+    NOSTDINC_FLAGS="$NOSTD_PRE$EI" \
     KCFLAGS="-Wno-error -include $TPCONF $TP_UFLAGS $defs" $vars > "$LOGDIR/$name.log" 2>&1; then
     echo "ERROR: techpack '$name' build failed; tail of $LOGDIR/$name.log:" >&2
     tail -n 120 "$LOGDIR/$name.log" >&2 || true

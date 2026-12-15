@@ -137,9 +137,7 @@ enum pon_restart_reason {
 };
 
 #if IS_ENABLED(CONFIG_INPUT_QPNP_POWER_ON)
-#if (LINUX_VERSION_CODE <= KERNEL_VERSION(6, 6, 0))
 int qpnp_pon_system_pwr_off(enum pon_power_off_type type);
-#endif
 int qpnp_pon_is_warm_reset(void);
 int qpnp_pon_trigger_config(enum pon_trigger_source pon_src, bool enable);
 #if (LINUX_VERSION_CODE <= KERNEL_VERSION(6, 6, 0))
@@ -151,12 +149,10 @@ int qpnp_pon_modem_pwr_off(enum pon_power_off_type type);
 
 #else
 
-#if (LINUX_VERSION_CODE <= KERNEL_VERSION(6, 6, 0))
 static int qpnp_pon_system_pwr_off(enum pon_power_off_type type)
 {
 	return -ENODEV;
 }
-#endif
 static inline int qpnp_pon_is_warm_reset(void)
 {
 	return -ENODEV;

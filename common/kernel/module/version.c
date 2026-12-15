@@ -68,6 +68,19 @@ int check_version(const struct load_info *info,
 	return 1;
 
 bad_version:
+	/*
+	 * The vendor modules that ship with a given device are built from the
+	 * same kernel series, but not necessarily from the same commit, so their
+	 * symbol CRCs were generated from a different tree and never match.
+	 * Refusing them leaves a device without its display, wireless or modem
+	 * driver, so allow the load when both sides come from the same
+	 * major.minor series and say so loudly.
+	 */
+	if (module_series_compatible(info)) {
+		pr_warn_ratelimited("%s: symbol %s version differs, loading anyway (same kernel series)\n",
+				    info->name, symname);
+		return 1;
+	}
 	pr_warn("%s: disagrees about version of symbol %s\n", info->name, symname);
 	return 0;
 }

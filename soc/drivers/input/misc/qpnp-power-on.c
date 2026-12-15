@@ -28,6 +28,8 @@
 #include <linux/regulator/driver.h>
 #include <linux/regulator/machine.h>
 #include <linux/regulator/of_regulator.h>
+#include <linux/reboot.h>
+#include <linux/string.h>
 
 #define PMIC_VER_8941				0x01
 #define PMIC_VERSION_REG			0x0105
@@ -495,7 +497,6 @@ static ssize_t debounce_us_store(struct device *dev,
 	return size;
 }
 static DEVICE_ATTR_RW(debounce_us);
-#if (LINUX_VERSION_CODE <= KERNEL_VERSION(6, 6, 0))
 static int qpnp_pon_reset_config(struct qpnp_pon *pon,
 				 enum pon_power_off_type type)
 {
@@ -695,7 +696,99 @@ out:
 	return rc;
 }
 EXPORT_SYMBOL_GPL(qpnp_pon_system_pwr_off);
-#endif
+
+/*
+ * The bootloader reads the restart reason from the PMIC spare register, and
+ * that register only survives a reset the PMIC is prepared for: a warm reset
+ * keeps the PMIC (and the spare) alive, while a hard reset clears it. Store
+ * the reason and ask for a warm reset whenever the kernel is restarted with
+ * a command.
+ */
+static enum pon_restart_reason qpnp_pon_restart_reason(const char *cmd)
+{
+	if (!cmd)
+		return PON_RESTART_REASON_UNKNOWN;
+	if (!strcmp(cmd, "bootloader") || !strcmp(cmd, "fastboot"))
+		return PON_RESTART_REASON_BOOTLOADER;
+	if (!strcmp(cmd, "recovery"))
+		return PON_RESTART_REASON_RECOVERY;
+	if (!strcmp(cmd, "rtc"))
+		return PON_RESTART_REASON_RTC;
+	if (!strcmp(cmd, "dm-verity device corrupted"))
+		return PON_RESTART_REASON_DMVERITY_CORRUPTED;
+	if (!strcmp(cmd, "dm-verity enforcing"))
+		return PON_RESTART_REASON_DMVERITY_ENFORCE;
+	if (!strcmp(cmd, "keys clear"))
+		return PON_RESTART_REASON_KEYS_CLEAR;
+	return PON_RESTART_REASON_UNKNOWN;
+}
+
+static int qpnp_pon_restart_notify(struct notifier_block *nb,
+				   unsigned long event, void *data)
+{
+	const char *cmd = data;
+	struct qpnp_pon *pon = sys_reset_dev;
+	enum pon_restart_reason reason;
+	int rc;
+
+	if (event != SYS_RESTART || !pon || !pon->store_hard_reset_reason)
+		return NOTIFY_DONE;
+
+	reason = qpnp_pon_restart_reason(cmd);
+	if (reason != PON_RESTART_REASON_UNKNOWN) {
+		rc = qpnp_pon_set_restart_reason(reason);
+		if (rc)
+			dev_err(pon->dev,
+				"failed to store the restart reason %d, rc=%d\n",
+				reason, rc);
+	}
+
+	/* A command asks for something other than a plain reboot. */
+	if (cmd && cmd[0]) {
+		rc = qpnp_pon_system_pwr_off(PON_POWER_OFF_WARM_RESET);
+		if (rc)
+			dev_err(pon->dev,
+				"failed to select the warm reset power-off type, rc=%d\n",
+				rc);
+	}
+
+	dev_info(pon->dev, "restart reason \"%s\": PMIC 0x%02x\n",
+		 cmd ? cmd : "(none)", reason);
+
+	return NOTIFY_DONE;
+}
+
+static struct notifier_block qpnp_pon_restart_nb = {
+	.notifier_call = qpnp_pon_restart_notify,
+	.priority = 250,
+};
+
+/*
+ * Select the power-off type before the AP is allowed to drop PS_HOLD.
+ *
+ * The PMIC decides what a PS_HOLD drop means from the type programmed in
+ * PS_HOLD_RST_CTL, and the reset value of that field is a hard reset, so
+ * dropping PS_HOLD without this step reboots the phone instead of turning
+ * it off. POWER_OFF_PREPARE runs before interrupts are disabled, which
+ * matters because the PMIC is reached over SPMI.
+ */
+static int qpnp_pon_power_off_prepare(struct sys_off_data *data)
+{
+	struct qpnp_pon *pon = data->cb_data;
+	int rc;
+
+	if (pon != sys_reset_dev)
+		return NOTIFY_DONE;
+
+	rc = qpnp_pon_system_pwr_off(PON_POWER_OFF_SHUTDOWN);
+	if (rc)
+		dev_err(pon->dev,
+			"failed to select the shutdown power-off type, rc=%d\n",
+			rc);
+
+	return NOTIFY_DONE;
+}
+
 /**
  * qpnp_pon_modem_pwr_off() - shutdown or reset the modem PMIC
  * @type: Determines the type of power off to perform - shutdown, reset, etc
@@ -2408,8 +2501,35 @@ static int qpnp_pon_probe(struct platform_device *pdev)
 		return rc;
 	}
 
-	if (sys_reset)
+	if (sys_reset) {
 		sys_reset_dev = pon;
+
+		if (pon->store_hard_reset_reason) {
+			unsigned int spare = 0;
+
+			if (!qpnp_pon_read(pon, QPNP_PON_SOFT_RB_SPARE(pon),
+					   &spare))
+				dev_info(dev,
+					 "PMIC restart reason at boot: 0x%02x\n",
+					 spare);
+		}
+
+		rc = register_reboot_notifier(&qpnp_pon_restart_nb);
+		if (rc)
+			dev_err(dev,
+				"failed to register the restart notifier, rc=%d\n",
+				rc);
+
+		rc = devm_register_sys_off_handler(dev,
+						   SYS_OFF_MODE_POWER_OFF_PREPARE,
+						   SYS_OFF_PRIO_DEFAULT,
+						   qpnp_pon_power_off_prepare,
+						   pon);
+		if (rc)
+			dev_err(dev,
+				"failed to register the power off handler, rc=%d\n",
+				rc);
+	}
 	if (modem_reset)
 		modem_reset_dev = pon;
 

@@ -1,18 +1,19 @@
-# Manual Full Clang LTO dual-variant decoupled 2-stage build workflow (tapas/topaz 6.18.67 LTS)
+# Manual Full Clang LTO tri-variant decoupled 2-stage build workflow (tapas/topaz 6.18.67 LTS)
 name: Build 6.18.67 tapas/topaz Kernel (Full Clang LTO)
 
 on:
   workflow_dispatch:
     inputs:
       variant:
-        description: "Kernel root variant to build (both runs BakaSU + NoKSU independently)"
+        description: "Kernel root variant to build (all runs BakaSU + NoKSU + ColorOS independently)"
         required: true
-        default: "both"
+        default: "all"
         type: choice
         options:
-          - both
+          - all
           - bakasu
           - noksu
+          - cos
       lto_mode:
         description: "Clang LTO mode (full = CONFIG_LTO_CLANG_FULL, thin = CONFIG_LTO_CLANG_THIN)"
         required: true
@@ -33,19 +34,25 @@ jobs:
     outputs:
       build_bakasu: ${{ steps.set-matrix.outputs.build_bakasu }}
       build_noksu: ${{ steps.set-matrix.outputs.build_noksu }}
+      build_cos: ${{ steps.set-matrix.outputs.build_cos }}
     steps:
       - name: Select variants
         id: set-matrix
         run: |
-          if [ "${{ inputs.variant }}" = "both" ] || [ "${{ inputs.variant }}" = "bakasu" ]; then
+          if [ "${{ inputs.variant }}" = "all" ] || [ "${{ inputs.variant }}" = "bakasu" ]; then
             echo "build_bakasu=true" >> "$GITHUB_OUTPUT"
           else
             echo "build_bakasu=false" >> "$GITHUB_OUTPUT"
           fi
-          if [ "${{ inputs.variant }}" = "both" ] || [ "${{ inputs.variant }}" = "noksu" ]; then
+          if [ "${{ inputs.variant }}" = "all" ] || [ "${{ inputs.variant }}" = "noksu" ]; then
             echo "build_noksu=true" >> "$GITHUB_OUTPUT"
           else
             echo "build_noksu=false" >> "$GITHUB_OUTPUT"
+          fi
+          if [ "${{ inputs.variant }}" = "all" ] || [ "${{ inputs.variant }}" = "cos" ]; then
+            echo "build_cos=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "build_cos=false" >> "$GITHUB_OUTPUT"
           fi
 
   build-gki-bakasu:
@@ -239,6 +246,104 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: tapas-topaz-6.18.67-noksu-${{ inputs.lto_mode }}lto
+          path: |
+            ws/out-release/*.zip
+            ws/out-release/SHA256SUMS
+          retention-days: 30
+
+  build-gki-cos:
+    needs: prepare-matrix
+    if: needs.prepare-matrix.outputs.build_cos == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout SanketRohilla/android_kernel_xiaomi_sm6225_6.18
+        uses: actions/checkout@v4
+        with:
+          path: ws
+
+      - name: Setup runner, swap & toolchain
+        uses: ./ws/.github/actions/setup-k618
+        with:
+          swap_gb: "24"
+
+      - name: Stage 1 - Build GKI Image & In-Tree Modules (cos)
+        env:
+          STAGE: gki
+          VARIANT: cos
+          LTO_MODE: ${{ inputs.lto_mode }}
+          LOCALVERSION: ${{ inputs.localversion }}
+          LLD_THREADS: "1"
+        run: |
+          chmod +x ws/ci/scripts/build_all_ci.sh
+          (
+            while true; do
+              sleep 60
+              echo "[MON $(date -u +%H:%M:%S)] ram_avail=$(free -m | awk '/Mem:/{print $7}')MB swap_used=$(free -m | awk '/Swap:/{print $3}')MB"
+            done
+          ) &
+          MON_PID=$!
+          trap "kill $MON_PID 2>/dev/null || true" EXIT
+          WS_ROOT="$PWD/ws" \
+          CI_ROOT="$PWD/ws/ci" \
+          CLANG_BIN="$PWD/prebuilts/clang-repo/clang-r584948c/bin" \
+          KBUILD_TOOLS_BIN="$PWD/prebuilts/kbt/linux_musl-x86/bin" \
+          MAKE43_BIN="$PWD/prebuilts/make43/bin" \
+          ws/ci/scripts/build_all_ci.sh
+          tar -I 'zstd -3 -T2' -C "$PWD/ws" -cf "$PWD/out-gki-cos.tar.zst" out-gki
+          ls -lh "$PWD/out-gki-cos.tar.zst"
+
+      - name: Upload Stage 1 GKI output (cos)
+        uses: actions/upload-artifact@v4
+        with:
+          name: out-gki-cos
+          path: out-gki-cos.tar.zst
+          retention-days: 1
+
+  build-modules-cos:
+    needs: [prepare-matrix, build-gki-cos]
+    if: needs.prepare-matrix.outputs.build_cos == 'true' && needs.build-gki-cos.result == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout SanketRohilla/android_kernel_xiaomi_sm6225_6.18
+        uses: actions/checkout@v4
+        with:
+          path: ws
+
+      - name: Setup runner, swap & toolchain
+        uses: ./ws/.github/actions/setup-k618
+        with:
+          swap_gb: "12"
+
+      - name: Download Stage 1 GKI output (cos)
+        uses: actions/download-artifact@v4
+        with:
+          name: out-gki-cos
+          path: .
+
+      - name: Stage 2 - Build OOT/Techpacks & Package AnyKernel3 Zip (cos)
+        env:
+          STAGE: modules
+          VARIANT: cos
+          LTO_MODE: ${{ inputs.lto_mode }}
+          LOCALVERSION: ${{ inputs.localversion }}
+          LLD_THREADS: "2"
+        run: |
+          tar -I zstd -C "$PWD/ws" -xf "$PWD/out-gki-cos.tar.zst"
+          rm -f "$PWD/out-gki-cos.tar.zst"
+          find "$PWD/ws/out-gki/include" "$PWD/ws/out-gki/scripts" "$PWD/ws/out-gki/tools" \
+               "$PWD/ws/out-gki/Module.symvers" "$PWD/ws/out-gki/vmlinux" -exec touch -c {} + 2>/dev/null || true
+          chmod +x ws/ci/scripts/build_all_ci.sh
+          WS_ROOT="$PWD/ws" \
+          CI_ROOT="$PWD/ws/ci" \
+          CLANG_BIN="$PWD/prebuilts/clang-repo/clang-r584948c/bin" \
+          KBUILD_TOOLS_BIN="$PWD/prebuilts/kbt/linux_musl-x86/bin" \
+          MAKE43_BIN="$PWD/prebuilts/make43/bin" \
+          ws/ci/scripts/build_all_ci.sh
+
+      - name: Upload AnyKernel3 artifact & SHA256SUMS (cos)
+        uses: actions/upload-artifact@v4
+        with:
+          name: tapas-topaz-6.18.67-cos-${{ inputs.lto_mode }}lto
           path: |
             ws/out-release/*.zip
             ws/out-release/SHA256SUMS

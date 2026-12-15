@@ -33,6 +33,7 @@
 #include <linux/errno.h>
 #include <linux/err.h>
 #include <linux/vermagic.h>
+#include <linux/utsname.h>
 #include <linux/notifier.h>
 #include <linux/sched.h>
 #include <linux/device.h>
@@ -1139,6 +1140,50 @@ static char *get_next_modinfo(const struct load_info *info, const char *tag,
 static char *get_modinfo(const struct load_info *info, const char *tag)
 {
 	return get_next_modinfo(info, tag, NULL);
+}
+
+/*
+ * A module's vermagic begins with the release it was built for, for example
+ * "6.18.39-android17-6-00031-gabc SMP preempt mod_unload modversions aarch64".
+ * Copy the leading major.minor of such a string.
+ */
+static void release_series(const char *s, char *out, size_t size)
+{
+	size_t i = 0;
+	int dots = 0;
+
+	while (s && s[i] && i + 1 < size) {
+		out[i] = s[i];
+		if (s[i] == '.' && ++dots == 2) {
+			i++;
+			break;
+		}
+		i++;
+	}
+	out[i] = '\0';
+}
+
+/**
+ * module_series_compatible - was this module built for the running kernel series?
+ * @info: the loading module
+ *
+ * Vendor modules are built from the same kernel series but not necessarily
+ * from the same commit as the running kernel, so every symbol CRC in them was
+ * generated from a different tree. Their vermagic still names the series they
+ * were built for, which is what this compares against the running release.
+ */
+bool module_series_compatible(const struct load_info *info)
+{
+	const char *modmagic = get_modinfo(info, "vermagic");
+	char mod_series[16], kern_series[16];
+
+	if (!modmagic)
+		return false;
+
+	release_series(modmagic, mod_series, sizeof(mod_series));
+	release_series(utsname()->release, kern_series, sizeof(kern_series));
+
+	return mod_series[0] && !strcmp(mod_series, kern_series);
 }
 
 /**

@@ -13,7 +13,6 @@
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0))
 #include <linux/dma-map-ops.h>
 #else /* Legacy */
-#include <linux/dma-noncoherent.h>
 #endif
 #include "ipa_i.h"
 #include "ipahal.h"

@@ -8279,7 +8279,7 @@ static int ipa3_post_init(const struct ipa3_plat_drv_res *resource_p,
 	/* init uc-activation tbl*/
 	ipa3_setup_uc_act_tbl();
 
-#if IS_ENABLED(CONFIG_DEEPSLEEP) || IS_ENABLED(CONFIG_HIBERNATION)
+#if IS_ENABLED(CONFIG_DEEPSLEEP)
 	if (!ipa3_is_ready())
 		ipa_fmwk_deepsleep_exit_ipa();
 #endif
@@ -9083,14 +9083,21 @@ static int ipa3_lan_poll(struct napi_struct *napi, int budget)
 
 static inline void ipa3_enable_napi_netdev(void)
 {
+	struct net_device *dummy_ndev = NULL;
+
 	if (ipa3_ctx->lan_rx_napi_enable || ipa3_ctx->tx_napi_enable) {
-		init_dummy_netdev(&ipa3_ctx->generic_ndev);
-		if(ipa3_ctx->lan_rx_napi_enable) {
+		ipa3_ctx->generic_ndev = alloc_netdev_dummy(0);
+		if (!ipa3_ctx->generic_ndev) {
+			IPAERR("Error allocating LAN netdev, disable LAN NAPI\n");
+			ipa3_ctx->lan_rx_napi_enable = false;
+		}
+		dummy_ndev = ipa3_ctx->generic_ndev;
+
+		if (ipa3_ctx->lan_rx_napi_enable) {
 			netif_napi_add(
-				&ipa3_ctx->generic_ndev,
+				dummy_ndev,
 				&ipa3_ctx->napi_lan_rx,
-				ipa3_lan_poll,
-				NAPI_WEIGHT);
+				ipa3_lan_poll);
 		}
 	}
 }
@@ -10226,7 +10233,7 @@ static void ipa_dts_get_ulso_data(struct platform_device *pdev,
 static int get_ipa_dts_configuration(struct platform_device *pdev,
 		struct ipa3_plat_drv_res *ipa_drv_res)
 {
-	int i, result, pos;
+	int i, result, pos, irq;
 	struct resource *resource;
 	u32 *ipa_tz_unlock_reg;
 	int elem_num;
@@ -10660,14 +10667,18 @@ static int get_ipa_dts_configuration(struct platform_device *pdev,
 			ipa_drv_res->transport_mem_base,
 			ipa_drv_res->transport_mem_size);
 
-	/* Get IPA GSI IRQ number */
-	resource = platform_get_resource_byname(pdev, IORESOURCE_IRQ,
-			"gsi-irq");
-	if (!resource) {
+	/*
+	 * 6.18 no longer fills IORESOURCE_IRQ entries in the resource table of a
+	 * DT platform device (of_device_alloc copies address resources only), so
+	 * platform_get_resource_byname(IORESOURCE_IRQ) always returns NULL here.
+	 * of_irq_get_byname resolves through the interrupt parent instead.
+	 */
+	irq = platform_get_irq_byname(pdev, "gsi-irq");
+	if (irq < 0) {
 		IPAERR(":get resource failed for gsi-irq\n");
 		return -ENODEV;
 	}
-	ipa_drv_res->transport_irq = resource->start;
+	ipa_drv_res->transport_irq = irq;
 	IPADBG(": gsi-irq = %d\n", ipa_drv_res->transport_irq);
 
 	/* Get IPA pipe mem start ofst */
@@ -10684,13 +10695,12 @@ static int get_ipa_dts_configuration(struct platform_device *pdev,
 	}
 
 	/* Get IPA IRQ number */
-	resource = platform_get_resource_byname(pdev, IORESOURCE_IRQ,
-			"ipa-irq");
-	if (!resource) {
+	irq = platform_get_irq_byname(pdev, "ipa-irq");
+	if (irq < 0) {
 		IPAERR(":get resource failed for ipa-irq\n");
 		return -ENODEV;
 	}
-	ipa_drv_res->ipa_irq = resource->start;
+	ipa_drv_res->ipa_irq = irq;
 	IPADBG(":ipa-irq = %d\n", ipa_drv_res->ipa_irq);
 
 	result = of_property_read_u32(pdev->dev.of_node, "qcom,ee",
@@ -11988,7 +11998,9 @@ static void ipa3_deepsleep_suspend(void)
 	/*Unloading IPA FW to allow FW load in resume*/
 	ipa3_pil_unload_ipa_fws();
 	/*Calling framework API to reset IPA ready flag to false*/
+#if IS_ENABLED(CONFIG_DEEPSLEEP)
 	ipa_fmwk_deepsleep_entry_ipa();
+#endif
 	IPA_ACTIVE_CLIENTS_DEC_SIMPLE();
 	IPADBG("Exit\n");
 }
@@ -12107,7 +12119,7 @@ int ipa3_iommu_map(struct iommu_domain *domain,
 	if (cb->is_cache_coherent)
 		prot |= IOMMU_CACHE;
 
-	return iommu_map_atomic(domain, iova, paddr, size, prot);
+	return iommu_map(domain, iova, paddr, size, prot, GFP_ATOMIC);
 }
 EXPORT_SYMBOL(ipa3_iommu_map);
 

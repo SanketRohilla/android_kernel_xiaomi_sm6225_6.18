@@ -687,4 +687,13 @@ source "drivers/misc/mchp_pci1xxxx/Kconfig"
 source "drivers/misc/keba/Kconfig"
 source "drivers/misc/amd-sbi/Kconfig"
 source "drivers/misc/rp1/Kconfig"
+
+config OPLUS_COS_COMPAT
+	bool "ColorOS userspace procfs compatibility hooks"
+	depends on PROC_FS
+	default n
+	help
+	  Exposes /proc/nandswap/{fn_enable,dev_life} and /proc/oplus_mem/swappiness_para
+	  hooks for ColorOS RAM Expansion using upstream Linux loop swap.
+
 endmenu
