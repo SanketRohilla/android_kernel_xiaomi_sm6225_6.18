@@ -2670,6 +2670,113 @@ static bool ipa_usb_is_teth_prot_connected_internal(enum ipa_usb_teth_prot usb_t
 	return false;
 }
 
+extern void ipa_ready_callback(void *ops);
+extern void ipa_exit_callback(void);
+
+struct f_gsi_ipa_usb_xdci_chan_params {
+	bool keep_ipa_awake;
+	enum ipa_usb_teth_prot teth_prot;
+	u32 gevntcount_low_addr;
+	u8 gevntcount_hi_addr;
+	u32 dir;
+	u16 xfer_ring_len;
+	struct ipa_usb_xdci_chan_scratch xfer_scratch;
+	u64 xfer_ring_base_addr_iova;
+	u32 data_buff_base_len;
+	u64 data_buff_base_addr_iova;
+	struct sg_table *sgt_xfer_rings;
+	struct sg_table *sgt_data_buff;
+};
+
+struct f_gsi_ipa_usb_ops {
+	int (*init_teth_prot)(enum ipa_usb_teth_prot teth_prot,
+		struct ipa_usb_teth_params *teth_params,
+		int (*ipa_usb_notify_cb)(enum ipa_usb_notify_event, void *),
+		void *user_data);
+	int (*xdci_connect)
+		(struct f_gsi_ipa_usb_xdci_chan_params *ul_chan_params,
+		struct f_gsi_ipa_usb_xdci_chan_params *dl_chan_params,
+		struct ipa_req_chan_out_params *ul_out_params,
+		struct ipa_req_chan_out_params *dl_out_params,
+		struct ipa_usb_xdci_connect_params *connect_params);
+	int (*xdci_disconnect)(u32 ul_clnt_hdl, u32 dl_clnt_hdl,
+		enum ipa_usb_teth_prot teth_prot);
+	int (*deinit_teth_prot)(enum ipa_usb_teth_prot teth_prot);
+	int (*xdci_suspend)(u32 ul_clnt_hdl, u32 dl_clnt_hdl,
+		enum ipa_usb_teth_prot teth_prot,
+		bool with_remote_wakeup);
+	int (*xdci_resume)(u32 ul_clnt_hdl, u32 dl_clnt_hdl,
+		enum ipa_usb_teth_prot teth_prot);
+	bool (*ipa_usb_is_teth_prot_connected)
+		(enum ipa_usb_teth_prot usb_teth_prot);
+};
+
+static void f_gsi_convert_chan_params(
+	const struct f_gsi_ipa_usb_xdci_chan_params *src,
+	struct ipa_usb_xdci_chan_params *dst, bool is_ul)
+{
+	memset(dst, 0, sizeof(*dst));
+	if (is_ul) {
+		dst->client = (src->teth_prot == IPA_USB_RMNET_CV2X) ?
+			IPA_CLIENT_USB2_PROD : IPA_CLIENT_USB_PROD;
+	} else {
+		if (src->teth_prot == IPA_USB_DIAG)
+			dst->client = IPA_CLIENT_USB_DPL_CONS;
+		else if (src->teth_prot == IPA_USB_RMNET_CV2X)
+			dst->client = IPA_CLIENT_USB2_CONS;
+		else
+			dst->client = IPA_CLIENT_USB_CONS;
+	}
+	dst->keep_ipa_awake = src->keep_ipa_awake;
+	dst->teth_prot = src->teth_prot;
+	dst->gevntcount_low_addr = src->gevntcount_low_addr;
+	dst->gevntcount_hi_addr = src->gevntcount_hi_addr;
+	dst->dir = src->dir ? GSI_CHAN_DIR_TO_GSI : GSI_CHAN_DIR_FROM_GSI;
+	dst->xfer_ring_len = src->xfer_ring_len;
+	dst->xfer_scratch = src->xfer_scratch;
+	dst->xfer_ring_base_addr_iova = src->xfer_ring_base_addr_iova;
+	dst->data_buff_base_len = src->data_buff_base_len;
+	dst->data_buff_base_addr_iova = src->data_buff_base_addr_iova;
+	dst->sgt_xfer_rings = src->sgt_xfer_rings;
+	dst->sgt_data_buff = src->sgt_data_buff;
+}
+
+static int f_gsi_xdci_connect_adapter(
+	struct f_gsi_ipa_usb_xdci_chan_params *ul_chan_params,
+	struct f_gsi_ipa_usb_xdci_chan_params *dl_chan_params,
+	struct ipa_req_chan_out_params *ul_out_params,
+	struct ipa_req_chan_out_params *dl_out_params,
+	struct ipa_usb_xdci_connect_params *connect_params)
+{
+	struct ipa_usb_xdci_chan_params ul_full;
+	struct ipa_usb_xdci_chan_params dl_full;
+
+	if (ul_chan_params)
+		f_gsi_convert_chan_params(ul_chan_params, &ul_full, true);
+	if (dl_chan_params)
+		f_gsi_convert_chan_params(dl_chan_params, &dl_full, false);
+	return ipa_usb_xdci_connect_internal(
+		ul_chan_params ? &ul_full : NULL,
+		dl_chan_params ? &dl_full : NULL,
+		ul_out_params, dl_out_params, connect_params);
+}
+
+static struct f_gsi_ipa_usb_ops f_gsi_ipa_ops = {
+	.init_teth_prot = ipa_usb_init_teth_prot_internal,
+	.xdci_connect = f_gsi_xdci_connect_adapter,
+	.xdci_disconnect = ipa_usb_xdci_disconnect_internal,
+	.deinit_teth_prot = ipa_usb_deinit_teth_prot_internal,
+	.xdci_suspend = ipa_usb_xdci_suspend_internal,
+	.xdci_resume = ipa_usb_xdci_resume_internal,
+	.ipa_usb_is_teth_prot_connected = ipa_usb_is_teth_prot_connected_internal,
+};
+
+static void f_gsi_ipa_ready_cb(void *user_data)
+{
+	(void)user_data;
+	ipa_ready_callback(&f_gsi_ipa_ops);
+}
+
 int ipa3_usb_init(void)
 {
 	int i;
@@ -2737,6 +2844,8 @@ int ipa3_usb_init(void)
 	if (ipa_fmwk_register_ipa_usb(&funcs)) {
 		pr_err("failed to register ipa_usb APIs\n");
 	}
+	if (ipa_register_ipa_ready_cb(f_gsi_ipa_ready_cb, NULL) == -EEXIST)
+		f_gsi_ipa_ready_cb(NULL);
 
 	pr_info("exit: IPA_USB init success!\n");
 
@@ -2751,6 +2860,8 @@ ipa_usb_workqueue_fail:
 void ipa3_usb_exit(void)
 {
 	IPA_USB_DBG_LOW("IPA_USB exit\n");
+
+	ipa_exit_callback();
 
 	/*
 	 * Deregister for xdci lock/unlock callback from ipa core driver.

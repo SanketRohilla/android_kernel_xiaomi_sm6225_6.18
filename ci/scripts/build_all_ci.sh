@@ -285,7 +285,7 @@ print_stats "Phase 3 start"
 DATAIPA_HDRS="$VENDOR/xiaomi/dataipa-headers/include"
 run_nice make -C "$COMMON" O="$OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1 -j"$BUILD_JOBS" M="$SOC" \
   KBUILD_BUILD_USER=root KBUILD_BUILD_HOST=sanketrohilla \
-  NOSTDINC_FLAGS="-nostdinc -I$DATAIPA_HDRS -I$DATAIPA_HDRS/uapi -I$SOC/include -I$SOC/include/uapi -I$SOC/arch/arm64/include" \
+  NOSTDINC_FLAGS="-nostdinc -I$SOC/include -I$SOC/include/uapi -I$SOC/arch/arm64/include" \
   KCFLAGS="-Wno-error -Werror=incompatible-function-pointer-types -include $SOC/gen/autoconf_vendor.h -I$COMMON -Wno-missing-prototypes -Wno-missing-declarations" \
   modules 2>&1 | tee "$LOGDIR/soc.log"
 find "$SOC" -name '*.ko' -exec cp -f {} "$PAYLOAD/" \;
