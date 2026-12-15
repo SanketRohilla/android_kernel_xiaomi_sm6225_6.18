@@ -98,7 +98,6 @@ static struct notifier_block sleepstate_pm_nb = {
 
 static irqreturn_t smp2p_sleepstate_handler(int irq, void *ctxt)
 {
-	__pm_wakeup_event(notify_ws, 200);
 	return IRQ_HANDLED;
 }
 
@@ -162,7 +161,7 @@ static int smp2p_sleepstate_probe(struct platform_device *pdev)
 	ret = devm_request_threaded_irq(dev, irq, NULL,
 					smp2p_sleepstate_handler,
 					IRQF_ONESHOT | IRQF_TRIGGER_RISING |
-					IRQF_TRIGGER_FALLING | IRQF_NO_SUSPEND,
+					IRQF_TRIGGER_FALLING,
 					"smp2p_sleepstate", dev);
 	if (ret) {
 		dev_err(dev, "fail to register smp2p threaded_irq=%d\n", irq);

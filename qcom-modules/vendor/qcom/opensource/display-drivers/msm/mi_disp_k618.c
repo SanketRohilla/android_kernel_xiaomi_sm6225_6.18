@@ -2084,16 +2084,15 @@ static int k618_doze_send(struct k618_bl *b, struct dsi_panel *p)
 		return 0;
 	if (g_mi && g_mi->feature_val[k618_panel_id(p)][DISP_FEATURE_HBM_FOD])
 		return 0;
-	if (b->doze_level == DOZE_BRIGHTNESS_HBM) {
-		type = DSI_CMD_SET_MI_DOZE_HBM;
-		upd = "mi,mdss-dsi-doze-hbm-command-update";
-		state = K618_PANEL_STATE_DOZE_HIGH;
-	} else if (b->doze_level == DOZE_BRIGHTNESS_LBM) {
+	if (b->doze_level == DOZE_BRIGHTNESS_LBM) {
 		type = DSI_CMD_SET_MI_DOZE_LBM;
 		upd = "mi,mdss-dsi-doze-lbm-command-update";
 		state = K618_PANEL_STATE_DOZE_LOW;
 	} else {
-		return 0;
+		/* Treat DOZE_BRIGHTNESS_HBM or unset/0 (ColorOS AOD) as DOZE_HBM (51 01 1b) */
+		type = DSI_CMD_SET_MI_DOZE_HBM;
+		upd = "mi,mdss-dsi-doze-hbm-command-update";
+		state = K618_PANEL_STATE_DOZE_HIGH;
 	}
 	if (b->panel_state == state)
 		return 0;

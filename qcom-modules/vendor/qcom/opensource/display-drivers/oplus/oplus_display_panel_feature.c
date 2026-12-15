@@ -447,6 +447,11 @@ void oplus_panel_update_backlight(struct dsi_panel *panel,
 		}
 	}
 
+	/* Keep visible AOD emission when ColorOS writes minimum bl_lvl (e.g. 1) in LP1/LP2 */
+	if ((panel->power_mode == SDE_MODE_DPMS_LP1 || panel->power_mode == SDE_MODE_DPMS_LP2) &&
+	    bl_lvl > 0 && bl_lvl < 0x11b)
+		bl_lvl = 0x11b;
+
 	/* will inverted display brightness value */
 	if (panel->bl_config.bl_inverted_dbv)
 		inverted_dbv_bl_lvl = (((bl_lvl & 0xff) << 8) | (bl_lvl >> 8));
