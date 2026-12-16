@@ -1616,12 +1616,6 @@ void qcom_glink_native_rx(struct qcom_glink *glink)
 	int retry = 0;
 	int ret = 0;
 
-	if (should_wake && !glink->intentless) {
-		dev_dbg(glink->dev, "%s: wakeup\n", __func__);
-		glink_resume_pkt = true;
-		should_wake = false;
-		pm_system_wakeup();
-	}
 	/* To wakeup any blocking writers */
 	wake_up_all(&glink->tx_avail_notify);
 
@@ -1652,9 +1646,23 @@ void qcom_glink_native_rx(struct qcom_glink *glink)
 			break;
 		case GLINK_CMD_TX_DATA:
 		case GLINK_CMD_TX_DATA_CONT:
+			if (should_wake && !glink->intentless &&
+			    glink->name && !strcmp(glink->name, "modem")) {
+				dev_dbg(glink->dev, "%s: wakeup\n", __func__);
+				glink_resume_pkt = true;
+				should_wake = false;
+				pm_system_wakeup();
+			}
 			ret = qcom_glink_rx_data(glink, avail, iters);
 			break;
 		case GLINK_CMD_TX_DATA_ZERO_COPY:
+			if (should_wake && !glink->intentless &&
+			    glink->name && !strcmp(glink->name, "modem")) {
+				dev_dbg(glink->dev, "%s: wakeup\n", __func__);
+				glink_resume_pkt = true;
+				should_wake = false;
+				pm_system_wakeup();
+			}
 			ret = qcom_glink_rx_data_zero_copy(glink, avail);
 			break;
 		case GLINK_CMD_READ_NOTIF:

@@ -83,7 +83,9 @@ struct spidev_data {
 static LIST_HEAD(device_list);
 static DEFINE_MUTEX(device_list_lock);
 
-static unsigned bufsiz = 4096;
+/* 35000 by default, as on the vendor 5.15 kernel: the IR blaster writes
+ * long pulse trains through spidev. */
+static unsigned bufsiz = 35000;
 module_param(bufsiz, uint, S_IRUGO);
 MODULE_PARM_DESC(bufsiz, "data bytes in biggest supported SPI message");
 
@@ -102,12 +104,14 @@ spidev_sync_unlocked(struct spi_device *spi, struct spi_message *message)
 }
 
 static inline ssize_t
-spidev_sync_write(struct spidev_data *spidev, size_t len)
+spidev_sync_write(struct spidev_data *spidev, const u8 *buf, size_t len)
 {
 	struct spi_transfer	t = {
-			.tx_buf		= spidev->tx_buffer,
+			.tx_buf		= buf,
 			.len		= len,
-			.speed_hz	= spidev->speed_hz,
+			/* the vendor 5.15 spidev hardcodes 960000 Hz for writes:
+			 * it is the carrier rate the IR LED expects */
+			.speed_hz	= 960000,
 		};
 	struct spi_message	m;
 
@@ -178,10 +182,7 @@ spidev_write(struct file *filp, const char __user *buf,
 	struct spidev_data	*spidev;
 	ssize_t			status = -ESHUTDOWN;
 	unsigned long		missing;
-
-	/* chipselect only toggles at start or end of operation */
-	if (count > bufsiz)
-		return -EMSGSIZE;
+	u8			*tx_buf;
 
 	spidev = filp->private_data;
 
@@ -190,11 +191,30 @@ spidev_write(struct file *filp, const char __user *buf,
 	if (spidev->spi == NULL)
 		goto err_spi_removed;
 
-	missing = copy_from_user(spidev->tx_buffer, buf, count);
+	/*
+	 * Unlike the stock limit, the vendor 5.15 spidev accepts any write
+	 * length: the IR blaster sends its whole pulse train in one write().
+	 * Use the preallocated buffer when it is large enough, otherwise
+	 * allocate one for this transfer.
+	 */
+	if (count > bufsiz) {
+		tx_buf = kmalloc(count, GFP_KERNEL);
+		if (!tx_buf) {
+			status = -ENOMEM;
+			goto err_spi_removed;
+		}
+	} else {
+		tx_buf = spidev->tx_buffer;
+	}
+
+	missing = copy_from_user(tx_buf, buf, count);
 	if (missing == 0)
-		status = spidev_sync_write(spidev, count);
+		status = spidev_sync_write(spidev, tx_buf, count);
 	else
 		status = -EFAULT;
+
+	if (tx_buf != spidev->tx_buffer)
+		kfree(tx_buf);
 
 err_spi_removed:
 	mutex_unlock(&spidev->spi_lock);
