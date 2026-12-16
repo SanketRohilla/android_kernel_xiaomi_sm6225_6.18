@@ -1616,7 +1616,7 @@ void qcom_glink_native_rx(struct qcom_glink *glink)
 	int retry = 0;
 	int ret = 0;
 
-	if (should_wake) {
+	if (should_wake && !glink->intentless) {
 		dev_dbg(glink->dev, "%s: wakeup\n", __func__);
 		glink_resume_pkt = true;
 		should_wake = false;
