@@ -622,8 +622,10 @@ static int goodix_later_init_thread(void *data)
 	}
 
 	if (ts_dev->cfg_bin_state == CFG_BIN_STATE_ERROR) {
-		ts_err("parse cfg bin encounter fatal err");
-		goto release_core;
+		ts_err("parse cfg bin error; falling back to GT9896 yellowstone defaults");
+		goodix_set_default_yellowstone_regs(ts_dev);
+		ret = 0;
+		goto stage2_start;
 	}
 
 	if (ts_dev->cfg_bin_state == CFG_BIN_STATE_TEMP) {
@@ -632,14 +634,18 @@ static int goodix_later_init_thread(void *data)
 					  UPDATE_MODE_FLASH_CFG|
 					  UPDATE_MODE_SRC_REQUEST);
 		if (ret) {
-			ts_err("fw update failed, %d", ret);
-			goto release_core;
+			ts_err("fw update failed (%d); falling back to GT9896 yellowstone defaults", ret);
+			goodix_set_default_yellowstone_regs(ts_dev);
+			ret = 0;
+			goto stage2_start;
 		}
 		ts_info("fw update success retry parse cfg bin");
 		ret = goodix_cfg_bin_proc(ts_core);
 		if (ret) {
-			ts_err("failed parse cfg bin after fw update");
-			goto release_core;
+			ts_err("failed parse cfg bin after fw update; falling back to GT9896 yellowstone defaults");
+			goodix_set_default_yellowstone_regs(ts_dev);
+			ret = 0;
+			goto stage2_start;
 		}
 	} else {
 		ts_info("success parse config bin");
@@ -660,8 +666,6 @@ stage2_start:
 	}
 	ts_err("stage2 init failed, %d", ret);
 
-release_core:
-	ts_err("stage2 init failed");
 	return ret;
 }
 

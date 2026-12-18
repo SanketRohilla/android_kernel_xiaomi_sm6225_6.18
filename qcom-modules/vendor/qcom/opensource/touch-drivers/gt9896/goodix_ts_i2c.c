@@ -294,16 +294,24 @@ int goodix_i2c_test(struct goodix_ts_device *dev)
 static int goodix_ts_dev_confirm(struct goodix_ts_device *ts_dev)
 {
 #define DEV_CONFIRM_RETRY 3
-	int retry;
+	int retry, poll;
+
+	/* Chip may already be awake after power_on; test before resetting */
+	if (!goodix_i2c_test(ts_dev)) {
+		msleep(80);
+		return 0;
+	}
 
 	for (retry = 0; retry < DEV_CONFIRM_RETRY; retry++) {
 		gpio_direction_output(ts_dev->board_data.reset_gpio, 0);
-		udelay(2000);
+		usleep_range(10000, 11000);
 		gpio_direction_output(ts_dev->board_data.reset_gpio, 1);
-		mdelay(5);
-		if (!goodix_i2c_test(ts_dev)) {
-			msleep(95);
-			return 0;
+		for (poll = 0; poll < 10; poll++) {
+			msleep(10);
+			if (!goodix_i2c_test(ts_dev)) {
+				msleep(80);
+				return 0;
+			}
 		}
 	}
 	return -EINVAL;

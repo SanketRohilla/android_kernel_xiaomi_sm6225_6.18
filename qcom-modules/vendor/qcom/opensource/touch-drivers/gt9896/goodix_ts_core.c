@@ -1313,6 +1313,9 @@ int goodix_ts_power_on(struct goodix_ts_core *core_data)
 	if (core_data->power_on)
 		return 0;
 
+
+	if (ts_bdata && gpio_is_valid(ts_bdata->reset_gpio))
+		gpio_direction_output(ts_bdata->reset_gpio, 0);
 	if (ts_bdata && gpio_is_valid(ts_bdata->iovdd_gpio)) {
 		gpio_direction_output(ts_bdata->iovdd_gpio, 1);
 	} else if (core_data->iovdd) {
@@ -1339,6 +1342,10 @@ int goodix_ts_power_on(struct goodix_ts_core *core_data)
 	}
 
 	usleep_range(15000, 16000);
+	if (ts_bdata && gpio_is_valid(ts_bdata->reset_gpio)) {
+		gpio_direction_output(ts_bdata->reset_gpio, 1);
+		usleep_range(20000, 21000);
+	}
 	core_data->power_on = 1;
 	return 0;
 
@@ -1463,7 +1470,7 @@ static int goodix_ts_gpio_setup(struct goodix_ts_core *core_data)
 	 * driver should use gpiod_ api.
 	 */
 	r = devm_gpio_request_one(&core_data->pdev->dev, ts_bdata->reset_gpio,
-				  GPIOF_OUT_INIT_HIGH, "ts_reset_gpio");
+				  GPIOF_OUT_INIT_LOW, "ts_reset_gpio");
 	if (r < 0) {
 		ts_err("Failed to request reset gpio, r:%d", r);
 		return r;
