@@ -198,6 +198,10 @@ ifeq ($(CONFIG_TOUCHSCREEN_GOODIX_BRL), y)
 	obj-$(CONFIG_MSM_TOUCH) += goodix_ts.o
 endif
 
+ifeq ($(CONFIG_TOUCHSCREEN_GOODIX_GTX8), y)
+	obj-$(CONFIG_MSM_TOUCH) += gt9896/
+endif
+
 ifeq ($(CONFIG_TOUCHSCREEN_ATMEL_MXT), y)
 
 	atmel_mxt_ts-y := \

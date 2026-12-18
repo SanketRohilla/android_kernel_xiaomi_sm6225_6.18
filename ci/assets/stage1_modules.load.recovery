@@ -258,5 +258,6 @@ swinfo.ko
 xiaomi_touch.ko
 focaltech_fts_i2c.ko
 goodix_ts.ko
+goodix_ts_9896.ko
 nt36xxx-i2c.ko
 synaptics_tcm_ts.ko

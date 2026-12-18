@@ -1,0 +1,17 @@
+ccflags-y += -I$(TOUCH_ROOT)/gt9896 \
+             -I$(TOUCH_ROOT)/xiaomi \
+             -include $(TOUCH_ROOT)/config/gki_khajetouchconf.h \
+             -Iinclude/linux \
+             -Iinclude/linux/drm \
+             -Iinclude/linux/gunyah \
+             -Iinclude/linux/input
+
+goodix_ts_9896-y := \
+	goodix_ts_i2c.o \
+	goodix_ts_core.o \
+	goodix_cfg_bin.o \
+	goodix_gtx8_update.o \
+	goodix_ts_gesture.o \
+	goodix_ts_tools.o
+
+obj-$(CONFIG_MSM_TOUCH) += goodix_ts_9896.o
