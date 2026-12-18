@@ -1051,6 +1051,9 @@ static int fts_power_source_exit(struct fts_ts_data *ts_data)
     fts_gesture_vcc_release(ts_data);
     fts_power_source_ctrl(ts_data, DISABLE);
 
+    if (gpio_is_valid(ts_data->pdata->avdd_gpio))
+        gpio_free(ts_data->pdata->avdd_gpio);
+
     if (!IS_ERR_OR_NULL(ts_data->vdd)) {
         if (regulator_count_voltages(ts_data->vdd) > 0)
             regulator_set_voltage(ts_data->vdd, 0, FTS_VTG_MAX_UV);
