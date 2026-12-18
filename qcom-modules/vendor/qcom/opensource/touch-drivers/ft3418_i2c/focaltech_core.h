@@ -187,6 +187,7 @@ struct fts_ts_data {
     spinlock_t irq_lock;
     struct mutex report_mutex;
     struct mutex bus_lock;
+    struct mutex pm_mutex;
     int irq;
     int log_level;
     int fw_is_running;      /* confirm fw is running when using spi:default 0 */
@@ -196,6 +197,7 @@ struct fts_ts_data {
     bool pm_suspend;
 #endif
     bool suspended;
+    bool suspended_in_gesture;
     bool fw_loading;
     bool irq_disabled;
     bool power_disabled;
