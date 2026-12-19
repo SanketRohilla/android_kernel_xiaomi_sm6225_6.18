@@ -849,3 +849,13 @@ obj-m += spi-msm-geni.o
 spi-msm-geni-y := drivers/spi/spi-msm-geni.o
 CFLAGS_drivers/spi/spi-msm-geni.o += -I$(M)/drivers/spi -I$(M)/include $(SOC_COMMON_INC)
 
+obj-m += sps_drv.o
+sps_drv-y := drivers/soc/qcom/sps/bam.o drivers/soc/qcom/sps/sps.o drivers/soc/qcom/sps/sps_bam.o drivers/soc/qcom/sps/sps_dma.o drivers/soc/qcom/sps/sps_map.o drivers/soc/qcom/sps/sps_mem.o drivers/soc/qcom/sps/sps_rm.o
+CFLAGS_drivers/soc/qcom/sps/bam.o += -I$(M)/drivers/soc/qcom/sps $(SOC_COMMON_INC)
+CFLAGS_drivers/soc/qcom/sps/sps.o += -I$(M)/drivers/soc/qcom/sps $(SOC_COMMON_INC)
+CFLAGS_drivers/soc/qcom/sps/sps_bam.o += -I$(M)/drivers/soc/qcom/sps $(SOC_COMMON_INC)
+CFLAGS_drivers/soc/qcom/sps/sps_dma.o += -I$(M)/drivers/soc/qcom/sps $(SOC_COMMON_INC)
+CFLAGS_drivers/soc/qcom/sps/sps_map.o += -I$(M)/drivers/soc/qcom/sps $(SOC_COMMON_INC)
+CFLAGS_drivers/soc/qcom/sps/sps_mem.o += -I$(M)/drivers/soc/qcom/sps $(SOC_COMMON_INC)
+CFLAGS_drivers/soc/qcom/sps/sps_rm.o += -I$(M)/drivers/soc/qcom/sps $(SOC_COMMON_INC)
+

@@ -57,7 +57,7 @@
 
 
 #ifdef CONFIG_SND_SOC_SIPA
-#include "../oplus/codecs/sipa/sipa_aux_dev_if.h"
+#include "codecs/sipa/sipa_aux_dev_if.h"
 #endif
 #ifdef CONFIG_SND_SOC_OPLUS_PA_MANAGER
 #include "../oplus/qcom/oplus_speaker_manager/oplus_speaker_manager.h"
@@ -1624,6 +1624,19 @@ static int msm_asoc_machine_probe(struct platform_device *pdev)
 			"property %s not defined in DT\n",
 			__func__, "qcom,wsa-aux-dev-prefix");
 	}
+#ifdef CONFIG_SND_SOC_SIPA
+	if (of_property_read_bool(pdev->dev.of_node, "si,sia81xx-aux-devs")) {
+		ret = soc_aux_init_only_sia81xx(pdev, card);
+		if (ret) {
+			dev_warn(&pdev->dev, "%s: sipa aux init skipped (%d)\n",
+				 __func__, ret);
+			card->aux_dev = NULL;
+			card->codec_conf = NULL;
+			card->num_aux_devs = 0;
+			card->num_configs = 0;
+		}
+	}
+#endif
 	ret = devm_snd_soc_register_card(&pdev->dev, card);
 	if (ret == -EPROBE_DEFER) {
 		if (codec_reg_done)

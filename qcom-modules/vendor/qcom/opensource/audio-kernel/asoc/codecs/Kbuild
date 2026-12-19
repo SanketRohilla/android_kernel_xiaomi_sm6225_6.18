@@ -225,6 +225,14 @@ ifdef CONFIG_SND_SOC_AW87XXX
 	AW87XXX_OBJS += aw87xxx/aw_acf_bin.o
 endif
 
+ifdef CONFIG_SND_SOC_SIPA
+	SIPA_OBJS += sipa/sipa.o
+	SIPA_OBJS += sipa/sipa_regmap.o
+	SIPA_OBJS += sipa/sipa_aux_dev_if.o
+	SIPA_OBJS += sipa/sipa_91xx.o
+	SIPA_OBJS += sipa/sipa_parameter.o
+endif
+
 ifdef CONFIG_SND_SOC_WSA881X_ANALOG
 	WSA881X_ANALOG_OBJS += wsa881x-analog.o
 	WSA881X_ANALOG_OBJS += wsa881x-tables-analog.o
@@ -338,6 +346,9 @@ wsa881x_analog_dlkm-y := $(WSA881X_ANALOG_OBJS)
 
 obj-$(CONFIG_SND_SOC_AW87XXX) += aw87xxx_dlkm.o
 aw87xxx_dlkm-y := $(AW87XXX_OBJS)
+
+obj-$(CONFIG_SND_SOC_SIPA) += sipa_dlkm.o
+sipa_dlkm-y := $(SIPA_OBJS)
 
 obj-$(CONFIG_SND_SOC_MSM_STUB) += stub_dlkm.o
 stub_dlkm-y := $(STUB_OBJS)
