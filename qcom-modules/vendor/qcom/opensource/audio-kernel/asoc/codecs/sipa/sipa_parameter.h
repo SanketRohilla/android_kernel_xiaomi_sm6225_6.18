@@ -198,7 +198,7 @@ typedef struct __sipa_param {
  * Alias:   CRC_32/ADCCP
  * Use:	 WinRAR,ect.
  *****************************************************************************/
-static inline uint32_t crc32(uint8_t *data, uint32_t length)
+static inline uint32_t sipa_crc32(uint8_t *data, uint32_t length)
 {
 	uint8_t i;
 	uint32_t crc = 0xffffffff;					// Initial value

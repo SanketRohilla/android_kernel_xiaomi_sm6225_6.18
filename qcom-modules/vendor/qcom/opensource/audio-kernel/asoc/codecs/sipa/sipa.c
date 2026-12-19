@@ -3525,7 +3525,7 @@ static int sipa_pinctrl_select(struct platform_device *pdev, sipa_dev_t *si_pa)
 
 		if (IS_DIGITAL_PA_TYPE(si_pa->chip_type)) {
 			if (gpio_is_valid(si_pa->irq_pin))
-				devm_gpio_request_one(&pdev->dev, si_pa->irq_pin, GPIOF_DIR_IN, "SIA91XX_INT");
+				devm_gpio_request_one(&pdev->dev, si_pa->irq_pin, GPIOF_IN, "SIA91XX_INT");
 		}
 
 		/* set owi pin's direction */

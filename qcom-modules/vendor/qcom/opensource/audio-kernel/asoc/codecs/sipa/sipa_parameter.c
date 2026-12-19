@@ -96,7 +96,7 @@ static void sipa_container_loaded(
 		goto load_error;
 	}
 
-	if (*((uint32_t *)cont->data) != crc32((uint8_t *)cont->data + sizeof(uint32_t), cont->size - sizeof(uint32_t))) {
+	if (*((uint32_t *)cont->data) != sipa_crc32((uint8_t *)cont->data + sizeof(uint32_t), cont->size - sizeof(uint32_t))) {
 		pr_err("[  err][%s] %s: pa.bin crc(0x%x) check failed! \r\n",
 		LOG_FLAG, __func__, *((uint32_t *)cont->data));
 		goto load_error;
@@ -215,7 +215,7 @@ static void sipa_fw_load_work_delay(struct work_struct *work)
 		goto load_error;
 	}
 
-	if (*((uint32_t *)cont->data) != crc32((uint8_t *)cont->data + sizeof(uint32_t), cont->size - sizeof(uint32_t))) {
+	if (*((uint32_t *)cont->data) != sipa_crc32((uint8_t *)cont->data + sizeof(uint32_t), cont->size - sizeof(uint32_t))) {
 		pr_err("[  err][%s] %s: pa.bin crc(0x%x) check failed! \r\n",
 		LOG_FLAG, __func__, *((uint32_t *)cont->data));
 		goto load_error;
