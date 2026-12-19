@@ -2089,10 +2089,15 @@ static int k618_doze_send(struct k618_bl *b, struct dsi_panel *p)
 		upd = "mi,mdss-dsi-doze-lbm-command-update";
 		state = K618_PANEL_STATE_DOZE_LOW;
 	} else {
-		/* Treat DOZE_BRIGHTNESS_HBM or unset/0 (ColorOS AOD) as DOZE_HBM (51 01 1b) */
+#ifdef K618_COS_AOD
+		/* ColorOS AOD never sets doze_level; treat 0/unset as DOZE_HBM (51 01 1b) */
 		type = DSI_CMD_SET_MI_DOZE_HBM;
 		upd = "mi,mdss-dsi-doze-hbm-command-update";
 		state = K618_PANEL_STATE_DOZE_HIGH;
+#else
+		/* DOZE_TO_NORMAL (0): wait for HyperOS/AOSP HAL to set HBM (1) or LBM (2) */
+		return 0;
+#endif
 	}
 	if (b->panel_state == state)
 		return 0;
