@@ -908,7 +908,7 @@ static int st21nfc_probe(struct i2c_client *client)
 		dev_dbg(dev, "Unable to add GPIO mapping table\n");
 
 	st21nfc_dev->gpiod_irq = st21nfc_get_gpiod(dev, "st,irq-gpio", "irq",
-						   GPIOD_IN, GPIOF_DIR_IN,
+						   GPIOD_IN, GPIOF_IN,
 						   "st21nfc_irq");
 	if (IS_ERR(st21nfc_dev->gpiod_irq)) {
 		dev_err(dev, "Unable to request irq-gpios\n");
@@ -925,7 +925,7 @@ static int st21nfc_probe(struct i2c_client *client)
 	}
 
 	st21nfc_dev->gpiod_pidle = st21nfc_get_gpiod(dev, "st,pidle-gpio", "pidle",
-						     GPIOD_IN, GPIOF_DIR_IN,
+						     GPIOD_IN, GPIOF_IN,
 						     "st21nfc_pidle");
 	if (IS_ERR(st21nfc_dev->gpiod_pidle)) {
 		ret = 0;
@@ -975,7 +975,7 @@ static int st21nfc_probe(struct i2c_client *client)
 	}
 
 	st21nfc_dev->gpiod_clkreq = st21nfc_get_gpiod(dev, "st,clkreq-gpio", "clkreq",
-						      GPIOD_IN, GPIOF_DIR_IN,
+						      GPIOD_IN, GPIOF_IN,
 						      "st21nfc_clkreq");
 	if (IS_ERR(st21nfc_dev->gpiod_clkreq)) {
 		dev_dbg(dev, "[OPTIONAL] Unable to request clkreq-gpios\n");
