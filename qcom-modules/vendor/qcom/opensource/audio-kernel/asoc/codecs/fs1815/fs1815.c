@@ -97,7 +97,7 @@ static int fs1815_i2c_reset(fsm_dev_t *fsm_dev)
 	return ret;
 }
 
-int fs1815_reg_init(fsm_dev_t *fsm_dev)
+static int fs1815_reg_init(fsm_dev_t *fsm_dev)
 {
 	fsm_config_t *cfg = fsm_get_config();
 	int ret;
@@ -118,7 +118,7 @@ int fs1815_reg_init(fsm_dev_t *fsm_dev)
 	return ret;
 }
 
-int fs1815_start_up(fsm_dev_t *fsm_dev)
+static int fs1815_start_up(fsm_dev_t *fsm_dev)
 {
 	int ret;
 
@@ -139,7 +139,7 @@ int fs1815_start_up(fsm_dev_t *fsm_dev)
 	return ret;
 }
 
-int fs1815_shut_down(fsm_dev_t *fsm_dev)
+static int fs1815_shut_down(fsm_dev_t *fsm_dev)
 {
 	int ret;
 

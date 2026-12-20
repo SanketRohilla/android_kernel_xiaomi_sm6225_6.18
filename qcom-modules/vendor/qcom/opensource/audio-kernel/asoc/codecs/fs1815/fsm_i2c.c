@@ -28,12 +28,12 @@ static struct device *g_fsm_pdev = NULL;
 #include "fsm_misc.c"
 //#include "fsm_codec.c"
 
-void fsm_mutex_lock()
+void fsm_mutex_lock(void)
 {
 	mutex_lock(&g_fsm_mutex);
 }
 
-void fsm_mutex_unlock()
+void fsm_mutex_unlock(void)
 {
 	mutex_unlock(&g_fsm_mutex);
 }
@@ -175,7 +175,7 @@ struct device *fsm_get_pdev(void)
 	return g_fsm_pdev;
 }
 
-int fsm_vddd_on(struct device *dev)
+static int fsm_vddd_on(struct device *dev)
 {
 	fsm_config_t *cfg = fsm_get_config();
 	int ret = 0;
@@ -204,7 +204,7 @@ int fsm_vddd_on(struct device *dev)
 	return ret;
 }
 
-void fsm_vddd_off(void)
+static void fsm_vddd_off(void)
 {
 	fsm_config_t *cfg = fsm_get_config();
 
@@ -351,7 +351,7 @@ static void fsm_work_monitor(struct work_struct *work)
 	//ret = fsm_dev_recover(fsm_dev);
 	fsm_mutex_unlock();
 	if (fsm_dev->rec_count >= 5) { // 5 time max
-		pr_addr(warning, "recover max time, stop it");
+		pr_addr(warn, "recover max time, stop it");
 		return;
 	}
 	/* reschedule */
@@ -610,18 +610,6 @@ static struct i2c_driver fsm_i2c_driver =
 	.remove   = fsm_i2c_remove,
 	.id_table = fsm_i2c_id,
 };
-
-int exfsm_i2c_probe(struct i2c_client *i2c)
-{
-	return fsm_i2c_probe(i2c);
-}
-EXPORT_SYMBOL(exfsm_i2c_probe);
-
-void exfsm_i2c_remove(struct i2c_client *i2c)
-{
-	fsm_i2c_remove(i2c);
-}
-EXPORT_SYMBOL(exfsm_i2c_remove);
 
 int fsm_i2c_init(void)
 {
