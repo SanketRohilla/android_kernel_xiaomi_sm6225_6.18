@@ -220,6 +220,7 @@ enum {
 
 sipa_dev_t *find_sipa_dev(struct device_node *of_node);
 
+int sipa_multi_channel_power_on(uint8_t pa_idx);
 int sipa_multi_channel_power_on_and_set_scene(uint32_t scene, uint8_t pa_idx);
 int sipa_multi_channel_power_off(uint8_t pa_idx);
 int sipa_multi_channel_load_fw(char *fwname);

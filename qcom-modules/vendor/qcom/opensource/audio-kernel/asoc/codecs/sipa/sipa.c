@@ -1365,6 +1365,44 @@ int sipa_multi_channel_load_fw(char *fwname)
 }
 EXPORT_SYMBOL(sipa_multi_channel_load_fw);
 
+static bool sipa_dev_is_probed(const sipa_dev_t *sipa)
+{
+	if (NULL == sipa || !is_chip_type_supported(sipa->chip_type))
+		return false;
+
+	if (!IS_SUPPORT_OWI_TYPE(sipa->chip_type) &&
+	    (NULL == sipa->client || NULL == sipa->regmap))
+		return false;
+
+	return true;
+}
+
+/* Power on selected PA channels while preserving the active si_pa->scene. */
+int sipa_multi_channel_power_on(uint8_t pa_idx)
+{
+	int i = 0;
+	sipa_dev_t *sipa = NULL;
+
+	pr_debug("[debug][%s] %s: pa_idx:0x%x \r\n",
+		LOG_FLAG, __func__, pa_idx);
+
+	mutex_lock(&sipa_mutex);
+	for (i = 0; i < ARRAY_SIZE(g_sipa_dev); i++) {
+		sipa = g_sipa_dev[i];
+		if (!sipa_dev_is_probed(sipa))
+			continue;
+
+		if (pa_idx & (1 << sipa->channel_num)) {
+			if (!sipa_resume(sipa))
+				sipa->power_mode = true;
+		}
+	}
+	mutex_unlock(&sipa_mutex);
+
+	return 0;
+}
+EXPORT_SYMBOL(sipa_multi_channel_power_on);
+
 int sipa_multi_channel_power_on_and_set_scene(uint32_t scene, uint8_t pa_idx)
 {
 	int ret = 0;
@@ -1409,13 +1447,12 @@ int sipa_multi_channel_power_off(uint8_t pa_idx)
 	mutex_lock(&sipa_mutex);
 	for (i = 0; i < ARRAY_SIZE(g_sipa_dev); i++) {
 		sipa = g_sipa_dev[i];
-		if (NULL == sipa)
+		if (!sipa_dev_is_probed(sipa))
 			continue;
 
 		if (pa_idx & (1 << sipa->channel_num)) {
-			if (is_chip_type_supported(sipa->chip_type) && sipa_is_chip_en(sipa)) {
-				sipa_regmap_set_chip_off(sipa);
-			}
+			if (!sipa_suspend(sipa))
+				sipa->power_mode = false;
 		}
 	}
 	mutex_unlock(&sipa_mutex);
