@@ -185,22 +185,22 @@ enum {
 };
 
 #define IS_DIGITAL_PA_TYPE(type) \
-			(type == CHIP_TYPE_SIA9195 || \
-			 type == CHIP_TYPE_SIA9196 || \
-			 type == CHIP_TYPE_SIA9175 || \
-			 type == CHIP_TYPE_SIA9255 || \
-			 type == CHIP_TYPE_SIA9177 || \
-			 type == CHIP_TYPE_SIA9187 || \
-			 type == CHIP_TYPE_SIA917X )  \
+			(((type) == CHIP_TYPE_SIA9195 || \
+			  (type) == CHIP_TYPE_SIA9196 || \
+			  (type) == CHIP_TYPE_SIA9175 || \
+			  (type) == CHIP_TYPE_SIA9255 || \
+			  (type) == CHIP_TYPE_SIA9177 || \
+			  (type) == CHIP_TYPE_SIA9187 || \
+			  (type) == CHIP_TYPE_SIA917X) \
 			 ? true \
-			 : false
+			 : false)
 
 #define IS_SUPPORT_OWI_TYPE(type) \
-			(type == CHIP_TYPE_SIA8001  || \
-			 type == CHIP_TYPE_SIA8102  || \
-			 type == CHIP_TYPE_SIA8100X )  \
+			(((type) == CHIP_TYPE_SIA8001 || \
+			  (type) == CHIP_TYPE_SIA8102 || \
+			  (type) == CHIP_TYPE_SIA8100X) \
 			 ? true \
-			 : false
+			 : false)
 
 
 #define SIPA_MAX_REG_ADDR					(0xFF)
