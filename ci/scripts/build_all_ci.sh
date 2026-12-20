@@ -4,7 +4,7 @@ set -euo pipefail
 # Expected environment inputs (overridable):
 #   WS_ROOT          Root containing common/, soc/, qcom-modules/, vendor/, BakaSU/, ci/
 #   CI_ROOT          Path to ci/ (scripts/, assets/, ak3_template/, docs/)
-#   VARIANT          "bakasu" (default), "noksu", or "cos"
+#   VARIANT          "bakasu" (default), "noksu", "cos", "cos-noksu", "ksunext", or "cos-ksunext"
 #   LTO_MODE         "full" (default), "thin", or "none"
 #   LOCALVERSION     e.g. "-tapas-v1.0"
 #   CLANG_BIN        Path to clang-r584948c/bin
@@ -19,6 +19,7 @@ SOC="${SOC:-$WS_ROOT/soc}"
 TP="${TP:-$WS_ROOT/qcom-modules/vendor/qcom/opensource}"
 VENDOR="${VENDOR:-$WS_ROOT/vendor}"
 BAKASU="${BAKASU:-$WS_ROOT/BakaSU}"
+KSUNEXT="${KSUNEXT:-$WS_ROOT/KernelSU-Next}"
 ASSETS="${ASSETS:-$CI_ROOT/assets}"
 SCRIPTS="${SCRIPTS:-$CI_ROOT/scripts}"
 AK3_TPL="${AK3_TPL:-$CI_ROOT/ak3_template}"
@@ -87,10 +88,21 @@ print_stats() {
   df -h / /mnt 2>/dev/null || df -h /
 }
 
-# Wire BakaSU Kconfig/source symlink (required by drivers/Kconfig even when CONFIG_KSU=n)
-if [ -d "$BAKASU/kernel" ]; then
-  ln -sfn "$(realpath --relative-to="$COMMON/drivers" "$BAKASU/kernel")" "$COMMON/drivers/kernelsu"
-fi
+# Wire KSU Kconfig/source symlink based on selected variant (required by drivers/Kconfig even when CONFIG_KSU=n)
+case "$VARIANT" in
+  ksunext|cos-ksunext)
+    if [ ! -d "$KSUNEXT/kernel" ]; then
+      echo "ERROR: Missing $KSUNEXT/kernel for VARIANT=$VARIANT" >&2
+      exit 1
+    fi
+    ln -sfn "$(realpath --relative-to="$COMMON/drivers" "$KSUNEXT/kernel")" "$COMMON/drivers/kernelsu"
+    ;;
+  *)
+    if [ -d "$BAKASU/kernel" ]; then
+      ln -sfn "$(realpath --relative-to="$COMMON/drivers" "$BAKASU/kernel")" "$COMMON/drivers/kernelsu"
+    fi
+    ;;
+esac
 
 # Clean workspace staging dirs
 mkdir -p "$OUT" "$OUT_DIR"
@@ -102,11 +114,14 @@ mkdir -p "$PAYLOAD" "$TPMODS" "$LOGDIR"
 
 COS_AOD_FLAG=""
 case "$VARIANT" in
-  bakasu) VAR_LABEL="BakaSU-SUSFS" ;;
-  noksu)  VAR_LABEL="NoKSU" ;;
-  cos)    VAR_LABEL="ColorOS-BakaSU-SUSFS"; COS_AOD_FLAG="-DK618_COS_AOD=1" ;;
+  bakasu)      VAR_LABEL="BakaSU-SUSFS" ;;
+  noksu)       VAR_LABEL="NoKSU" ;;
+  cos)         VAR_LABEL="ColorOS-BakaSU-SUSFS"; COS_AOD_FLAG="-DK618_COS_AOD=1" ;;
+  cos-noksu)   VAR_LABEL="ColorOS-NoKSU"; COS_AOD_FLAG="-DK618_COS_AOD=1" ;;
+  ksunext)     VAR_LABEL="KernelSUNext" ;;
+  cos-ksunext) VAR_LABEL="ColorOS-KernelSUNext"; COS_AOD_FLAG="-DK618_COS_AOD=1" ;;
   *)
-    echo "ERROR: Invalid VARIANT=$VARIANT (expected bakasu|noksu|cos)" >&2
+    echo "ERROR: Invalid VARIANT=$VARIANT (expected bakasu|noksu|cos|cos-noksu|ksunext|cos-ksunext)" >&2
     exit 1
     ;;
 esac
@@ -163,7 +178,8 @@ cp -f "$ASSETS/gki_618.config" "$OUT/.config"
   --enable IP6_NF_TARGET_MASQUERADE \
   --enable IP_NF_TARGET_TTL \
   --enable IP6_NF_TARGET_HL \
-  --enable NETFILTER_XT_TARGET_HL
+  --enable NETFILTER_XT_TARGET_HL \
+  --enable NOMOUNT
 
 case "$VARIANT" in
   bakasu)
@@ -217,8 +233,37 @@ case "$VARIANT" in
       --disable OPLUS_COS_COMPAT
     VAR_LABEL="NoKSU"
     ;;
+  cos-noksu)
+    "$COMMON/scripts/config" --file "$OUT/.config" \
+      --disable KSU \
+      --disable KSU_TRACEPOINT_HOOK \
+      --disable KSU_SUSFS \
+      --disable KSU_MULTI_MANAGER_SUPPORT \
+      --disable KSU_MANUAL_HOOK \
+      --disable KSU_DEBUG \
+      --enable OPLUS_COS_COMPAT
+    VAR_LABEL="ColorOS-NoKSU"
+    ;;
+  ksunext)
+    "$COMMON/scripts/config" --file "$OUT/.config" \
+      --enable KSU \
+      --disable KSU_DEBUG \
+      --disable KSU_DISABLE_MANAGER \
+      --disable KSU_DISABLE_POLICY \
+      --disable OPLUS_COS_COMPAT
+    VAR_LABEL="KernelSUNext"
+    ;;
+  cos-ksunext)
+    "$COMMON/scripts/config" --file "$OUT/.config" \
+      --enable KSU \
+      --disable KSU_DEBUG \
+      --disable KSU_DISABLE_MANAGER \
+      --disable KSU_DISABLE_POLICY \
+      --enable OPLUS_COS_COMPAT
+    VAR_LABEL="ColorOS-KernelSUNext"
+    ;;
   *)
-    echo "ERROR: Invalid VARIANT=$VARIANT (expected bakasu|noksu|cos)" >&2
+    echo "ERROR: Invalid VARIANT=$VARIANT (expected bakasu|noksu|cos|cos-noksu|ksunext|cos-ksunext)" >&2
     exit 1
     ;;
 esac
@@ -246,6 +291,12 @@ case "$LTO_MODE" in
 esac
 
 make -C "$COMMON" O="$OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1 LOCALVERSION= olddefconfig
+grep -q "^CONFIG_NOMOUNT=y" "$OUT/.config" || { echo "ERROR: CONFIG_NOMOUNT=y missing after olddefconfig" >&2; exit 1; }
+case "$VARIANT" in
+  ksunext|cos-ksunext)
+    make -C "$COMMON" O="$OUT" ARCH=arm64 LLVM=1 LLVM_IAS=1 headers
+    ;;
+esac
 
 echo "=== Phase 2: Build GKI Image & in-tree modules ($VAR_LABEL / $LTO_SUFFIX, j=$BUILD_JOBS) ==="
 print_stats "Phase 2 start"

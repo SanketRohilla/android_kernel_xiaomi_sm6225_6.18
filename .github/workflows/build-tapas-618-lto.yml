@@ -1,19 +1,24 @@
-# Manual Full Clang LTO tri-variant decoupled 2-stage build workflow (tapas/topaz 6.18.67 LTS)
+# Manual Full Clang LTO multi-variant decoupled 2-stage build workflow (tapas/topaz 6.18.67 LTS)
 name: Build 6.18.67 tapas/topaz Kernel (Full Clang LTO)
 
 on:
   workflow_dispatch:
     inputs:
       variant:
-        description: "Kernel root variant to build (all runs BakaSU + NoKSU + ColorOS independently)"
+        description: "Kernel root variant(s) to build"
         required: true
         default: "all"
         type: choice
         options:
           - all
+          - cos-all
+          - aosp-all
           - bakasu
           - noksu
           - cos
+          - cos-noksu
+          - ksunext
+          - cos-ksunext
       lto_mode:
         description: "Clang LTO mode (full = CONFIG_LTO_CLANG_FULL, thin = CONFIG_LTO_CLANG_THIN)"
         required: true
@@ -41,34 +46,34 @@ jobs:
   prepare-matrix:
     runs-on: ubuntu-24.04
     outputs:
-      build_bakasu: ${{ steps.set-matrix.outputs.build_bakasu }}
-      build_noksu: ${{ steps.set-matrix.outputs.build_noksu }}
-      build_cos: ${{ steps.set-matrix.outputs.build_cos }}
+      variants: ${{ steps.set-matrix.outputs.variants }}
     steps:
       - name: Select variants
         id: set-matrix
         run: |
-          if [ "${{ inputs.variant }}" = "all" ] || [ "${{ inputs.variant }}" = "bakasu" ]; then
-            echo "build_bakasu=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "build_bakasu=false" >> "$GITHUB_OUTPUT"
-          fi
-          if [ "${{ inputs.variant }}" = "all" ] || [ "${{ inputs.variant }}" = "noksu" ]; then
-            echo "build_noksu=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "build_noksu=false" >> "$GITHUB_OUTPUT"
-          fi
-          if [ "${{ inputs.variant }}" = "all" ] || [ "${{ inputs.variant }}" = "cos" ]; then
-            echo "build_cos=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "build_cos=false" >> "$GITHUB_OUTPUT"
-          fi
+          case "${{ inputs.variant }}" in
+            all)      V='["bakasu","noksu","cos","cos-noksu","ksunext","cos-ksunext"]' ;;
+            cos-all)  V='["cos","cos-noksu","cos-ksunext"]' ;;
+            aosp-all) V='["bakasu","noksu","ksunext"]' ;;
+            bakasu|noksu|cos|cos-noksu|ksunext|cos-ksunext)
+              V="[\"${{ inputs.variant }}\"]"
+              ;;
+            *)
+              echo "ERROR: Invalid variant=${{ inputs.variant }}" >&2
+              exit 1
+              ;;
+          esac
+          echo "variants=$V" >> "$GITHUB_OUTPUT"
 
-  build-gki-bakasu:
+  build-gki:
     needs: prepare-matrix
-    if: needs.prepare-matrix.outputs.build_bakasu == 'true' && inputs.gki_run_id == ''
+    if: inputs.gki_run_id == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJson(needs.prepare-matrix.outputs.variants) }}
     steps:
       - name: Checkout SanketRohilla/android_kernel_xiaomi_sm6225_6.18
         uses: actions/checkout@v4
@@ -80,10 +85,10 @@ jobs:
         with:
           swap_gb: "24"
 
-      - name: Stage 1 - Build GKI Image & In-Tree Modules (bakasu)
+      - name: Stage 1 - Build GKI Image & In-Tree Modules (${{ matrix.variant }})
         env:
           STAGE: gki
-          VARIANT: bakasu
+          VARIANT: ${{ matrix.variant }}
           LTO_MODE: ${{ inputs.lto_mode }}
           LOCALVERSION: ${{ inputs.localversion }}
           LLD_THREADS: "2"
@@ -103,20 +108,24 @@ jobs:
           KBUILD_TOOLS_BIN="$PWD/prebuilts/kbt/linux_musl-x86/bin" \
           MAKE43_BIN="$PWD/prebuilts/make43/bin" \
           ws/ci/scripts/build_all_ci.sh
-          tar -I 'zstd -3 -T2' -C "$PWD/ws" -cf "$PWD/out-gki-bakasu.tar.zst" out-gki
-          ls -lh "$PWD/out-gki-bakasu.tar.zst"
+          tar -I 'zstd -3 -T2' -C "$PWD/ws" -cf "$PWD/out-gki-${{ matrix.variant }}.tar.zst" out-gki
+          ls -lh "$PWD/out-gki-${{ matrix.variant }}.tar.zst"
 
-      - name: Upload Stage 1 GKI output (bakasu)
+      - name: Upload Stage 1 GKI output (${{ matrix.variant }})
         uses: actions/upload-artifact@v4
         with:
-          name: out-gki-bakasu
-          path: out-gki-bakasu.tar.zst
+          name: out-gki-${{ matrix.variant }}
+          path: out-gki-${{ matrix.variant }}.tar.zst
           retention-days: 1
 
-  build-modules-bakasu:
-    needs: [prepare-matrix, build-gki-bakasu]
-    if: needs.prepare-matrix.outputs.build_bakasu == 'true' && !cancelled() && ((inputs.gki_run_id == '' && needs.build-gki-bakasu.result == 'success') || inputs.gki_run_id != '')
+  build-modules:
+    needs: [prepare-matrix, build-gki]
+    if: "!cancelled() && (inputs.gki_run_id != '' || needs.build-gki.result != 'cancelled')"
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJson(needs.prepare-matrix.outputs.variants) }}
     steps:
       - name: Checkout SanketRohilla/android_kernel_xiaomi_sm6225_6.18
         uses: actions/checkout@v4
@@ -128,30 +137,30 @@ jobs:
         with:
           swap_gb: "12"
 
-      - name: Download Stage 1 GKI output (bakasu)
+      - name: Download Stage 1 GKI output (${{ matrix.variant }})
         if: inputs.gki_run_id == ''
         uses: actions/download-artifact@v4
         with:
-          name: out-gki-bakasu
+          name: out-gki-${{ matrix.variant }}
           path: .
 
-      - name: Download Stage 1 GKI output (bakasu, existing run)
+      - name: Download Stage 1 GKI output (${{ matrix.variant }}, existing run)
         if: inputs.gki_run_id != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run download "${{ inputs.gki_run_id }}" -R "$GITHUB_REPOSITORY" -n "out-gki-bakasu" -D .
+          gh run download "${{ inputs.gki_run_id }}" -R "$GITHUB_REPOSITORY" -n "out-gki-${{ matrix.variant }}" -D .
 
-      - name: Stage 2 - Build OOT/Techpacks & Package AnyKernel3 Zip (bakasu)
+      - name: Stage 2 - Build OOT/Techpacks & Package AnyKernel3 Zip (${{ matrix.variant }})
         env:
           STAGE: modules
-          VARIANT: bakasu
+          VARIANT: ${{ matrix.variant }}
           LTO_MODE: ${{ inputs.lto_mode }}
           LOCALVERSION: ${{ inputs.localversion }}
           LLD_THREADS: "2"
         run: |
-          tar -I zstd -C "$PWD/ws" -xf "$PWD/out-gki-bakasu.tar.zst"
-          rm -f "$PWD/out-gki-bakasu.tar.zst"
+          tar -I zstd -C "$PWD/ws" -xf "$PWD/out-gki-${{ matrix.variant }}.tar.zst"
+          rm -f "$PWD/out-gki-${{ matrix.variant }}.tar.zst"
           find "$PWD/ws/out-gki/include" "$PWD/ws/out-gki/scripts" "$PWD/ws/out-gki/tools" \
                "$PWD/ws/out-gki/Module.symvers" "$PWD/ws/out-gki/vmlinux" -exec touch -c {} + 2>/dev/null || true
           chmod +x ws/ci/scripts/build_all_ci.sh
@@ -162,224 +171,10 @@ jobs:
           MAKE43_BIN="$PWD/prebuilts/make43/bin" \
           ws/ci/scripts/build_all_ci.sh
 
-      - name: Upload AnyKernel3 artifact & SHA256SUMS (bakasu)
+      - name: Upload AnyKernel3 artifact & SHA256SUMS (${{ matrix.variant }})
         uses: actions/upload-artifact@v4
         with:
-          name: tapas-topaz-6.18.67-bakasu-${{ inputs.lto_mode }}lto
-          path: |
-            ws/out-release/*.zip
-            ws/out-release/SHA256SUMS
-          retention-days: 30
-
-  build-gki-noksu:
-    needs: prepare-matrix
-    if: needs.prepare-matrix.outputs.build_noksu == 'true' && inputs.gki_run_id == ''
-    runs-on: ubuntu-24.04
-    timeout-minutes: 120
-    steps:
-      - name: Checkout SanketRohilla/android_kernel_xiaomi_sm6225_6.18
-        uses: actions/checkout@v4
-        with:
-          path: ws
-
-      - name: Setup runner, swap & toolchain
-        uses: ./ws/.github/actions/setup-k618
-        with:
-          swap_gb: "24"
-
-      - name: Stage 1 - Build GKI Image & In-Tree Modules (noksu)
-        env:
-          STAGE: gki
-          VARIANT: noksu
-          LTO_MODE: ${{ inputs.lto_mode }}
-          LOCALVERSION: ${{ inputs.localversion }}
-          LLD_THREADS: "2"
-        run: |
-          chmod +x ws/ci/scripts/build_all_ci.sh
-          (
-            while true; do
-              sleep 60
-              echo "[MON $(date -u +%H:%M:%S)] ram_avail=$(free -m | awk '/Mem:/{print $7}')MB swap_used=$(free -m | awk '/Swap:/{print $3}')MB"
-            done
-          ) &
-          MON_PID=$!
-          trap "kill $MON_PID 2>/dev/null || true" EXIT
-          WS_ROOT="$PWD/ws" \
-          CI_ROOT="$PWD/ws/ci" \
-          CLANG_BIN="$PWD/prebuilts/clang-repo/clang-r584948c/bin" \
-          KBUILD_TOOLS_BIN="$PWD/prebuilts/kbt/linux_musl-x86/bin" \
-          MAKE43_BIN="$PWD/prebuilts/make43/bin" \
-          ws/ci/scripts/build_all_ci.sh
-          tar -I 'zstd -3 -T2' -C "$PWD/ws" -cf "$PWD/out-gki-noksu.tar.zst" out-gki
-          ls -lh "$PWD/out-gki-noksu.tar.zst"
-
-      - name: Upload Stage 1 GKI output (noksu)
-        uses: actions/upload-artifact@v4
-        with:
-          name: out-gki-noksu
-          path: out-gki-noksu.tar.zst
-          retention-days: 1
-
-  build-modules-noksu:
-    needs: [prepare-matrix, build-gki-noksu]
-    if: needs.prepare-matrix.outputs.build_noksu == 'true' && !cancelled() && ((inputs.gki_run_id == '' && needs.build-gki-noksu.result == 'success') || inputs.gki_run_id != '')
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Checkout SanketRohilla/android_kernel_xiaomi_sm6225_6.18
-        uses: actions/checkout@v4
-        with:
-          path: ws
-
-      - name: Setup runner, swap & toolchain
-        uses: ./ws/.github/actions/setup-k618
-        with:
-          swap_gb: "12"
-
-      - name: Download Stage 1 GKI output (noksu)
-        if: inputs.gki_run_id == ''
-        uses: actions/download-artifact@v4
-        with:
-          name: out-gki-noksu
-          path: .
-
-      - name: Download Stage 1 GKI output (noksu, existing run)
-        if: inputs.gki_run_id != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh run download "${{ inputs.gki_run_id }}" -R "$GITHUB_REPOSITORY" -n "out-gki-noksu" -D .
-
-      - name: Stage 2 - Build OOT/Techpacks & Package AnyKernel3 Zip (noksu)
-        env:
-          STAGE: modules
-          VARIANT: noksu
-          LTO_MODE: ${{ inputs.lto_mode }}
-          LOCALVERSION: ${{ inputs.localversion }}
-          LLD_THREADS: "2"
-        run: |
-          tar -I zstd -C "$PWD/ws" -xf "$PWD/out-gki-noksu.tar.zst"
-          rm -f "$PWD/out-gki-noksu.tar.zst"
-          find "$PWD/ws/out-gki/include" "$PWD/ws/out-gki/scripts" "$PWD/ws/out-gki/tools" \
-               "$PWD/ws/out-gki/Module.symvers" "$PWD/ws/out-gki/vmlinux" -exec touch -c {} + 2>/dev/null || true
-          chmod +x ws/ci/scripts/build_all_ci.sh
-          WS_ROOT="$PWD/ws" \
-          CI_ROOT="$PWD/ws/ci" \
-          CLANG_BIN="$PWD/prebuilts/clang-repo/clang-r584948c/bin" \
-          KBUILD_TOOLS_BIN="$PWD/prebuilts/kbt/linux_musl-x86/bin" \
-          MAKE43_BIN="$PWD/prebuilts/make43/bin" \
-          ws/ci/scripts/build_all_ci.sh
-
-      - name: Upload AnyKernel3 artifact & SHA256SUMS (noksu)
-        uses: actions/upload-artifact@v4
-        with:
-          name: tapas-topaz-6.18.67-noksu-${{ inputs.lto_mode }}lto
-          path: |
-            ws/out-release/*.zip
-            ws/out-release/SHA256SUMS
-          retention-days: 30
-
-  build-gki-cos:
-    needs: prepare-matrix
-    if: needs.prepare-matrix.outputs.build_cos == 'true' && inputs.gki_run_id == ''
-    runs-on: ubuntu-24.04
-    timeout-minutes: 120
-    steps:
-      - name: Checkout SanketRohilla/android_kernel_xiaomi_sm6225_6.18
-        uses: actions/checkout@v4
-        with:
-          path: ws
-
-      - name: Setup runner, swap & toolchain
-        uses: ./ws/.github/actions/setup-k618
-        with:
-          swap_gb: "24"
-
-      - name: Stage 1 - Build GKI Image & In-Tree Modules (cos)
-        env:
-          STAGE: gki
-          VARIANT: cos
-          LTO_MODE: ${{ inputs.lto_mode }}
-          LOCALVERSION: ${{ inputs.localversion }}
-          LLD_THREADS: "2"
-        run: |
-          chmod +x ws/ci/scripts/build_all_ci.sh
-          (
-            while true; do
-              sleep 60
-              echo "[MON $(date -u +%H:%M:%S)] ram_avail=$(free -m | awk '/Mem:/{print $7}')MB swap_used=$(free -m | awk '/Swap:/{print $3}')MB"
-            done
-          ) &
-          MON_PID=$!
-          trap "kill $MON_PID 2>/dev/null || true" EXIT
-          WS_ROOT="$PWD/ws" \
-          CI_ROOT="$PWD/ws/ci" \
-          CLANG_BIN="$PWD/prebuilts/clang-repo/clang-r584948c/bin" \
-          KBUILD_TOOLS_BIN="$PWD/prebuilts/kbt/linux_musl-x86/bin" \
-          MAKE43_BIN="$PWD/prebuilts/make43/bin" \
-          ws/ci/scripts/build_all_ci.sh
-          tar -I 'zstd -3 -T2' -C "$PWD/ws" -cf "$PWD/out-gki-cos.tar.zst" out-gki
-          ls -lh "$PWD/out-gki-cos.tar.zst"
-
-      - name: Upload Stage 1 GKI output (cos)
-        uses: actions/upload-artifact@v4
-        with:
-          name: out-gki-cos
-          path: out-gki-cos.tar.zst
-          retention-days: 1
-
-  build-modules-cos:
-    needs: [prepare-matrix, build-gki-cos]
-    if: needs.prepare-matrix.outputs.build_cos == 'true' && !cancelled() && ((inputs.gki_run_id == '' && needs.build-gki-cos.result == 'success') || inputs.gki_run_id != '')
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Checkout SanketRohilla/android_kernel_xiaomi_sm6225_6.18
-        uses: actions/checkout@v4
-        with:
-          path: ws
-
-      - name: Setup runner, swap & toolchain
-        uses: ./ws/.github/actions/setup-k618
-        with:
-          swap_gb: "12"
-
-      - name: Download Stage 1 GKI output (cos)
-        if: inputs.gki_run_id == ''
-        uses: actions/download-artifact@v4
-        with:
-          name: out-gki-cos
-          path: .
-
-      - name: Download Stage 1 GKI output (cos, existing run)
-        if: inputs.gki_run_id != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh run download "${{ inputs.gki_run_id }}" -R "$GITHUB_REPOSITORY" -n "out-gki-cos" -D .
-
-      - name: Stage 2 - Build OOT/Techpacks & Package AnyKernel3 Zip (cos)
-        env:
-          STAGE: modules
-          VARIANT: cos
-          LTO_MODE: ${{ inputs.lto_mode }}
-          LOCALVERSION: ${{ inputs.localversion }}
-          LLD_THREADS: "2"
-        run: |
-          tar -I zstd -C "$PWD/ws" -xf "$PWD/out-gki-cos.tar.zst"
-          rm -f "$PWD/out-gki-cos.tar.zst"
-          find "$PWD/ws/out-gki/include" "$PWD/ws/out-gki/scripts" "$PWD/ws/out-gki/tools" \
-               "$PWD/ws/out-gki/Module.symvers" "$PWD/ws/out-gki/vmlinux" -exec touch -c {} + 2>/dev/null || true
-          chmod +x ws/ci/scripts/build_all_ci.sh
-          WS_ROOT="$PWD/ws" \
-          CI_ROOT="$PWD/ws/ci" \
-          CLANG_BIN="$PWD/prebuilts/clang-repo/clang-r584948c/bin" \
-          KBUILD_TOOLS_BIN="$PWD/prebuilts/kbt/linux_musl-x86/bin" \
-          MAKE43_BIN="$PWD/prebuilts/make43/bin" \
-          ws/ci/scripts/build_all_ci.sh
-
-      - name: Upload AnyKernel3 artifact & SHA256SUMS (cos)
-        uses: actions/upload-artifact@v4
-        with:
-          name: tapas-topaz-6.18.67-cos-${{ inputs.lto_mode }}lto
+          name: tapas-topaz-6.18.67-${{ matrix.variant }}-${{ inputs.lto_mode }}lto
           path: |
             ws/out-release/*.zip
             ws/out-release/SHA256SUMS
