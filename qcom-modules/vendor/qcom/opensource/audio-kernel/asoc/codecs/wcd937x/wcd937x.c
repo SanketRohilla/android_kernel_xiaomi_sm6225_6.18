@@ -2048,6 +2048,12 @@ static int wcd937x_tx_ch_pwr_level_put(struct snd_kcontrol *kcontrol,
 	return 0;
 }
 
+#ifdef CONFIG_SND_SOC_FS16XX
+extern int fsm_add_control(struct snd_soc_component *component);
+extern void fsm_speaker_onn(void);
+extern void fsm_speaker_off(void);
+#endif /* CONFIG_SND_SOC_FS16XX */
+
 #ifdef CONFIG_SND_SOC_AW87XXX
 extern int aw87xxx_show_current_profile_index(int dev_index);
 extern int aw87xxx_set_profile(int dev_index, char *profile);
@@ -2739,10 +2745,16 @@ static int aw87xxx_pa_dev_0_event(struct snd_soc_dapm_widget *w,
 	case SND_SOC_DAPM_POST_PMU:
 		g_wcd937x_aw87xxx_active[0] = true;
 		aw87xxx_apply_pa(0, true, g_wcd937x_aw87xxx_dev0_mode);
+#ifdef CONFIG_SND_SOC_FS16XX
+		fsm_speaker_onn();
+#endif
 		break;
 	case SND_SOC_DAPM_PRE_PMD:
 		g_wcd937x_aw87xxx_active[0] = false;
 		aw87xxx_apply_pa(0, false, g_wcd937x_aw87xxx_dev0_mode);
+#ifdef CONFIG_SND_SOC_FS16XX
+		fsm_speaker_off();
+#endif
 		break;
 	default:
 		pr_err("%s: invalid DAPM event %d\n", __func__, event);
@@ -3349,6 +3361,9 @@ static int wcd937x_soc_codec_probe(struct snd_soc_component *component)
 
 	wcd_cls_h_init(&wcd937x->clsh_info);
 	wcd937x_init_reg(component);
+#ifdef CONFIG_SND_SOC_FS16XX
+	fsm_add_control(component);
+#endif
 
 	if (wcd937x->variant == WCD9375_VARIANT) {
 		ret = snd_soc_dapm_new_controls(dapm, wcd9375_dapm_widgets,
