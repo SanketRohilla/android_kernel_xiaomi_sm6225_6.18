@@ -480,9 +480,9 @@ static int ipa_connect_channels(struct gsi_data_port *d_port)
 {
 	int ret;
 	struct f_gsi *gsi = d_port_to_gsi(d_port);
-	struct ipa_usb_xdci_chan_params *in_params =
+	struct f_gsi_ipa_usb_xdci_chan_params *in_params =
 				&d_port->ipa_in_channel_params;
-	struct ipa_usb_xdci_chan_params *out_params =
+	struct f_gsi_ipa_usb_xdci_chan_params *out_params =
 				&d_port->ipa_out_channel_params;
 	struct ipa_usb_xdci_connect_params *conn_params =
 				&d_port->ipa_conn_pms;
@@ -3383,7 +3383,7 @@ static struct configfs_item_operations gsi_item_ops = {
 
 static ssize_t gsi_info_show(struct config_item *item, char *page)
 {
-	struct ipa_usb_xdci_chan_params *ipa_chnl_params;
+	struct f_gsi_ipa_usb_xdci_chan_params *ipa_chnl_params;
 	struct ipa_usb_xdci_connect_params *con_pms;
 	struct f_gsi *gsi = to_gsi_opts(item)->gsi;
 	int ret, j = 0;

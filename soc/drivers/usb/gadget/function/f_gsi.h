@@ -249,8 +249,8 @@ struct gsi_data_port {
 	wait_queue_head_t wait_for_ipa_ready;
 
 	/* Track these for debugfs */
-	struct ipa_usb_xdci_chan_params ipa_in_channel_params;
-	struct ipa_usb_xdci_chan_params ipa_out_channel_params;
+	struct f_gsi_ipa_usb_xdci_chan_params ipa_in_channel_params;
+	struct f_gsi_ipa_usb_xdci_chan_params ipa_out_channel_params;
 	struct ipa_usb_xdci_connect_params ipa_conn_pms;
 
 	struct ipa_usb_ops *ipa_ops;

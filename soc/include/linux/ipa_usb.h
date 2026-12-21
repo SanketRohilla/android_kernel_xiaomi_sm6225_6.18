@@ -141,7 +141,7 @@ struct ipa_usb_xdci_chan_scratch {
  *                       when USB S1-SMMU enabed, else NULL.
  *
  */
-struct ipa_usb_xdci_chan_params {
+struct f_gsi_ipa_usb_xdci_chan_params {
 	/* IPA EP params */
 	bool keep_ipa_awake;
 	enum ipa_usb_teth_prot teth_prot;
@@ -149,7 +149,7 @@ struct ipa_usb_xdci_chan_params {
 	u32 gevntcount_low_addr;
 	u8 gevntcount_hi_addr;
 	/* transfer ring params */
-	enum ipa_usb_gsi_chan_dir dir;
+	u32 dir;
 	u16 xfer_ring_len;
 	struct ipa_usb_xdci_chan_scratch xfer_scratch;
 	u64 xfer_ring_base_addr_iova;
@@ -181,8 +181,8 @@ struct ipa_usb_ops {
 		int (*ipa_usb_notify_cb)(enum ipa_usb_notify_event, void *),
 		void *user_data);
 	int (*xdci_connect)
-		(struct ipa_usb_xdci_chan_params *ul_chan_params,
-		struct ipa_usb_xdci_chan_params *dl_chan_params,
+		(struct f_gsi_ipa_usb_xdci_chan_params *ul_chan_params,
+		struct f_gsi_ipa_usb_xdci_chan_params *dl_chan_params,
 		struct ipa_req_chan_out_params *ul_out_params,
 		struct ipa_req_chan_out_params *dl_out_params,
 		struct ipa_usb_xdci_connect_params *connect_params);
